@@ -16,19 +16,29 @@ import { rgbOf, token } from "./theme.js";
 const GLOW_SCALE = 3;
 const GLOW_STEP = 0.75;
 
-/** Inches of the visible face (12 in square). */
-const FACE_IN = 12;
+/** Inches of the picture (12 in square; BRO68, R16). */
+export const FACE_IN = 12;
+/**
+ * The glass shown around the picture in the Screen viewpoint and the Tube's inset, in, each side:
+ * the picture's edge stays clear of the rounded corners, as on the scope, whose glass reaches
+ * beyond it (AMRMX writes its command line at the very foot, from the left edge). Ours.
+ */
+export const GLASS_MARGIN_IN = 0.4;
 
 export class CrtView {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{ size?: number }} [opts] size: a fixed size in pixels (for a canvas not on the page,
-   *   such as the 3D view's scope face); otherwise the canvas follows its size on screen
+   * @param {{ size?: number; margin?: number }} [opts] size: a fixed size in pixels (for a canvas not
+   *   on the page, such as the 3D view's scope face); otherwise the canvas follows its size on
+   *   screen. margin: glass shown around the picture, in each side (the 3D face places its picture
+   *   on the glass itself, and has none)
    */
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     /** @type {number | undefined} */
     this.size = opts.size;
+    /** Inches the canvas spans: the picture and the glass around it. */
+    this.span = FACE_IN + 2 * (opts.margin ?? 0);
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("no 2D canvas");
     this.ctx = ctx;
@@ -162,7 +172,7 @@ export class CrtView {
     this.fit();
     const { ctx, canvas } = this;
     const S = canvas.width;
-    const k = S / FACE_IN;
+    const k = S / this.span;
     const tau = this.phosphor.tauUs;
     const W = Math.max(windowUs, 1e-3);
     ctx.globalCompositeOperation = "source-over";
@@ -277,6 +287,6 @@ export class CrtView {
    */
   toInches(clientX, clientY) {
     const r = this.canvas.getBoundingClientRect();
-    return [((clientX - r.left) / r.width - 0.5) * FACE_IN, (0.5 - (clientY - r.top) / r.height) * FACE_IN];
+    return [((clientX - r.left) / r.width - 0.5) * this.span, (0.5 - (clientY - r.top) / r.height) * this.span];
   }
 }

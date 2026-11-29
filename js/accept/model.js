@@ -11,7 +11,7 @@ import { HybridArray } from "../sim/array.js";
 import { ARRAY_RUN, Avg1, EOLPV, EOVPV, SELECTOR_REG } from "../sim/avg1.js";
 import { dumpRecords } from "../sim/bare.js";
 import { assembleOp, CHANNEL, disassemble, Dpr2, onesAdd, OPS, PIPVT, rotl, TIME } from "../sim/dpr2.js";
-import { MAX_DEPTH, rotZYX } from "../sim/dsply.js";
+import { MAX_DEPTH, rotZYX, SR } from "../sim/dsply.js";
 import { framesPerSecond, tickUs } from "../sim/frameclock.js";
 import { AM, BY_NAME, COND, CONDITION, Core, decode, DT, WINDOW } from "../sim/image.js";
 import { Teletype } from "../sim/teletype.js";
@@ -31,7 +31,7 @@ function bareAvg() {
   const core = new Core();
   /** @type {Avg1} */
   let avg;
-  const cpu = new Dpr2(core, { type: () => true, switches: () => 0, analog: () => 0, write: (d, v, l) => avg.write(d, v, l) });
+  const cpu = new Dpr2(core, { type: () => true, switches: () => 0, analog: () => 0, write: (d, v, l) => avg.write(d, v, l), icWritten: () => avg.endRun() });
   avg = new Avg1(cpu, new HybridArray());
   avg.clear();
   const run = (/** @type {number} */ n) => {
@@ -686,6 +686,45 @@ export const MODEL_CHECKS = [
       equal(oct(read(false), 5), "00003", "bit 9 clear: pedal 1 at bit 13, key 15 (FNS 16) at bit 14");
     },
   },
+  {
+    id: "CPU-15",
+    title: "A special instruction's bits 2-5 are a destination: ignored by the jumps and the others, used by the conditional transfers, and 15-17 select the arithmetic unit, whose multiply and divide take 'N; JPSR with destination 01, as NCSU's loader stores a symbol, calls (QUBIC's I/O; R1)",
+    run(ctx) {
+      const agt = ctx.boot();
+      const cpu = agt.cpu;
+      // 0102014144: JPSR 14144 with bit 5 set, the word QUBIC's FORTRAN I/O calls its reader by
+      agt.core.write(USER_AT, 0o0102000000 + USER_AT + 0o10);
+      cpu.LC = USER_AT;
+      cpu.step();
+      equal(cpu.stopped ?? "", "", "not stopped as an unknown instruction");
+      equal(oct(cpu.LC, 5), oct(USER_AT + 0o11, 5), "the call entered the routine");
+      equal(oct(agt.core.read(USER_AT + 0o10) & 0o77777, 5), oct(USER_AT + 1, 5), "and left its return");
+      equal(disassemble(0o0102014144), "JPSR 14144", "listed as the call it is");
+      equal(disassemble(0o1544000000), "MPYI 00000", "destination 15: the arithmetic unit's MPYI");
+      // MPYL'N, 15434: the operand complemented, as QUBIC's rotations subtract a product
+      agt.core.write(USER_AT + 0o20, 0o20000);
+      agt.core.write(USER_AT, 0o1543400000 + USER_AT + 0o20);
+      cpu.AR = 0o20000;
+      cpu.LC = USER_AT;
+      cpu.step();
+      equal(disassemble(0o1543412154), "MPYL'N 12154", "listed with its 'N");
+      ok(cpu.AR >= 0o4000000000, `0.5 times the complement of 0.5 is negative (${oct(cpu.AR)})`);
+      // DIVL and DIVL'N, 16434: the same quotient, its sign turned by the complemented divisor
+      const quotient = (/** @type {number} */ upper) => {
+        agt.core.write(USER_AT, upper * 0o100000 + USER_AT + 0o20);
+        // the dividend 0.25 in AR's upper half, a 30-bit fraction
+        cpu.AR = 0o10000 * 0o100000;
+        cpu.LC = USER_AT;
+        cpu.step();
+        return cpu.AR & 0o77777;
+      };
+      const q = quotient(0o16420);
+      const qn = quotient(0o16434);
+      equal(disassemble(0o1643400000 + USER_AT + 0o20), `DIVL'N ${oct(USER_AT + 0o20, 5)}`, "DIVL'N listed with its 'N");
+      equal(oct(q, 5), "20000", "0.25 / 0.5 is 0.5");
+      equal(oct(qn, 5), oct(~q & 0o77777, 5), "with 'N, the quotient's complement");
+    },
+  },
   // ---- AVG1 and the array at register level (R22) ----
   {
     id: "AVG-1",
@@ -762,23 +801,91 @@ export const MODEL_CHECKS = [
 
   {
     id: "AVG-4",
-    title: "D07 with 0200 in the upper half starts a run: words with no register in their upper half load that register and the next ones, until a word names a register, as LIFE places each cell and QUBIC loads sixteen (R22)",
+    title: "D07 with 0200 in the upper half starts a run: the words that follow load that register and the next ones, whatever their upper halves hold, until the program writes IC or another of AVG1's registers, as LIFE places each cell, AMRMX loads 06 and 07 and QUBIC loads sixteen (R22)",
     run() {
       const { core, cpu, avg } = bareAvg();
-      core.write(0o1000, assembleOp("MDMX", 0, { L: true }));
-      core.write(0o1001, word(ARRAY_RUN | 0o15, 0));
-      core.write(0o1002, assembleOp("MDMX", 0, { L: true }));
-      core.write(0o1003, word(0o17200, 0o17600));
-      core.write(0o1004, assembleOp("MDMX", 0, { L: true }));
-      core.write(0o1005, word(0o17600, 0o17200));
-      core.write(0o1006, assembleOp("MDMX", 0, { L: true }));
-      core.write(0o1007, word(0o5, 0o1000));
+      const words = [word(ARRAY_RUN | 0o15, 0), word(0o17200, 0o17600), word(0o014, 0o17200), word(0o5, 0o1000)];
+      words.forEach((w, i) => {
+        core.write(0o1000 + 2 * i, assembleOp("MDMX", 0, { L: true }));
+        core.write(0o1001 + 2 * i, w);
+      });
+      // an IC write between the third word and the fourth ends the run (AMRMX's MDIC'A)
+      core.write(0o1006, assembleOp("MDIC", 0o1020));
+      core.write(0o1007, assembleOp("MDMX", 0o1021));
+      core.write(0o1021, words[3]);
       cpu.LC = 0o1000;
-      for (let i = 0; i < 4; i++) cpu.step();
+      for (let i = 0; i < 5; i++) cpu.step();
       equal(oct(avg.loaded[0o15], 5), "17600", "the first word's lower half to 15");
-      equal(oct(avg.loaded[0o16], 5), "17200", "the second's to 16");
-      equal(oct(avg.loaded[0o5], 5), "01000", "then words name their register again");
-      equal(avg.loaded[0], 0, "nothing went to register 0");
+      equal(oct(avg.loaded[0o16], 5), "17200", "the second's to 16, though its upper half reads 14 (QUBIC's products leave their low bits there)");
+      equal(avg.loaded[0o14], 0, "nothing went to 14");
+      equal(oct(avg.loaded[0o5], 5), "01000", "after IC was written, a word names its register again");
+    },
+  },
+  {
+    id: "AVG-8",
+    title: "A run is restarted only by its own starting word: a word in QUBIC's run whose upper half happens to look like a starter (a product's low bits) loads in its place, and LIFE's next cell, its starter again, begins a new run; an interrupt routine that breaks into the run's routine does not end it (R22)",
+    run() {
+      const { avg } = bareAvg();
+      // QUBIC's run from 03 (0303), its third word's upper half 0215 by chance
+      avg.write(0o07, word(0o303, 0), 0);
+      for (const [k, u] of [0o12345, 0o40000, 0o215, 0o77777].entries()) avg.write(0o07, word(u, 0o1000 + k), 0);
+      equal(oct(avg.loaded[0o5], 5), "01002", "the third word went to 05, in its place");
+      equal(oct(avg.loaded[0o6], 5), "01003", "and the fourth to 06: the run went on");
+      // LIFE's cells: 0215, x and y to 15 and 16, then 0215 again for the next cell
+      avg.endRun();
+      for (const w of [word(0o215, 0), word(0o17200, 0o100), word(0o17200, 0o200), word(0o215, 0), word(0o17200, 0o300), word(0o17200, 0o400)]) avg.write(0o07, w, 0);
+      equal(oct(avg.loaded[0o15], 5), "00300", "the second cell's x to 15");
+      equal(oct(avg.loaded[0o16], 5), "00400", "and its y to 16");
+      equal(avg.loaded[0o17], 0, "nothing ran on into 17");
+      // a run begun in channel 11's service, broken into by the console keyboard's routine on
+      // channel 6, which writes IC: the run carries on when channel 11's routine resumes
+      avg.endRun();
+      const { cpu } = /** @type {any} */ (avg);
+      cpu.pri.service = [11];
+      avg.write(0o07, word(0o303, 0), 0);
+      avg.write(0o07, word(0, 0o2001), 0);
+      cpu.pri.service.push(6);
+      avg.endRun();
+      cpu.pri.service.pop();
+      avg.write(0o07, word(0, 0o2002), 0);
+      equal(oct(avg.loaded[0o4], 5), "02002", "the run went on into 04 after the interruption");
+      // an IC write in the run's own routine still ends it
+      avg.endRun();
+      avg.write(0o07, word(0o5, 0o2003), 0);
+      equal(oct(avg.loaded[0o5], 5), "02003", "and after it a word names its register again");
+      cpu.pri.service = [];
+    },
+  },
+  {
+    id: "AVG-7",
+    title: "With D10 bit 2, AVG1 draws in three dimensions: a command to D06 (0100 move, 0200 draw, z in its lower half), x and y to D05 as whole halves; AVG1 asks for each word in turn through the pivot as a pointer, and a command that neither moves nor draws ends the list (QUBIC's GRAFX; R22)",
+    run() {
+      const { core, cpu, avg, run } = bareAvg();
+      // a list of two pairs and an end, as QUBIC's BOARD builds it: move, draw, end
+      const list = [word(0o100, 0), word(0o20000, 0o20000), word(0o300, 0), word(0o60000, 0o20000), word(0, 1)];
+      list.forEach((w, i) => core.write(0o2001 + i, w));
+      core.write(EOVPV, assembleOp("MD06", 0o2000));
+      core.write(EOLPV, 0o3000);
+      core.write(0o3001, assembleOp("JUMP", 0o3000, { I: true }));
+      core.write(0o1000, assembleOp("MD10", 0, { L: true }));
+      core.write(0o1001, word(0o70740, 0));
+      // the first pair sent by the program, as GRAFX does from an interrupt routine, where AVG1's
+      // requests wait: here FPRI holds them
+      core.write(0o1002, assembleOp("FPRI", 0));
+      core.write(0o1003, assembleOp("MD06", 0o77756, { X: true, I: true }));
+      core.write(0o1004, assembleOp("MDXY", 0o77756, { X: true, I: true }));
+      core.write(0o1005, assembleOp("UPRI", 0));
+      core.write(0o1006, assembleOp("JUMP", 0o1006));
+      cpu.LC = 0o1000;
+      run(400);
+      const segs = avg.take();
+      equal(segs.length, 2, "two vectors");
+      equal(segs[0].vis, false, "the first a move");
+      equal(segs[1].vis, true, "the second drawn");
+      ok(segs[1].x0 > 0 && segs[1].x1 < 0, `from x +0.25 to -0.25 full scale (${segs[1].x0.toFixed(2)} to ${segs[1].x1.toFixed(2)} in)`);
+      equal(oct(lo(core.read(EOVPV)), 5), "02005", "the pointer stepped through the list, AVG1 asking for each word");
+      equal(cpu.pri.served.get(11) ?? 0, 4, "three requests for words and the end of list, on channel 11");
+      equal(oct(lo(core.read(0o3000)), 5), "01006", "the end-of-list routine was called from the idle loop");
     },
   },
   {
@@ -1235,7 +1342,7 @@ export const MODEL_CHECKS = [
     title: "Every program's statements are taken without a ? and start the display (design/v0.0.1.md, section 2)",
     run(ctx) {
       for (const p of ctx.manifest.programs) {
-        if (p.game) continue; // NCSU's games run from the pack under AMRMX (U19)
+        if (p.game || p.monitor) continue; // NCSU's software runs from the pack under AMRMX (U19)
         const agt = ctx.boot();
         load(ctx, agt, p.id);
         agt.advance(agt.now + 1e6);
@@ -1348,47 +1455,20 @@ export const MODEL_CHECKS = [
   },
   {
     id: "PRG-5",
-    title: "Tic-tac-toe plays through to a win with the light pen; keys choose the layer (after NCSU)",
+    title: "The light pen: with the PE bit set, pointing it at a line drawn and pressing enters the item that drew it, and its image, in the pen-hit table (DSPLY p. 30)",
     run(ctx) {
       const agt = ctx.boot();
-      load(ctx, agt, "tic-tac-toe");
-      agt.advance(agt.now + 3e6);
-      const o2 = (/** @type {number} */ n) => n.toString(8).padStart(2, "0");
-      /** @param {number} k a cell: 9 x layer + 3 x row + column */
-      const pick = (k) => {
-        const addr = agt.core.addr(`T${o2(k)}`);
-        const s = [...agt.segs].reverse().find((g) => g.item === addr && g.vis);
-        ok(s, `cell ${k} drawn`);
-        agt.pen((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, true);
-        agt.advance(agt.now + 60000);
-        agt.pen(0, 0, false);
-        agt.advance(agt.now + 200000);
-      };
-      // X takes the bottom layer's first row, then O must go to the middle layer: key 1
-      pick(0);
-      agt.setKey(1, true);
+      typeAndRun(agt, "DSPLY (V.A)!");
+      agt.dsply.setSr(SR.PE, true);
       agt.advance(agt.now + 100000);
-      agt.setKey(1, false);
-      agt.advance(agt.now + 100000);
-      pick(9);
-      agt.setKey(0, true);
-      agt.advance(agt.now + 100000);
-      agt.setKey(0, false);
-      agt.advance(agt.now + 100000);
-      for (const k of [1]) pick(k);
-      agt.setKey(1, true);
-      agt.advance(agt.now + 100000);
-      agt.setKey(1, false);
-      agt.advance(agt.now + 100000);
-      pick(10);
-      agt.setKey(0, true);
-      agt.advance(agt.now + 100000);
-      agt.setKey(0, false);
-      agt.advance(agt.now + 100000);
-      pick(2);
-      agt.advance(agt.now + 3e6);
-      ok(agt.paper.getText().includes("X WINS."), "X wins");
-      equal(agt.program, null, "the program has ended");
+      const s = [...agt.segs].reverse().find((g) => g.vis);
+      ok(s, "a line drawn");
+      const before = agt.dsply.penHits.length;
+      agt.pen((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, true);
+      agt.advance(agt.now + 60000);
+      agt.pen(0, 0, false);
+      ok(agt.dsply.penHits.length > before, "a hit entered");
+      equal(agt.dsply.penHits.at(-1)?.item, s.item, "the item that drew the line");
     },
   },
 ];

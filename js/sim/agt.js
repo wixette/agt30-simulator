@@ -16,7 +16,8 @@
 
 import { assemble } from "./adept.js";
 import { TTY } from "./amoscode.js";
-import { Bare, GAMES } from "./bare.js";
+import { Bare, BR_KEYBOARD, GAMES } from "./bare.js";
+
 import { assembleOp, Dpr2 } from "./dpr2.js";
 import { loadFigures } from "./figures.js";
 import { CALL_AREA, Monitor } from "./amos.js";
@@ -24,6 +25,9 @@ import { MONITOR_ENTRY, Panel, PULSE1_PIVOT } from "./panel.js";
 import { Terminal } from "./terminal.js";
 import { Teletype } from "./teletype.js";
 import { word } from "./words.js";
+
+/** How far untilStroke runs at a time, us: a few instructions (the waits it skips are milliseconds). */
+const STROKE_STEP_US = 20;
 
 /** The Teletype prints, and sends, 10 characters a second (SRM5 DPR3 p. 11). */
 export const TTY_US_PER_CHAR = 100000;
@@ -91,7 +95,8 @@ export class Agt30 extends Terminal {
       // pedal 1 and FNS 16 at bits 12, 13 and 14 (FSRR and FPRR, the tripp library, MH25; R18)
       switches: (ic) => {
         if (Math.floor(ic / 2 ** (29 - 9)) % 2 === 1) return this.dev.switches - (this.keyDown(15) ? 2 ** 14 : 0);
-        return (this.dev.pedals[1] ? 2 ** 17 : 0) + (this.dev.pedals[0] ? 2 ** 16 : 0) + (this.keyDown(15) ? 2 ** 15 : 0);
+        // and the console keyboard's key held down at bits 1-7 (ANKRR, the tripp library)
+        return (this.bare?.ank.code ?? 0) * 2 ** 22 + (this.dev.pedals[1] ? 2 ** 17 : 0) + (this.dev.pedals[0] ? 2 ** 16 : 0) + (this.keyDown(15) ? 2 ** 15 : 0);
       },
       analog: (ch) => (ch < DIALS ? this.dev.dials[ch] : 0),
     });
@@ -151,8 +156,10 @@ export class Agt30 extends Terminal {
    * Boots AMRMX from NCSU's system pack (U19, R24): the display and any program stop, the
    * simulator's monitor stands aside, and the processor runs the real one.
    * @param {Uint32Array} pack
+   * @param {{ keyboard?: boolean }} [opts] keyboard: BR bit 14 set, so that AMRMX reads the
+   * console keyboard (the default, as the lab started it); else BR clear, and it reads the Teletype
    */
-  bootPack(pack) {
+  bootPack(pack, { keyboard = true } = {}) {
     this.stopProgram();
     this.halt();
     this.clockCode = [];
@@ -160,6 +167,9 @@ export class Agt30 extends Terminal {
     // the paper torn off: what is on it was the simulator's monitor's
     this.printQueue = [];
     this.paper.clear();
+    // the panel's BR buttons as the operator set them for the console keyboard, keyboard 1,
+    // which AMRMX reads at its start (ANKFG); the lab typed there, not on the Teletype (MH26)
+    this.cpu.BR = keyboard ? BR_KEYBOARD : 0;
     this.bare = new Bare(this, pack);
     this.panel.btsp = false;
     this.panel.mode = "run";
@@ -167,15 +177,37 @@ export class Agt30 extends Terminal {
   }
 
   /**
-   * Starts a game from the pack under AMRMX (U19, R24): booted first if it is not, then the
-   * game's core image restored by our loader and entered.
+   * Starts a game from the pack under AMRMX (U19, R24): AMRMX booted afresh with the console
+   * keyboard, the date typed on it, then, once AMRMX has the date, the game's core image restored
+   * by our loader and entered; or, for a game run as a statement (BROSE), restored from the games
+   * tape and called by AMRMX, the statement typed on the keyboard as the operator would.
    * @param {import("./bare.js").GameId} id
    * @param {Uint32Array} pack
+   * @param {{ tape?: { addr: number; words: ArrayLike<number> }[]; date?: string }} [from] the game's records from the tape; the date to answer AMRMX with, MO/DA/YR
    */
-  startGame(id, pack) {
-    if (!this.bare) this.bootPack(pack);
+  startGame(id, pack, from = {}) {
     const g = GAMES[id];
-    /** @type {Bare} */ (this.bare).startDump(g.sector, g.entry);
+    // AMRMX booted afresh for every game, as the operator would after a game that does not return
+    // to it: Space War overwrites the monitor's Teletype and PINT pivots, and QUBIC's FORTRAN I/O,
+    // which goes through them, would never print
+    this.bootPack(pack);
+    const bare = /** @type {Bare} */ (this.bare);
+    if (g.call) {
+      const tape = from.tape;
+      if (!tape) throw new Error(`${g.file}: no tape`);
+      this.type(`${from.date ?? "1/1/76"}\r`);
+      // restored once AMRMX has its date and is ready for the statement (Bare.then)
+      bare.then(() => bare.restore(tape));
+      this.type(`${g.call}\r`);
+    } else {
+      // started once AMRMX has the date and waits at its prompt: before that, PULSE 1's pivot
+      // still holds what the pack left there, and PULSE 1 wandered off into the game's core
+      this.type(`${from.date ?? "1/1/76"}\r`);
+      bare.atPrompt(() => {
+        bare.startDump(/** @type {number} */ (g.sector), /** @type {number} */ (g.entry));
+        for (const [n, v] of Object.entries(g.dials ?? {})) this.setDial(Number(n), v);
+      });
+    }
     this.panel.mode = "run";
     this.panel.sync();
   }
@@ -250,6 +282,7 @@ export class Agt30 extends Terminal {
   setPulse1(down) {
     const was = this.dev.pulse1;
     this.dev.pulse1 = down;
+    if (down && !was) this.bare?.clearKeys();
     return down && !was ? this.panel.pulse1() : null;
   }
 
@@ -279,20 +312,46 @@ export class Agt30 extends Terminal {
    * @param {number} [usPerChar]
    */
   type(text, usPerChar = TTY_US_PER_CHAR) {
-    // AMRMX takes the keys a bit at a time from the line, at the Teletype's pace (R23)
+    // AMRMX takes the keys from the console keyboard, or a bit at a time from the Teletype's line
+    // (R23), whichever it was started with
     if (this.bare) return this.bare.type(text);
     for (const ch of text) this.sending.push({ ch, gapUs: usPerChar });
   }
 
+  /**
+   * Keys pressed by the reader's own hands, on the device the running monitor reads: under AMRMX
+   * reading the console keyboard, that keyboard (Bare.pressConsoleKey); otherwise as type.
+   * @param {string} text
+   */
+  press(text) {
+    const bare = this.bare;
+    if (!bare?.keyboard) return this.type(text);
+    for (const ch of text.toUpperCase()) if (ch !== "\n") bare.pressConsoleKey(ch === "\r" ? 0o15 : ch.charCodeAt(0));
+  }
+
+  /**
+   * Keys typed on the Teletype itself: down its line, which AMRMX does not read while it takes
+   * statements from the console keyboard.
+   * @param {string} text
+   */
+  typeTeletype(text) {
+    if (this.bare) return this.bare.type(text, "teletype");
+    return this.type(text);
+  }
+
   /** Whether characters are still waiting to be sent. */
   get typing() {
-    return this.bare ? this.bare.line.typing : this.sending.length > 0;
+    return this.bare ? this.bare.line.typing || this.bare.ank.keys.length > 0 : this.sending.length > 0;
   }
 
   /** Throws away what has not been sent yet. */
   cancelTyping() {
     this.sending = [];
-    if (this.bare) this.bare.line.keys = [];
+    // under AMRMX, the keys waiting for the Teletype's line and for the console keyboard
+    if (this.bare) {
+      this.bare.line.keys = [];
+      this.bare.ank.keys = [];
+    }
   }
 
   /** Whether the keyboard or the printer is still busy. */
@@ -353,6 +412,23 @@ export class Agt30 extends Terminal {
       this.sendNext += c.gapUs;
     }
     this.advanceTo(until);
+  }
+
+  /** Whether a picture is being shown: DSPLY's image, or AMRMX and its programs driving AVG1. */
+  get displaying() {
+    return this.image !== null || this.bare !== null;
+  }
+
+  /**
+   * Runs on, in small steps, until the beam starts a new stroke or the time is up: in slowed time
+   * the page skips the waits in which the beam draws nothing, and a program driving AVG1 itself
+   * makes its strokes only as it runs, so the next one cannot be looked up ahead as DSPLY's can.
+   * @param {number} limit us
+   */
+  untilStroke(limit) {
+    // the newest stroke, not the count: an advance that adds a stroke may drop an old one too
+    const last = this.segs.at(-1);
+    while (this.now < limit && this.segs.at(-1) === last) this.advance(Math.min(limit, this.now + STROKE_STEP_US));
   }
 
   /** @param {number} until */

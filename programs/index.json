@@ -12,10 +12,107 @@
   "store": [
     "HOUSE",
     "TOWN",
-    "TTT",
     "PCUBE"
   ],
   "programs": [
+    {
+      "id": "amrmx",
+      "monitor": "keyboard",
+      "source": "MH25",
+      "statements": [],
+      "controls": [],
+      "actions": [],
+      "files": [],
+      "reconstructions": [
+        "R18",
+        "R24"
+      ],
+      "toggles": []
+    },
+    {
+      "id": "amrmx-tty",
+      "monitor": "teletype",
+      "source": "MH25",
+      "statements": [],
+      "controls": [],
+      "actions": [],
+      "files": [],
+      "reconstructions": [
+        "R18",
+        "R23",
+        "R24"
+      ],
+      "toggles": []
+    },
+    {
+      "id": "life",
+      "game": "life",
+      "source": "MH25",
+      "statements": [],
+      "controls": [
+        "keys",
+        "dial0"
+      ],
+      "actions": [],
+      "files": [],
+      "reconstructions": [
+        "R1",
+        "R18",
+        "R22",
+        "R24"
+      ],
+      "toggles": []
+    },
+    {
+      "id": "space-war",
+      "game": "spcwr",
+      "source": "MH25",
+      "statements": [],
+      "controls": [
+        "keys"
+      ],
+      "actions": [],
+      "files": [],
+      "reconstructions": [
+        "R1",
+        "R18",
+        "R22",
+        "R24"
+      ],
+      "toggles": []
+    },
+    {
+      "id": "qubic",
+      "game": "qubic",
+      "source": "MH25",
+      "statements": [],
+      "controls": [
+        "dials"
+      ],
+      "actions": [],
+      "files": [],
+      "reconstructions": [
+        "R1",
+        "R22",
+        "R24"
+      ],
+      "toggles": []
+    },
+    {
+      "id": "brose",
+      "game": "brose",
+      "source": "MH25",
+      "statements": [],
+      "controls": [],
+      "actions": [],
+      "files": [],
+      "reconstructions": [
+        "R1",
+        "R22",
+        "R24"
+      ],
+      "toggles": []
+    },
     {
       "id": "letter-a",
       "source": "FJCC68 Fig. 4",
@@ -154,38 +251,6 @@
       ]
     },
     {
-      "id": "tic-tac-toe",
-      "source": "NCSU",
-      "statements": [
-        "RESET!",
-        "ADEPT (\"TTT\")!",
-        "DSPLY (V.TTT)!",
-        "CLOCK (DIALS+1, DI.EX)!",
-        "TTT!"
-      ],
-      "controls": [
-        "keys",
-        "pen",
-        "dials"
-      ],
-      "actions": [],
-      "files": [
-        "TTT",
-        "PENHT"
-      ],
-      "reconstructions": [
-        "R4",
-        "R11"
-      ],
-      "toggles": [
-        {
-          "id": "depth",
-          "on": "VIEW (.37, -1.11, 37777)!",
-          "off": "VIEW (,,0)!"
-        }
-      ]
-    },
-    {
       "id": "random-lines",
       "source": "FJCC68 Fig. 12",
       "statements": [
@@ -227,43 +292,6 @@
           "off": "VIEW (,,0)!"
         }
       ]
-    },
-    {
-      "id": "life",
-      "game": "life",
-      "source": "MH25",
-      "statements": [],
-      "controls": [
-        "keys",
-        "dial0"
-      ],
-      "actions": [],
-      "files": [],
-      "reconstructions": [
-        "R1",
-        "R18",
-        "R22",
-        "R24"
-      ],
-      "toggles": []
-    },
-    {
-      "id": "space-war",
-      "game": "spcwr",
-      "source": "MH25",
-      "statements": [],
-      "controls": [
-        "keys"
-      ],
-      "actions": [],
-      "files": [],
-      "reconstructions": [
-        "R1",
-        "R18",
-        "R22",
-        "R24"
-      ],
-      "toggles": []
     }
   ]
 }

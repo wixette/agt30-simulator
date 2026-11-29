@@ -2,6 +2,39 @@
 
 What changed in each release. Versions follow `package.json` and are tagged `vX.Y.Z` ([docs/development.md](docs/development.md), *Branches, versions and releases*). Versions 0.0.x are pre-releases. The decisions cited (D1, U8, R14, …) are in [docs/ui-design.md](docs/ui-design.md), [design/architecture.md](design/architecture.md) and [design/reconstructions.md](design/reconstructions.md).
 
+## 0.0.7
+
+What M. Howard asked for in his reply: NCSU's monitor AMRMX as the lab used it, its banner at the top of the screen and its command line at the foot, typed to on the console keyboard, and PULSE 1 back to its prompt from a running game; QUBIC's full board; PULSE 1 on its own row; the disk drive of the 1969 brochure, its head plate moving. With them, two more of NCSU's programs, QUBIC and BROSE, run from the lab's pack and games tape, and the installation in 3D follows photographs of the period.
+
+**NCSU's software**
+- **AMRMX is in the Programs menu**, at the head of a group of NCSU's software above the simulator's own programs, twice: with the console keyboard, as the lab used it, and on the Teletype (`#program=amrmx`, `#program=amrmx-tty`). The Panel tab's Boot AMRMX loads the first.
+- **AMRMX takes the console keyboard**, as at NCSU, where the lab typed at the scope: it shows the line being typed at the foot of the screen, under its banner and the date, and prints its answers on the Teletype. It chooses between the keyboard and the Teletype itself, from BR as it starts: RESET BR, BTSP and RUN on the panel start it with the Teletype, as an operator could. The keyboard is modeled as AMRMX reads it, a key's code in S5 and a request on channel 6 (R18).
+- **PULSE 1 returns to AMRMX** in LIFE, Space War and QUBIC: games are started once AMRMX has the date, its abort routine then in PULSE 1's pivot. **AMRMX answers statements after a game**: it reads the loaded program's symbol table back from the pack, so our loader now writes a restored game's table there too (R24). **Every game starts from a fresh AMRMX**, as an operator rebooted after a game that overwrites the monitor.
+- **QUBIC plays**, NCSU's 4 × 4 × 4 tic-tac-toe (`#program=qubic`), its full board drawn in three dimensions and turned by the dials, its moves typed on the console keyboard; it may think for most of a minute, at the processor's speed. Getting it to run settled three things in the model (R1, R22): special instructions ignore their destination bits except for the conditional transfers and the arithmetic unit, whose multiply and divide take 'N; AVG1 has a three-dimensional mode; and the array's runs take every word in turn, which gives the matrix's layout. Our 3-D tic-tac-toe is gone.
+- **BROSE draws roses** (`#program=brose`): restored whole from the lab's games tape, now in `packs/` beside the pack, and run as the lab ran it, a statement typed to AMRMX, `BROSE(7,500,3)!`. It pauses until PULSE 1, as FORTRAN's PAUSE did; a second PULSE 1 brings AMRMX's prompt back for another rose.
+- **NCSU's system pack is in the repository** (`packs/`, with its NOTICE), copied unchanged from M. Howard's repository with his agreement and credited as agreed with him, so that it loads from the simulator's own site. It is historical software outside the repository's licenses ([docs/licensing.md](docs/licensing.md)).
+- **NCSU's programs keep the viewpoint** when loaded, as the simulator's own do, and show in the Tube, which now runs on to their next stroke. Our programs' titles end in *(simulator, 2026)*, as NCSU's end in *(NCSU, 1975)*.
+
+**Typing**
+- **Typing goes to the machine wherever you clicked** (U20): to the device the running monitor reads, the console keyboard under AMRMX, the Teletype otherwise, in every viewpoint, with no click on the screen first. Clicking PULSE 1, a key, a dial, a tab or the 3D view no longer takes the keyboard away, and Return after picking a program no longer opens the Programs menu again. The Teletype's paper is the Teletype: keys typed there go to it, and while AMRMX reads the console keyboard it prints them and nothing answers, as at the machine.
+- **The status bar says where keys go**, shows the keys just typed in amber, since QUBIC does not echo moves, and says when the keyboard is not read. Keys typed ahead wait; PULSE 1 discards those not yet taken, so that none typed into a program that has ended reach AMRMX.
+
+**The machine**
+- **The picture stays 12 × 12 inches**, as Adage documents it for every AGT, now with a thin margin of dark glass round it, on the Screen and on the scope's face in 3D, so that AMRMX's first letters and its command line are neither clipped nor smeared (R16).
+- **AMRMX's text is evenly bright**: the eye's window now follows the frame period of a program that drives the display itself, about 33 ms for AMRMX, not DSPLY's 25 ms (R14). AMRMX's characters lean, from the slant it sets, as M. Howard remembers them.
+- **The cables glow with their real traffic under AMRMX too**: the disk's as AMRMX reads the pack, the console's as keys and dials are read, the Teletype's as characters pass (R19).
+
+**The installation in 3D**
+- **The console keyboard is on the desk, and works**: a dark sloped case with light keys in front of the scope, where NCSU's photographs and the 1969 brochure show one, its layout ours, an ASCII keyboard of about 1970. Press its keys to type to AMRMX; keys typed on your own keyboard go down on it too. The desk is deeper, the scope further back.
+- **The disk drive is the 1969 brochure's**, as M. Howard advised: the brown pack upright in a round bay, and a plate with rounded corners that moves with the heads as AMRMX reads the pack. One drive, beside the desk. **The tape drives are the ones in the photographs of Adage's plant**, two side by side. The array's and the interfaces' racks are closed panels, their invented fronts gone. The Room viewpoint is centered on the scope again.
+- **PULSE 1 has its own row** above the function keys, in the strip and on the desk, as M. Howard recalls the box; the pedals are a group of their own, and tilt in 3D when pressed.
+- **A part selected in 3D is let go by clicking it again**, or by Escape; a double-click still flies to it, and presses on keys, knobs and pedals never select.
+
+**The page**
+- **The README shows the real machine**: N. England's photograph of NCSU's console, about 1973–74, used with his permission.
+- **Unload comes first in the Programs menu**, always in the same place, grayed while no program is loaded. Status messages fit on one line of a desktop window.
+- `pnpm game-shots` also takes AMRMX's screen console, the console desk and the disk drive, for posts and letters.
+
 ## 0.0.6
 
 The scope's phosphor is now the white one M. Howard remembers, and links to NCSU's games load reliably on a slow line.

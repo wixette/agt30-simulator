@@ -45,18 +45,12 @@ export function buildTeletype(machine, onPrint) {
   let shown = "";
   let column = -1;
 
-  paper.addEventListener("keydown", (e) => {
-    const ch = keyToChar(e);
-    if (ch === null) return;
-    e.preventDefault();
-    machine().type(ch);
-  });
   /** @type {HTMLElement} */ (document.getElementById("tty-rubout")).addEventListener("click", () => {
-    machine().type(RUBOUT);
+    machine().typeTeletype(RUBOUT);
     paper.focus();
   });
   /** @type {HTMLElement} */ (document.getElementById("tty-kill")).addEventListener("click", () => {
-    machine().type(KILL);
+    machine().typeTeletype(KILL);
     paper.focus();
   });
   /** @type {HTMLElement} */ (document.getElementById("tty-clear")).addEventListener("click", () => {
@@ -78,8 +72,9 @@ export function buildTeletype(machine, onPrint) {
     out.push(`${esc(last.slice(0, tty.column))}<span class="tty-cursor">${esc(last.charAt(tty.column) || " ")}</span>${esc(last.slice(tty.column + 1))}`);
     text.innerHTML = out.join("\n");
     // nothing printed yet but the monitor's date, which it asked and the simulator answered
-    const bare = machine().bare !== null;
-    empty.textContent = t(bare ? "tty.empty.amrmx" : "tty.empty");
+    const b = machine().bare;
+    const bare = b !== null;
+    empty.textContent = !b ? t("tty.empty") : b.keyboard ? t("tty.empty.amrmx") : t("tty.empty.amrmx.tty");
     empty.hidden = bare ? !(lines.length === 1 && lines[0] === "" && tty.column === 0) : !(lines.length <= 2 && lines[0].startsWith(DATE_PROMPT) && (lines[1] ?? "") === "" && tty.column === 0) && !(lines.length === 1 && lines[0] === "" && tty.column === 0);
     paper.scrollTop = paper.scrollHeight;
     if (grew) onPrint();

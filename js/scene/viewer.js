@@ -5,6 +5,7 @@
 // (U4) and flying there (V2); picking (V1); the live scope face, the lamps, the cables' traffic
 // and the Tube's beam, all read from the machine (D1). It renders only while it is shown (V8).
 
+import { codeOf, keyOf } from "./keyboard.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { beamAt } from "../view/beam.js";
@@ -55,8 +56,15 @@ const LOOK_SAMPLES = {
 const GRAB_PX = 16;
 /** How near a key, in pixels, a press on the function switch box's top presses it. */
 const KEY_GRAB_PX = 10;
+/** How long a click on the part selected waits, ms, before it lets the part go: a double-click's
+ * second click comes sooner, and keeps it. */
+const LET_GO_MS = 350;
+/** A pack's cylinders, the heads' plate traveling across them (PRM1, DSKIO p. 1). */
+const DISK_CYLINDERS = 203;
 /** How far a function key goes down when pressed, meters (est). */
 const KEY_TRAVEL_M = 0.0035;
+/** How far a foot pedal's treadle turns down about its heel when pressed, radians: most of its rise. */
+const PEDAL_TRAVEL_RAD = 0.16;
 
 /** A dial's travel each side of its center, degrees: a potentiometer's 300 degrees in all. */
 export const DIAL_TRAVEL_DEG = 150;
@@ -107,6 +115,8 @@ export class TerminalView {
     this.active = true;
     /** @type {THREE.Object3D | null} */
     this.selected = null;
+    /** @type {ReturnType<typeof setTimeout> | undefined} a click on the part selected, letting it go */
+    this.letGo = undefined;
     /** @type {Rect | null} */
     this.free = null;
     /** The reader has moved the camera: refitting stops until a viewpoint is chosen (U4). */
@@ -123,8 +133,10 @@ export class TerminalView {
     this.onActivate = () => {};
     /** @type {(n: number, x: number, y: number, start: boolean) => void} a dial on the desk being turned, the pointer at x, y (U5, P2) */
     this.onDial = () => {};
-    /** @type {(id: number | "pulse1", down: boolean) => void} a key of the function switch box on the desk pressed or released (P2) */
+    /** @type {(id: import("../app/strip.js").KeyId, down: boolean) => void} a key of the function switch box on the desk, or a foot pedal on the floor, pressed or released (P2) */
     this.onKey = () => {};
+    /** @type {(code: number) => void} a key of the console keyboard on the desk pressed: the 7-bit code it sends (R18) */
+    this.onConsoleKey = () => {};
     /** @type {(id: string, down: boolean) => void} a control of the operator's panel on the rack pressed or released (R21) */
     this.onPanel = () => {};
     this.raycaster = new THREE.Raycaster();
@@ -133,10 +145,12 @@ export class TerminalView {
     let down = null;
     /** @type {{ n: number } | null} a dial being turned on the desk */
     let dial = null;
-    /** @type {number | "pulse1" | null} a key held down on the desk */
+    /** @type {import("../app/strip.js").KeyId | null} a key held down on the desk, or a pedal on the floor */
     let heldKey = null;
     /** @type {string | null} a control of the panel held down */
     let heldControl = null;
+    /** @type {THREE.Object3D | null} a key of the console keyboard held down */
+    let heldConsole = null;
     canvas.addEventListener("pointerdown", (e) => {
       down = { x: e.clientX, y: e.clientY };
       heldControl = this.panelAt(e);
@@ -144,6 +158,13 @@ export class TerminalView {
         this.controls.enabled = false;
         canvas.setPointerCapture(e.pointerId);
         this.onPanel(heldControl, true);
+        return;
+      }
+      heldConsole = this.consoleKeyAt(e);
+      if (heldConsole !== null) {
+        this.controls.enabled = false;
+        canvas.setPointerCapture(e.pointerId);
+        this.pressConsoleKey(heldConsole);
         return;
       }
       heldKey = this.keyAt(e);
@@ -165,6 +186,12 @@ export class TerminalView {
       if (dial) this.onDial(dial.n, e.clientX, e.clientY, false);
     });
     const release = () => {
+      if (heldConsole !== null) {
+        heldConsole = null;
+        this.consolePressed = null;
+        this.controls.enabled = true;
+        return;
+      }
       if (heldControl !== null) {
         this.onPanel(heldControl, false);
         heldControl = null;
@@ -178,7 +205,7 @@ export class TerminalView {
     };
     canvas.addEventListener("pointercancel", release);
     canvas.addEventListener("pointerup", (e) => {
-      if (heldKey !== null || heldControl !== null) release();
+      if (heldKey !== null || heldControl !== null || heldConsole !== null) release();
       else if (dial) {
         dial = null;
         this.controls.enabled = true;
@@ -186,9 +213,17 @@ export class TerminalView {
       down = null;
     });
     canvas.addEventListener("dblclick", (e) => {
-      // quick presses on the panel are presses, not a double-click on its rack
-      if (this.onPanelFace(e)) return;
+      // quick presses on the panel, or on a key on the desk, are presses, not a double-click on
+      // the part
+      if (this.onPanelFace(e) || this.consoleKeyAt(e) !== null || this.keyAt(e) !== null) return;
       const name = this.hit(e);
+      // the second click of a double-click does not let the part go: it stays selected
+      clearTimeout(this.letGo);
+      this.letGo = undefined;
+      if (name && this.selected?.name !== name) {
+        this.select(name);
+        this.onPick(name);
+      }
       if (name) this.onActivate(name);
     });
     // the reader takes the camera: a flight under way ends where it is, and counts as arrived
@@ -230,12 +265,100 @@ export class TerminalView {
         // its own material, so that it can light up alone when pressed
         const m = /** @type {THREE.MeshStandardMaterial} */ (/** @type {THREE.Mesh} */ (k).material).clone();
         /** @type {THREE.Mesh} */ (k).material = m;
+        k.userData.own = true;
         k.userData.restColor = m.color.clone();
         this.fnKeys.set(name, k);
       }
     }
+    /** The foot pedals' treadles, left (pedal 1) and right (pedal 2), each with its plate, which
+     * lights up alone when pressed, and its angle when up. */
+    this.treadles = ["left", "right"].map((side) => {
+      const tread = this.built.root.getObjectByName(`console.pedals.${side}.treadle`);
+      const plate = /** @type {THREE.Mesh | undefined} */ (this.built.root.getObjectByName(`console.pedals.${side}.plate`));
+      if (!tread || !plate) return null;
+      const m = /** @type {THREE.MeshStandardMaterial} */ (plate.material).clone();
+      plate.material = m;
+      plate.userData.own = true;
+      return { tread, plate, restRot: tread.rotation.x, restColor: m.color.clone() };
+    });
+    /** The console keyboard's keys on the desk, each with where it rests and its color (R18). */
+    /** @type {THREE.Mesh[]} */
+    this.consoleKeys = [];
+    this.built.root.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.userData.key && o.name.startsWith("console.keyboard.key.")) {
+        o.userData.restY = o.position.y;
+        o.userData.restColor = /** @type {THREE.MeshStandardMaterial} */ (o.material).color.clone();
+        this.consoleKeys.push(o);
+      }
+    });
+    /** The disk drives: each one's heads' plate, where it is drawn now, its pack and its lamps,
+     * READY and busy (R24; BRO69, MH26). */
+    this.drives = ["disk.0"].map((name) => {
+      const root = this.built.root;
+      const own = (/** @type {string} */ n) => {
+        const m = /** @type {THREE.Mesh | undefined} */ (root.getObjectByName(n));
+        if (!m) return null;
+        m.material = /** @type {THREE.MeshStandardMaterial} */ (m.material).clone();
+        m.userData.own = true;
+        return { mesh: m, off: /** @type {THREE.MeshStandardMaterial} */ (m.material).color.clone() };
+      };
+      const heads = root.getObjectByName(`${name}.heads`) ?? null;
+      return { heads, at: heads?.userData.travel?.[0] ?? 0, pack: root.getObjectByName(`${name}.pack`) ?? null, ready: own(`${name}.lamp.ready`), busy: own(`${name}.lamp.busy`), busyUntil: 0 };
+    });
+    this.lampOn = new THREE.Color(token("--lamp-on", "#ffd36b"));
+    /** @type {Record<string, { n: number; at: number }>} the counts the cables' traffic is read from */
+    this.traffic = { convert: { n: 0, at: 0 }, input: { n: 0, at: 0 }, disk: { n: 0, at: 0 } };
+    this.lastFrame = performance.now();
+    /** SHIFT and CTRL, pressed on the desk, held for the next key. */
+    this.consoleHeld = { shift: false, ctrl: false };
+    /** @type {THREE.Object3D | null} the key the pointer holds down */
+    this.consolePressed = null;
+    /** A key typed on the reader's keyboard to the console keyboard, shown going down a moment. */
+    this.consoleEcho = { code: 0, until: 0 };
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
+  }
+
+  /**
+   * The key of the console keyboard a press lands on: the key under the pointer, or the nearest
+   * within KEY_GRAB_PX of a press on the box's top.
+   * @param {MouseEvent} e
+   * @returns {THREE.Object3D | null}
+   */
+  consoleKeyAt(e) {
+    const o = this.meshAt(e);
+    if (!o) return null;
+    if (o.name.startsWith("console.keyboard.key.")) return o;
+    if (!/^console\.keyboard\.(panel|plate)$/.test(o.name)) return null;
+    let best = null;
+    let near = KEY_GRAB_PX;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    for (const k of this.consoleKeys) {
+      const p = k.getWorldPosition(new THREE.Vector3()).project(this.camera);
+      const d = Math.hypot(e.clientX - (r.left + ((p.x + 1) / 2) * r.width), e.clientY - (r.top + ((1 - p.y) / 2) * r.height));
+      if (d < near) {
+        near = d;
+        best = k;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * A key of the console keyboard pressed on the desk: SHIFT or CTRL held for the next key, as the
+   * reader cannot hold two keys with one pointer; any other key sends its code.
+   * @param {THREE.Object3D} k
+   */
+  pressConsoleKey(k) {
+    const key = /** @type {import("./keyboard.js").ConsoleKey} */ (k.userData.key);
+    this.consolePressed = k;
+    if (key.mod) {
+      this.consoleHeld[key.mod] = !this.consoleHeld[key.mod];
+      return;
+    }
+    const code = codeOf(key, this.consoleHeld);
+    this.consoleHeld = { shift: false, ctrl: false };
+    this.onConsoleKey(code);
   }
 
   resize() {
@@ -502,12 +625,15 @@ export class TerminalView {
 
   /**
    * The key of the function switch box a press lands on: the key under the pointer, or the
-   * nearest within KEY_GRAB_PX of a press on the box's top (a key is a few pixels across).
+   * nearest within KEY_GRAB_PX of a press on the box's top (a key is a few pixels across); or a
+   * foot pedal, pressed on its treadle (its housing, hinge, guard and cord show its card).
    * @param {MouseEvent} e
-   * @returns {number | "pulse1" | null}
+   * @returns {import("../app/strip.js").KeyId | null}
    */
   keyAt(e) {
     const name = this.rawHit(e);
+    const pedal = name?.match(/^console\.pedals\.(left|right)\.(?:plate|rib\.\d+)$/);
+    if (pedal) return pedal[1] === "left" ? "pedal0" : "pedal1";
     if (!name?.startsWith("console.fns")) return null;
     /** @param {string} n @returns {number | "pulse1"} */
     const idOf = (n) => (n.endsWith(".pulse1") ? "pulse1" : Number(n.split(".").pop()));
@@ -581,11 +707,24 @@ export class TerminalView {
     return o ? (o.userData.partOf ?? o.name) : null;
   }
 
-  /** @param {MouseEvent} e */
+  /**
+   * A click: selects the part under the pointer, or none off the parts; a click on the part
+   * already selected lets it go, once a double-click (which flies to it) can no longer follow.
+   * @param {MouseEvent} e
+   */
   pick(e) {
     // in the Panel viewpoint a click on the panel works it and never selects the rack (R21)
     if (this.onPanelFace(e)) return;
     const name = this.hit(e);
+    if (name && this.selected?.name === name) {
+      clearTimeout(this.letGo);
+      this.letGo = setTimeout(() => {
+        this.letGo = undefined;
+        this.select(null);
+        this.onPick(null);
+      }, LET_GO_MS);
+      return;
+    }
     this.select(name);
     this.onPick(name);
   }
@@ -692,14 +831,64 @@ export class TerminalView {
       // and amber, the color of "your turn" (U10), as the strip shows it
       /** @type {THREE.MeshStandardMaterial} */ (/** @type {THREE.Mesh} */ (k).material).color.copy(down ? this.amber : k.userData.restColor);
     }
+    // a console key down: under the pointer, held (SHIFT, CTRL), or typed on the reader's own
+    // keyboard to the console keyboard, shown a moment as the code goes to the processor
+    const code = agt.bare?.ank.code ?? 0;
+    const now = performance.now();
+    if (code) this.consoleEcho = { code, until: now + 120 };
+    const echo = this.consoleEcho.until > now ? keyOf(this.consoleEcho.code) : null;
+    for (const k of this.consoleKeys) {
+      const key = /** @type {import("./keyboard.js").ConsoleKey} */ (k.userData.key);
+      const down = k === this.consolePressed || (key.mod !== undefined && this.consoleHeld[key.mod]) || (echo !== null && (echo.key === key || (key.mod === "shift" && echo.shift) || (key.mod === "ctrl" && echo.ctrl)));
+      k.position.y = k.userData.restY - (down ? KEY_TRAVEL_M : 0);
+      /** @type {THREE.MeshStandardMaterial} */ (k.material).color.copy(down ? this.amber : k.userData.restColor);
+    }
+    // the disk drive: NCSU's pack in it while AMRMX runs, its heads' plate following the cylinder
+    // the heads are on (a seek of 15 ms eased over a few frames, to be seen), READY lit, the busy
+    // lamp during a transfer
+    const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
+    this.lastFrame = now;
+    this.drives.forEach((dv, n) => {
+      const disk = n === 0 ? agt.bare?.disk ?? null : null;
+      if (dv.pack) dv.pack.visible = disk !== null;
+      if (disk?.busy) dv.busyUntil = now + 80;
+      const travel = /** @type {number[] | undefined} */ (dv.heads?.userData.travel);
+      if (dv.heads && travel) {
+        const goal = travel[0] + ((travel[1] - travel[0]) * Math.min(disk?.cylinder ?? 0, DISK_CYLINDERS - 1)) / (DISK_CYLINDERS - 1);
+        dv.at += (goal - dv.at) * Math.min(1, dt * 14);
+        dv.heads.position.x = dv.at / 1000;
+      }
+      if (dv.ready) /** @type {THREE.MeshStandardMaterial} */ (dv.ready.mesh.material).color.copy(disk ? this.lampOn : dv.ready.off);
+      if (dv.busy) /** @type {THREE.MeshStandardMaterial} */ (dv.busy.mesh.material).color.copy(dv.busyUntil > now ? this.lampOn : dv.busy.off);
+    });
+    // a pedal held down, on the floor or in the strip, is down there too, its treadle amber
+    this.treadles.forEach((p, n) => {
+      if (!p) return;
+      const down = agt.dev.pedals[n];
+      p.tread.rotation.x = p.restRot - (down ? PEDAL_TRAVEL_RAD : 0);
+      /** @type {THREE.MeshStandardMaterial} */ (p.plate.material).color.copy(down ? this.amber : p.restColor);
+    });
     this.updatePanel(agt);
     const last = agt.frames.at(-1);
     const recent = last !== undefined && agt.now - last.start < 200000;
+    // the console's and the disk's traffic: whether a count has moved in the last 200 ms
+    const moved = (/** @type {string} */ k, /** @type {number} */ n) => {
+      const t = this.traffic[k];
+      if (t.n !== n) this.traffic[k] = { n, at: now };
+      return now - this.traffic[k].at < 200;
+    };
+    const bare = agt.bare;
+    const held = agt.dev.pulse1 || agt.dev.pedals.some(Boolean) || agt.dev.switches !== 0 || (bare?.ank.code ?? 0) !== 0;
     const level = {
-      vectors: recent && agt.image !== null ? Math.min(1, 0.25 + last.drawn / 1660) : 0,
+      vectors: recent && agt.displaying ? Math.min(1, 0.25 + last.drawn / 1660) : 0,
       cpu: recent || agt.program ? 0.6 : 0,
-      clock: agt.clockCode.length && recent ? 0.7 : 0,
-      tty: agt.printQueue.length ? 0.8 : 0,
+      // the dials, each sample the converter takes
+      convert: moved("convert", agt.cpu.conversions) ? 0.7 : 0,
+      // the keys, pedals, PULSE 1 and the console keyboard: one held, or a program reading S5
+      input: held ? 0.9 : moved("input", agt.cpu.s5Reads) ? 0.5 : 0,
+      // the Teletype: a character printing or on the line
+      tty: agt.printQueue.length || bare?.line.char ? 0.8 : 0,
+      disk: bare?.disk.busy || (bare && moved("disk", bare.disk.operations)) ? 0.8 : 0,
       none: 0,
     };
     const pulse = 0.75 + 0.25 * Math.sin(performance.now() / 120);
@@ -725,6 +914,11 @@ function palette() {
     metal: token("--metal", "#b4b9bf"),
     switchRed: token("--switch-red", "#c8352b"),
     boxBrown: token("--box-brown", "#3d2f28"),
+    packBrown: token("--pack-brown", "#5b3a26"),
+    tapeSide: token("--tape-side", "#4f6189"),
+    lampRed: token("--lamp-red", "#a8342c"),
+    lampBlue: token("--lamp-blue", "#3f5fa8"),
+    lampGreen: token("--lamp-green", "#3f9a6a"),
     boxTop: token("--box-top", "#8b8d86"),
     knobBlack: token("--knob-black", "#1a1513"),
     deskTop: token("--desk-top", "#d3d0c6"),

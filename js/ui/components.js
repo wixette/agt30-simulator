@@ -124,10 +124,17 @@ export function setTip(e, text) {
  * @property {boolean} [checked] shown with a check (a choice among several)
  * @property {IconName} [icon] shown before the label
  * @property {string | true} [divider] a line before the item, headed by the text if one is given
+ * @property {boolean} [disabled] grayed, in its place; chosen, its run says why (P2)
  */
 
 /** @type {{ box: HTMLElement; anchor: HTMLElement } | null} */
 let openMenu = null;
+
+/** Whether the last input was a pointer's, not a key's: a menu opened so gives the focus back to
+ * where it was, not to its button (docs/ui-design.md, U20). */
+let viaPointer = false;
+document.addEventListener("pointerdown", () => (viaPointer = true), true);
+document.addEventListener("keydown", () => (viaPointer = false), true);
 
 /** Close the open menu, if any. */
 export function closeMenu() {
@@ -149,15 +156,26 @@ export function showMenu(anchor, items) {
   closeMenu();
   if (again) return;
   const box = el("div", { class: "menu", role: "menu" });
+  // where the focus goes when the menu closes: opened with the keyboard, back to its button, as
+  // the menu pattern has it; opened with a pointer, to where it was, so that a key typed next goes
+  // to the machine rather than opening the menu again (U20)
+  const before = document.activeElement;
+  const byPointer = viaPointer;
+  const giveBack = () => {
+    if (!byPointer) return anchor.focus();
+    if (before instanceof HTMLElement && before !== document.body && before !== anchor && before.isConnected) before.focus();
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
   const buttons = items.map((it) => {
     if (it.divider) box.appendChild(el("div", { class: "menu-divider", role: "separator" }, [typeof it.divider === "string" ? el("span", { text: it.divider }) : null]));
     const role = it.checked === undefined ? "menuitem" : "menuitemradio";
     const mark = it.checked === undefined ? null : it.checked ? icon("check") : el("span", { class: "check" });
     const b = el("button", { role, tabindex: "-1" }, [mark, it.icon ? icon(it.icon) : null, el("span", { text: it.label })]);
     if (it.checked !== undefined) b.setAttribute("aria-checked", String(it.checked));
+    if (it.disabled) b.setAttribute("aria-disabled", "true");
     b.addEventListener("click", () => {
       closeMenu();
-      anchor.focus();
+      giveBack();
       it.run();
     });
     box.appendChild(b);
@@ -187,7 +205,7 @@ export function showMenu(anchor, items) {
     } else if (e.key === "Escape" || e.key === "Tab") {
       e.preventDefault();
       closeMenu();
-      anchor.focus();
+      giveBack();
     }
   });
 }

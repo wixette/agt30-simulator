@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { el, icon, segmented, setTip, showMenu } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
-import { CrtView } from "../view/crt.js";
+import { CrtView, GLASS_MARGIN_IN } from "../view/crt.js";
 import { phosphorById } from "../view/phosphor.js";
 import { TracesView } from "../view/traces.js";
 import { beamState } from "../view/beam.js";
@@ -33,9 +33,9 @@ const VIEW_ICONS = /** @type {const} */ ({ room: "home", console: "desk", screen
 /** The time a Tube visit starts in (the table in Part 2). */
 export const TUBE_SCALE = 0.00001;
 /** The parts the Console viewpoint frames: the desktop and what stands on it, as the operator sees them. */
-const CONSOLE_PARTS = ["console.scope", "console.dials", "console.fns", "console.joystick", "console.pen"];
+const CONSOLE_PARTS = ["console.scope", "console.keyboard", "console.dials", "console.fns", "console.joystick", "console.pen"];
 /** The parts that have no control in the strip in v0.0.1 (U5). */
-const NOT_IN_STRIP = new Set(["console.joystick", "console.pedals"]);
+const NOT_IN_STRIP = new Set(["console.joystick"]);
 
 /**
  * @typedef {object} StageOps
@@ -70,16 +70,16 @@ export class Stage {
     this.view3dEl = /** @type {HTMLElement} */ (document.getElementById("view3d"));
     // the CRT views: the 3D face's texture, the Screen, the Tube's inset; one phosphor (R14)
     this.faceCanvas = document.createElement("canvas");
-    this.faceCrt = new CrtView(this.faceCanvas, { size: 512 });
-    this.screenCrt = new CrtView(/** @type {HTMLCanvasElement} */ (document.getElementById("crt")));
-    this.insetCrt = new CrtView(/** @type {HTMLCanvasElement} */ (document.getElementById("inset-crt")), { size: 256 });
+    this.faceCrt = new CrtView(this.faceCanvas, { size: 512, margin: GLASS_MARGIN_IN });
+    this.screenCrt = new CrtView(/** @type {HTMLCanvasElement} */ (document.getElementById("crt")), { margin: GLASS_MARGIN_IN });
+    this.insetCrt = new CrtView(/** @type {HTMLCanvasElement} */ (document.getElementById("inset-crt")), { size: 256, margin: GLASS_MARGIN_IN });
     this.setPhosphor(phosphorId);
     this.traces = new TracesView(/** @type {HTMLCanvasElement} */ (document.getElementById("traces")), {
       x: t("trace.x"),
       y: t("trace.y"),
       z: t("trace.z"),
       empty: t("trace.empty"),
-      status: (state, us, total, fps, rate) => t(`trace.${state}`, { us: us.toFixed(1), total: total.toFixed(0), ms: (1000 / fps).toFixed(0), fps: fps.toFixed(0), rate }),
+      status: (state, us, total, fps, rate, own) => (own ? t(`trace.own.${state}`) : t(`trace.${state}`, { us: us.toFixed(1), total: total.toFixed(0), ms: (1000 / fps).toFixed(0), fps: fps.toFixed(0), rate })),
     });
     /** @type {TerminalView | null} */
     this.view3d = null;
@@ -91,6 +91,11 @@ export class Stage {
     if (this.view3d) {
       this.view3d.onPick = (name) => this.openCard(name);
       this.view3d.onKey = (id, down) => pressKey(this.ops.machine(), id, down, this.ops.say);
+      // the console keyboard on the desk: its code to AMRMX if it reads the keyboard (R18, U20)
+      this.view3d.onConsoleKey = (code) => {
+        const agt = this.ops.machine();
+        if (!agt.bare?.pressConsoleKey(code)) this.ops.say(t("status.consoleKey.unread"));
+      };
       this.view3d.onPanel = (id, down) => act(this.ops.machine(), id, down, this.ops.say);
       /** @type {ReturnType<typeof turner> | null} the desk's dial being turned */
       let knob = null;
@@ -170,6 +175,12 @@ export class Stage {
 
   /** Climbs one level (V2). */
   up() {
+    // a part selected is let go first, as 3D tools have it; then the viewpoint climbs (U3)
+    if (this.view3d?.selected) {
+      this.closeCard();
+      this.view3d.select(null);
+      return;
+    }
     if (this.closeLook) return void this.go(this.view);
     const p = PARENT[this.view];
     if (p) this.go(p);
@@ -427,6 +438,7 @@ export class Stage {
       if (pressed) this.ops.say(t("status.pen", { x: x.toFixed(2), y: y.toFixed(2) }));
     };
     canvas.addEventListener("pointerdown", (e) => {
+      canvas.focus({ preventScroll: true });
       canvas.setPointerCapture(e.pointerId);
       pressed = true;
       aim(e);

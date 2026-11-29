@@ -15,12 +15,12 @@
       "name": "console.desk",
       "box": [
         1600,
-        1000,
+        1100,
         740
       ],
       "at": [
         500,
-        100,
+        150,
         0
       ],
       "material": "enamel",
@@ -46,7 +46,7 @@
       ],
       "at": [
         500,
-        145,
+        245,
         740
       ],
       "material": "trim",
@@ -122,7 +122,7 @@
       "picture": 305,
       "at": [
         500,
-        -268,
+        -168,
         1057
       ],
       "material": "crt",
@@ -160,6 +160,23 @@
       ],
       "material": "panel",
       "confidence": "est",
+      "face": "top"
+    },
+    {
+      "name": "console.keyboard",
+      "box": [
+        340,
+        140,
+        48
+      ],
+      "wedge": 20,
+      "at": [
+        500,
+        -325,
+        740
+      ],
+      "material": "panel",
+      "confidence": "photo",
       "face": "top"
     },
     {
@@ -335,12 +352,16 @@
           150
         ],
         [
-          "array",
-          640
+          "rackWhite",
+          420
         ],
         [
-          "avg",
-          200
+          "rackWhite",
+          420
+        ],
+        [
+          "rackWhite",
+          420
         ],
         [
           "vent",
@@ -372,20 +393,16 @@
           150
         ],
         [
-          "meters",
-          240
+          "rackWhite",
+          420
         ],
         [
           "rackWhite",
-          300
+          420
         ],
         [
-          "switches",
-          130
-        ],
-        [
-          "black",
-          280
+          "rackWhite",
+          420
         ],
         [
           "vent",
@@ -400,7 +417,7 @@
     {
       "name": "tape.0",
       "box": [
-        700,
+        600,
         700,
         1830
       ],
@@ -410,52 +427,37 @@
         0
       ],
       "material": "enamel_dark",
-      "confidence": "est"
+      "confidence": "photo"
     },
     {
       "name": "tape.1",
       "box": [
-        700,
+        600,
         700,
         1830
       ],
       "at": [
-        1900,
+        1765,
         1900,
         0
       ],
       "material": "enamel_dark",
-      "confidence": "est"
+      "confidence": "photo"
     },
     {
       "name": "disk.0",
       "box": [
-        620,
-        680,
-        960
+        1090,
+        537,
+        1275
       ],
       "at": [
-        2500,
-        700,
+        2255,
+        900,
         0
       ],
       "material": "enamel",
-      "confidence": "est"
-    },
-    {
-      "name": "disk.1",
-      "box": [
-        620,
-        680,
-        960
-      ],
-      "at": [
-        2500,
-        -150,
-        0
-      ],
-      "material": "enamel",
-      "confidence": "est"
+      "confidence": "photo"
     }
   ],
   "cables": [
@@ -469,12 +471,12 @@
         "to": [
           [
             500,
-            560,
+            660,
             900
           ],
           [
             500,
-            640,
+            740,
             900
           ]
         ]
@@ -499,17 +501,17 @@
       "from": "console.desk",
       "to": "rack.array",
       "kind": "analog",
-      "activity": "clock",
+      "activity": "convert",
       "lead": {
         "from": [
           [
             -150,
-            540,
+            640,
             708
           ],
           [
             -150,
-            630,
+            730,
             708
           ]
         ]
@@ -520,17 +522,17 @@
       "from": "console.desk",
       "to": "rack.dpr2",
       "kind": "digital",
-      "activity": "clock",
+      "activity": "input",
       "lead": {
         "from": [
           [
             90,
-            540,
+            640,
             708
           ],
           [
             90,
-            630,
+            730,
             708
           ]
         ]
@@ -562,14 +564,7 @@
       "from": "disk.0",
       "to": "rack.io",
       "kind": "digital",
-      "activity": "none"
-    },
-    {
-      "name": "cable.disk2",
-      "from": "disk.1",
-      "to": "disk.0",
-      "kind": "digital",
-      "activity": "none"
+      "activity": "disk"
     }
   ]
 }

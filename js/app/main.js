@@ -6,11 +6,13 @@
 
 import params from "../../params/terminal.json" with { type: "json" };
 import pkg from "../../package.json" with { type: "json" };
-import { readPack } from "../sim/bare.js";
-import { PACK_URL } from "./aboutData.js";
+import { GAMES, readPack } from "../sim/bare.js";
+import { PACK_URL, TAPE_URL } from "./aboutData.js";
+import { dumpOf, readTape } from "../sim/amostape.js";
 import { Agt30, FAST_US_PER_CHAR } from "../sim/agt.js";
 import { tickUs } from "../sim/frameclock.js";
-import { readPrograms } from "../sim/programs.js";
+import { fromPack, readPrograms } from "../sim/programs.js";
+import { wireKeys } from "./keys.js";
 import { applyIcons, applyL10n, showMenu } from "../ui/components.js";
 import { num, t } from "../l10n/l10n.js";
 import { eyeWindowUs } from "../view/phosphor.js";
@@ -95,28 +97,38 @@ async function start() {
     if (id === "proc") proc?.render(true);
     if (id === "panel") panel?.render(true);
   });
-  const tty = buildTeletype(machine, () => {
-    if (!dock.ttyShown()) dock.mark("tty");
-  });
+  const tty = buildTeletype(
+    machine,
+    () => {
+      if (!dock.ttyShown()) dock.mark("tty");
+    },
+  );
+  // typing goes to the machine, to the device its monitor reads, wherever the focus is (U20)
+  const keys = wireKeys({ machine, paper: /** @type {HTMLElement} */ (document.getElementById("tty-paper")), say, status: /** @type {HTMLElement} */ (document.getElementById("keys")) });
   proc = buildProcessor(machine, say, () => dock.procShown());
-  // ---- the real monitor (U19): NCSU's system pack, fetched once, when asked for ----
+  // ---- the real monitor (U19): NCSU's system pack, loaded once, when asked for ----
   /** @type {Promise<Uint32Array> | null} */
   let pack = null;
+  /** @type {Promise<import("../sim/amostape.js").TapeFile[]> | null} the games tape's files */
+  let tape = null;
   /**
-   * Fetches the pack: each try given PACK_TIMEOUT_MS, PACK_TRIES tries, since a stalled
-   * connection would otherwise leave the page fetching for ever. A short read fails readPack's
-   * size check and is tried again too.
-   * @returns {Promise<Uint32Array>}
+   * Loads a file of packs/ from the site: each try given PACK_TIMEOUT_MS, PACK_TRIES tries, since
+   * a stalled connection would otherwise leave the page loading for ever. A short read fails the
+   * reader's checks and is tried again too.
+   * @template T
+   * @param {string} url
+   * @param {(buf: ArrayBuffer) => T} read
+   * @returns {Promise<T>}
    */
-  const fetchPack = async () => {
+  const fetchPacked = async (url, read) => {
     for (let n = 1; ; n++) {
       say(n === 1 ? t("status.pack.fetching") : t("status.pack.retrying", { n, of: PACK_TRIES }));
       const abort = new AbortController();
       const timer = setTimeout(() => abort.abort(), PACK_TIMEOUT_MS);
       try {
-        const r = await fetch(PACK_URL, { signal: abort.signal });
+        const r = await fetch(url, { signal: abort.signal });
         if (!r.ok) throw new Error(`${r.status}`);
-        return readPack(await r.arrayBuffer());
+        return read(await r.arrayBuffer());
       } catch (e) {
         if (n >= PACK_TRIES) throw abort.signal.aborted ? new Error(t("status.pack.timeout")) : e;
       } finally {
@@ -124,27 +136,44 @@ async function start() {
       }
     }
   };
-  /** @param {import("../sim/bare.js").GameId} [game] a game to start once booted */
-  const bootPack = async (game) => {
+  /**
+   * @param {import("../sim/bare.js").GameId} [game] a game to start once booted
+   * @param {boolean} [keyboard] AMRMX alone: started for the console keyboard (BR bit 14), else the Teletype
+   */
+  const bootPack = async (game, keyboard = true) => {
     try {
-      if (!pack) pack = fetchPack();
+      if (!pack) pack = fetchPacked(PACK_URL, readPack);
       const words = await pack;
-      if (!game) {
-        program = null;
-        drawCard();
-      }
-      if (game) agt.startGame(game, words);
-      else agt.bootPack(words);
+      const g = game ? GAMES[game] : undefined;
+      if (g?.tape && !tape) tape = fetchPacked(TAPE_URL, (b) => readTape(new Uint8Array(b)));
+      const files = g?.tape ? await /** @type {Promise<import("../sim/amostape.js").TapeFile[]>} */ (tape) : [];
+      const f = files.find((x) => x.name === g?.file && x.type === "DUMP");
+      if (g?.tape && !f) throw new Error(`${g.file}?`);
+      // AMRMX takes a year of its own time (DATE ERROR for 26): today, in 1976, the pack's year,
+      // a leap year like any (ours)
+      const d = new Date();
+      const date = `${d.getMonth() + 1}/${d.getDate()}/76`;
+      if (game) agt.startGame(game, words, { tape: f ? dumpOf(f) : undefined, date });
+      else agt.bootPack(words, { keyboard });
       proc?.render(true);
       panel?.render(true);
-      stage.go("screen");
-      say(game ? t(`status.game.${game}`) : t("status.pack.booted"));
+      say(game ? t(`status.game.${game}`) : keyboard ? t("status.pack.booted") : t("status.pack.booted.tty"));
+      // AMRMX alone goes to the Screen, where it asks the date (a game keeps the viewpoint, as the
+      // simulator's own programs do, U19); on the Teletype, its tab opens, to show the paper.
+      // Typing goes to the device AMRMX reads wherever the focus is (U20)
+      if (!game) void stage.go("screen");
+      if (!game && !keyboard) dock.show("tty");
     } catch (e) {
       pack = null;
+      tape = null;
       say(t("status.pack.failed", { error: /** @type {Error} */ (e).message }));
     }
   };
-  panel = buildPanel(/** @type {HTMLElement} */ (document.getElementById("pane-panel")), machine, say, () => dock.panelShown(), () => void bootPack());
+  // the Panel tab's Boot AMRMX is the Programs menu's AMRMX, with the console keyboard
+  panel = buildPanel(/** @type {HTMLElement} */ (document.getElementById("pane-panel")), machine, say, () => dock.panelShown(), () => {
+    const p = manifest.programs.find((q) => q.monitor === "keyboard");
+    if (p) load(p);
+  });
 
   const programCard = /** @type {HTMLElement} */ (document.getElementById("pane-program"));
   // the Programs button names the program loaded, in every viewpoint, as the viewpoint menu
@@ -181,15 +210,16 @@ async function start() {
    * @param {Program} p
    */
   const load = (p) => {
-    if (p.game) {
-      // one of NCSU's games: the pack fetched if need be, AMRMX booted, the game started (U19)
+    if (fromPack(p)) {
+      // AMRMX, or one of NCSU's games under it: the pack fetched if need be, AMRMX booted, the
+      // game started (U19)
       agt.cancelTyping();
       program = p;
       drawCard();
       if (dock.isFolded()) dock.show("program");
       dock.mark("program");
       writeLink();
-      void bootPack(p.game);
+      void bootPack(p.game, p.monitor !== "teletype");
       return;
     }
     // the programs are the simulator's monitor's: back to it from the real one
@@ -223,11 +253,18 @@ async function start() {
     writeLink();
     say(was ? t("status.unloaded", { title: t(`program.${was.id}.title`) }) : t("status.reset"));
   };
-  // the menu ticks the program loaded; with one loaded, Unload follows, the way back (U17)
+  // the menu ticks the program loaded; Unload, the way back, comes first, in view however short
+  // the window, and stays there, grayed, with none loaded (U17)
   programsBtn.addEventListener("click", () =>
     showMenu(programsBtn, [
-      ...manifest.programs.map((p) => ({ label: t(`program.${p.id}.title`), checked: p === program, run: () => load(p) })),
-      ...(program ? [{ label: t("bar.programs.unload"), icon: /** @type {const} */ ("eject"), divider: /** @type {const} */ (true), run: reboot }] : []),
+      { label: t("bar.programs.unload"), icon: /** @type {const} */ ("eject"), disabled: !program, run: () => (program ? reboot() : say(t("status.unload.none"))) },
+      // NCSU's software first, AMRMX at its head, then the simulator's own, each group headed
+      ...manifest.programs.map((p, i, all) => ({
+        label: t(`program.${p.id}.title`),
+        checked: p === program,
+        run: () => load(p),
+        divider: i === 0 || fromPack(all[i - 1]) !== fromPack(p) ? t(fromPack(p) ? "programs.group.ncsu" : "programs.group.ours") : undefined,
+      })),
     ]),
   );
   /** @type {HTMLElement} */ (document.getElementById("reset")).addEventListener("click", reboot);
@@ -240,17 +277,21 @@ async function start() {
 
   // ---- the main loop ----
   runner.listeners.push(() => {
-    const period = tickUs(agt.rate);
+    // the picture's frame period: DSPLY's, or, for a program that drives the display itself,
+    // the one it keeps (AVG1's periodUs), so that the eye sums whole frames of it (R14)
+    const period = (agt.bare && agt.bare.avg.periodUs) || tickUs(agt.rate);
     stage.paint(agt, eyeWindowUs(period, runner.scale), runner.scale < 0.05);
     strip.update();
     syncSwitches(programCard, agt);
     tty.render();
+    keys.render();
     proc?.render();
     panel?.render();
     if (agt.typing !== wasBusy) {
       wasBusy = agt.typing;
       drawCard();
-      if (!wasBusy && program) say(t("status.loaded", { title: t(`program.${program.id}.title`) }));
+      // NCSU's software keeps the status bootPack gave, how to use it, once the date is typed
+      if (!wasBusy && program && !fromPack(program)) say(t("status.loaded", { title: t(`program.${program.id}.title`) }));
     }
     const p = agt.panel;
     fpsEl.textContent = !p.power ? t("status.powerOff") : !p.running ? t(`status.cpu.${p.mode}`) : agt.bare ? t("status.amrmx") : agt.image === null ? t("status.halted") : runner.scale < 1 ? t("status.slowed", { rate: agt.rate }) : t("status.fps", { fps: num(Math.round(agt.stats().fps)), rate: agt.rate });

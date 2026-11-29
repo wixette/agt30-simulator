@@ -38,7 +38,7 @@ The design rests on one division of labour:
 - **The vector generator draws.** It takes each transformed point and moves the CRT's beam to it in a straight line, bright for a line and dark for a move.
 - **Nothing stores the picture but core and the phosphor.** There is no frame buffer. A line glows only for a moment after the beam passes, so the whole picture is drawn again every frame. A picture with too many lines no longer fits in a frame and flickers.
 
-**The installation** filled a room: four racks, two 7-track tape drives, two disk drives, a Teletype, and the console desk with the scope, the dials, the function keys, the light pen and foot pedals (NCSU). At NCSU it shared the room with a Varian 620 minicomputer, an Ambilog 200 (Adage's earlier hybrid computer), a drum plotter and a color raster display of the lab's own making.
+**The installation** filled a room: four racks, two 7-track tape drives, removable-pack disk storage (the simulator shows one drive; how many NCSU had is asked), a Teletype, and the console desk with the scope, a keyboard, the dials, the function keys, the light pen and foot pedals (NCSU). At NCSU it shared the room with a Varian 620 minicomputer, an Ambilog 200 (Adage's earlier hybrid computer), a drum plotter and a color raster display of the lab's own making.
 
 Adage named every unit with letters and a number, and the documents use these names constantly:
 
@@ -47,7 +47,7 @@ Adage named every unit with letters and a number, and the documents use these na
 | DPR2 | the processor, with DME1 (core memory) and EAU1 (the arithmetic unit). SRM5 describes the Model 5's DPR3, which is close to it |
 | GHA2 | the hybrid array (HAY1), its input selector (GDD1) and its converter (ADC5) |
 | AVG1 | the vector generator |
-| GDS1 | the scope: a 21-inch CRT showing a 12 × 12-inch picture |
+| GDS1 | the scope: a 12 × 12-inch picture (BRO68), on glass about 14.5 inches across |
 | VCD1, FNS1, LPN1 | the dials, the function keys, the light pen |
 | TTY1 | the Teletype |
 | OCP | the operator's control panel |
@@ -178,6 +178,7 @@ The pivots the NCSU software uses ([../research/ncsu-tapes.md](../research/ncsu-
 | 77755 | the frame clock |
 | 77756, 77757 | end of vector, end of the display list |
 | 77760 | the light pen |
+| 77743 | PIPVT, the program interrupt |
 | 77771 | AR overflow |
 | 77776 | PULSE 1 |
 
@@ -185,11 +186,11 @@ The pivots the NCSU software uses ([../research/ncsu-tapes.md](../research/ncsu-
 
 IC enables and disables devices bit by bit, and FPRI and UPRI freeze and release the whole system, for code that must not be interrupted.
 
-**PULSE 1** is the operator's Ctrl-C: it aborts whatever is running and returns to the monitor. The button is on the operator's panel and beside the function keys. Its channel does not take its instruction from a device but from 30 switches on the panel (section 7), and they are normally set to `24000 77776`. That decodes as `MDIR 77776`: execute the word at the PULSE 1 pivot, which leads back to the monitor. M. Howard remembers the switches staying at that setting "99.9 % of the time"; they were changed only to debug a broken machine, for example to move BR to AR by hand (MH26).
+**PULSE 1** is the operator's Ctrl-C: it aborts whatever is running and returns to the monitor. The button is on the operator's panel and beside the function keys. Its channel does not take its instruction from a device but from 30 switches on the panel (section 7), and they are normally set to `24000 77776`. That decodes as `MDIR 77776`: execute the word at the PULSE 1 pivot, which leads back to the monitor. M. Howard remembers the switches staying at that setting "99.9 % of the time"; they were changed only to debug a broken machine, for example to move BR to AR by hand (MH26). A program can also put its own instruction in the pivot: FORTRAN's PAUSE does, and waits until PULSE 1 sets its flag, so the operator continues a paused program with the same button.
 
 **PINT** is the lowest-priority channel, raised by the program itself. A routine at a high priority, such as the frame clock's, can do its urgent work and leave the rest to a PINT, which runs only when nothing more urgent waits, and then returns to the main-line program (DPR2SPI p. 40; MH26). DSPLY does exactly this: the CLOCK routines run at the PINT level, in the gaps while the vector generator draws (DSPLY p. 10; section 5).
 
-Like any channel, PINT is served by an instruction, `JPSR'I PIPVT`: "jump to the routine whose address is in the word PIPVT". PIPVT is that word, a pivot like the others, and whoever wants PINT's work done puts the routine's address there. Where in core PIPVT is, the documents we have do not say. The simulator had to put it somewhere, and chose 77770, beside the other pivots; that choice is ours (R10).
+Like any channel, PINT is served by an instruction, `JPSR'I PIPVT`: "jump to the routine whose address is in the word PIPVT". PIPVT is that word, a pivot like the others, and whoever wants PINT's work done puts the routine's address there. Where in core PIPVT is, the documents we have do not say; AMRMX on NCSU's pack keeps it at 77743, and so does the simulator (R10).
 
 ## 5. The picture
 
@@ -251,21 +252,59 @@ The array also has analog inputs of its own: the dials, the joystick and the tab
 
 ### The vector generator and the scope
 
-AVG1 takes each transformed point as a voltage and drives the beam from where it is to there in a straight line, at nearly constant speed, bright for a DRAW and blanked for a MOVE. A vector takes 5 to 39 µs, 3 µs of it between vectors, growing with its longest component; a long move takes 15 µs (SRM5 AVG1 pp. 1–2). The analog space is 20 inches square, but one stroke's component is at most 10 inches, and the GDS1 scope shows a 12 × 12-inch square; lines beyond it are clamped. A short mode draws tiny vectors faster, at the cost of accuracy.
+AVG1 takes each transformed point as a voltage and drives the beam from where it is to there in a straight line, at nearly constant speed, bright for a DRAW and blanked for a MOVE. A vector takes 5 to 39 µs, 3 µs of it between vectors, growing with its longest component; a long move takes 15 µs (SRM5 AVG1 pp. 1–2). The analog space is 20 inches square, but one stroke's component is at most 10 inches, and the GDS1 scope shows a 12 × 12-inch square, "bright and clear, with resolution better than 100 lines per inch" (BRO68); lines beyond it are clamped. M. Howard remembers the screen as about 15 inches square, the size of the glass around the picture (R16). A short mode draws tiny vectors faster, at the cost of accuracy.
 
-The scope is a 21-inch CRT. Its phosphor is not documented (R14). M. Howard remembers it as P7 (or P30, as the recording of the call has it): a cool white flash that decays towards green, with a very long afterglow (MH26). A long afterglow helps a refreshed display flicker less, and smears a moving one. Text was hard to read beyond five or six lines at once, and the lab darkened the room to watch (MH26). The simulator draws it so, a white flash and a yellow-green afterglow, with times of our own (R14).
+The scope's tube is about 21 inches, our estimate from its cabinet. Its phosphor is not documented (R14). M. Howard remembers it as P7 (or P30, as the recording of the call has it): a cool white flash that decays towards green, with a very long afterglow (MH26). A long afterglow helps a refreshed display flicker less, and smears a moving one. Text was hard to read beyond five or six lines at once, and the lab darkened the room to watch (MH26). The simulator draws it so, a white flash and a yellow-green afterglow, with times of our own (R14).
 
-Characters are drawn as vectors too, a few strokes each, in italics (MH26).
+Characters are drawn as vectors too, a few strokes each, in italics (MH26). The slant is the array's: AMRMX loads 0.25 into R12, so that x gains a quarter of y, which is why a failing converter took the slant away (section 5; R22).
+
+### How a program drives the array and the vector generator
+
+DSPLY hides all of this: the simulator's own programs give it a picture, and the simulator's DSPLY, written in JavaScript, feeds the array directly (above). NCSU's monitor and games drive the hardware themselves, through four destinations (Appendix B):
+
+- **05**, a point: x in the upper half, y in the lower. Sending it starts a vector through the array.
+- **06**, the array's z in the lower half, and AVG1's command in the upper.
+- **07**, the array's registers, while IC bit 10 is clear: the register's number in the low five bits of the upper half, the value in the lower half. With the bit set, 07 goes to GDD1, the input selector (section 6).
+- **10**, AVG1's mode: bits 0 and 1 turn it on, bit 5 starts the display clock, bits 6–9 unblank scopes A–D, and bit 2 selects the three-dimensional lists below.
+
+**Loading the array.** A word to 07 with 100 in its upper half resets the array to the identity first; one with 200 starts a *run*, in which the words that follow load this register and the next ones in turn, until the program does something else. The registers, as the programs on NCSU's pack use them:
+
+| Register | Holds |
+|---|---|
+| 01 | the input selector, one bit a dial; selecting starts a conversion |
+| 03, 04 | R12, R21 |
+| 05 | SC, the scale |
+| 06, 07, 10 | R11, R22, R33, the diagonal |
+| 11, 12 | R23, R32 |
+| 13, 14 | R13, R31 |
+| 15, 16, 17 | DX, DY, DZ |
+| 20 | PS, the picture scale |
+
+No document numbers them. The matrix's layout comes from QUBIC, whose dials turn its 4 × 4 × 4 board: a quarter turn of each dial changes just the registers of one rotation. The rest comes from what AMRMX, LIFE and Space War load (R22).
+
+**Lists of vectors.** When a vector ends, AVG1 asks for service on channel 11, and the instruction it supplies sends the next word, through the end-of-vector pivot, 77756; at the end of a list it calls the routine whose address is in 77757. A program starts a list by sending its first word and returns to other work: the interrupts send the rest. The words come in two forms:
+
+- **Two-dimensional**, as AMRMX's text, LIFE and Space War draw: each word to 05 holds x in bits 0–13 and y in 15–28, with AVG1's two flags in bits 14 and 29, end of list and draw. AVG1 supplies `MDIR'X 77756`, which steps the pivot, an instruction such as `MDXY` and the word's address, and executes it.
+- **Three-dimensional**, with D10 bit 2, as QUBIC draws its board: a list is pairs, a command to 06, 0100 for a move or 0200 for a line with z in its lower half, then x and y to 05 as whole 15-bit halves. AVG1 asks for each word in turn, the command after each vector and the point after each command, using 77756 as a pointer. A command that is neither a move nor a line ends the list.
+
+The two forms, the commands and the order of the requests are read from the programs' code, since the subsystem specification that would define them is lost (R22).
+
 
 ## 6. Input devices
 
-**The dials.** Six knobs, VCD1, each a potentiometer giving a voltage. NCSU built its own, with 15-turn potentiometers for fine control (MH26). They are wired to the array's analog inputs. To read one, a program writes the dial's number to destination 07 (GDD1), which selects the input and starts the converter, ADC5; the result appears in the lower half of S5 (DPR2SPI p. 41; DPR2BD). The routine in section 3 does exactly that. Which bits of the word written to 07 choose the input is not documented (R7).
+**The dials.** Six knobs, VCD1, each a potentiometer giving a voltage. NCSU built its own, with 15-turn potentiometers for fine control (MH26). They are wired to the array's analog inputs. To read one, a program selects its input and starts the converter, ADC5; the result appears in the lower half of S5 (DPR2SPI p. 41; DPR2BD). The manual's way is a word to destination 07 with IC bit 10 set, GDD1, which M. Howard confirms selects an analog input to sample (MH26); the routine in section 3 does that. The programs on NCSU's pack select a dial through the array's register 01 instead, one bit a dial, which also starts the conversion (R22). Which bits of GDD1's own word choose the input is still not documented (R7).
 
 **The function keys.** Sixteen push buttons, FNS1, each with a lamp the program can light, read through S5's upper half. Its fifteen bits hold sixteen keys and two pedals by way of IC bit 9: set, S5 shows keys 1–15; clear, the two pedals and key 16 (the tripp library's FSRR and FPBS, MH25). Two foot pedals act as keys, so a user could step up and down a listing with the feet, and most AGTs had them (SRM5 FNS1; MH26). **PULSE 1** sits beside the keys (section 4).
 
 **The light pen.** LPN1 is a photocell in a pen. Pointed at the screen, it sees the beam pass under it and interrupts on channel 10 at that moment. Since DSPLY knows which item it was drawing, it can record which part of the picture was picked, in a table of the last 16 hits (DSPLY p. 30). There is no position sensing in the pen itself: it knows *when*, and the display list says *what*.
 
-**The Teletype.** The operator's terminal, a keyboard and a printer, 10 characters a second, upper case only. Adage supplied the heavy-duty **ASR-35** (SRM5 Figure 3; MH26), with a paper tape reader and punch. The processor talks to it a bit at a time: OPTY sends one bit from BR[22], and the input arrives on sense line S4[14], with interrupts on channel 5 (DPR2SPI p. 43). What timed the bits is not in the documents we have; the simulator types a whole character at once (R9).
+**The Teletype.** The operator's terminal, a keyboard and a printer, 10 characters a second, upper case only. Adage supplied the heavy-duty **ASR-35** (SRM5 Figure 3; MH26), with a paper tape reader and punch. The processor talks to it a bit at a time: OPTY sends one bit from BR[22], and the input arrives on sense line S4[14], with interrupts on channel 5 (DPR2SPI p. 43). What timed the bits is not in the documents we have; the simulator's own monitor types a whole character at once (R9), and for AMRMX the line is modeled a bit at a time, as its routines take it (R23).
+
+**The console keyboard.** Beside the Teletype, up to four keyboards could be wired to the processor (ANK2, on channel 6; DPR2BD). A key interrupts on channel 6, and its 7-bit code is read from S5's bits 1–7 with IC bit 9 clear (the tripp library's ANKRR, MH25). At NCSU nearly everything was typed on it, at the scope; the Teletype was rarely typed on, and printed listings (MH26).
+
+**One monitor, two input devices, chosen by BR.** AMRMX has the code for both, and the operator chose between them before starting it, with BR's buttons on the panel ([../research/amrmx.md](../research/amrmx.md)). In its first instructions AMRMX reads BR and keeps bits 13 and 14 in a word of its own, ANKFG (76273). If the flag is 1, AMRMX puts its keyboard routine's address in channel 6's pivot (77742), enables the keyboard with IC bit 15, and shows the line being typed at the foot of the screen. If it is 0, AMRMX enables the Teletype's line instead, IC bits 28 and 29 and the pivots 77750 and 77751, and the Teletype prints the keys. It listens to one device only: with the keyboard chosen, the Teletype's reception stays off. Its messages and listings print on the Teletype either way. In today's terms BR at boot is a boot parameter, like a kernel's `console=` option, and the two drivers are both always in the monitor; the hardware does not choose, the software reads a setting the operator made.
+
+The simulator runs AMRMX's binary unchanged, both ways. **Boot AMRMX** enters it with BR bit 14 set, as the lab started it, so it reads the console keyboard: click the Screen viewpoint's picture and type there (R18). An operator's own choice works as on the machine: with BR's bit 14 dark, BTSP and RUN start AMRMX again, and it reads the Teletype; with bit 14 pressed first, the console keyboard. AMRMX itself clears BR but for its low three bits as it starts (it has already read the setting), which is why lamp 14 lights only for a moment after Boot AMRMX, and why BR is usually dark when AMRMX waits; but BR is a working register, which programs and AMRMX's own Teletype routine use, so an operator would look at the lamps, or press RESET BR, before a start. Until v0.0.7 the simulator entered AMRMX with BR clear, and it read the Teletype.
 
 NCSU also had a Rand tablet and a joystick, both read through the array's inputs like the dials (DPR2BD).
 
@@ -308,7 +347,7 @@ Day to day, an operator used the Teletype and the monitor, and touched the panel
 1. **ON** powers the processor, core and the rest, and the processor stops in HALT. Core still holds whatever was in it.
 2. **BTSP** enters bootstrap mode: PAUSE, and IC bit 28 set, so the Teletype reads without printing, with the interrupts set up to read a bootstrap tape (SRM5 DPR3 p. 14). The bootstrap is a short paper tape: about 80 words, five rows of holes for each 30-bit word, read into core from location 0 (MH26).
 3. **RUN** from 0. The bootstrap reads the monitor from the disk, cylinder 2 and the start of 3, into core at 73400–77677, and jumps to 73400, as AMLD0 does ([../research/amrmx.md](../research/amrmx.md)).
-4. **The monitor** runs, types its banner and asks the date: `MO/DA/YR = `. From then on it takes statements on the Teletype.
+4. **The monitor** runs, shows its banner and asks the date: `MO/DA/YR = `. From then on it takes statements on the Teletype or on the console keyboard, whichever BR chose when it started (section 6).
 
 **Why both a tape and a disk?** Because each does what the other cannot. Core starts with nothing useful in it (or something left over), and the processor can only run what is in core. The hardware alone can read one thing without a program: characters arriving from the Teletype, which BTSP mode stores. The disk needs a program to drive it: one that seeks a cylinder, starts a transfer, and takes each word as it arrives. So a short program comes in first by the one path the hardware knows, and that program reads the large one from the disk. Reading the whole monitor from paper tape would also have been slow: some 4,000 words, five tape frames each, at ten frames a second, is over half an hour, against well under a second from the disk. Early machines commonly started in two such stages; and since core keeps its contents with the power off, the bootstrap often stayed in core from one start to the next.
 
@@ -348,7 +387,7 @@ The surviving tapes were read in 2022 at the Computer History Museum, on a strea
 
 **AMOS** is the AGT's operating system: everything together, the monitor, the loader, the disk and file routines, the device handlers. **AMRMX**, the AMOS Resident Monitor (AMRMX71), is the part of it always in core, from 73400 up. In today's terms AMRMX is a small kernel and its command shell in one, much like the resident part of an early single-user system such as MS-DOS. A "resident monitor" in the 1960s sense is the supervisor that stays in core between programs: it loads and starts them and takes control back when they end. It is not a "system monitor" in the later sense of a debugger in ROM. It runs one job at a time. Its commands and device handlers are **overlays**, read from the disk into a fixed area when needed, which is how a large monitor fits in a small core ([../research/amrmx.md](../research/amrmx.md)).
 
-The operator types **statements** on the Teletype, each ending with `!`, much as one types commands in a shell today:
+The operator types **statements** on the Teletype or the console keyboard (section 6), each ending with `!`, much as one types commands in a shell today:
 
 | Statement | Does |
 |---|---|
@@ -384,8 +423,10 @@ The simulator's own programs, in `programs/`, were written before the NCSU tapes
 |---|---|---|
 | DSPLY's code | no listing found; the format is interpreted in JavaScript, at the documented times | R2, R3 |
 | How a dial's input is chosen | GDD1's word is undocumented | R7 |
-| The Teletype's bit timing | the manual it refers to is missing | R9 |
+| The Teletype's bit timing | the manual it refers to is missing | R9, R23 |
 | How the simulator serves some interrupts, and PIPVT | not yet modeled; the address is undocumented | R10 |
+| The array's register numbers; the vector generator's modes, commands and requests | the subsystem specification is lost; read from what AMRMX, LIFE, Space War and QUBIC do | R22 |
+| The disk's times, and the bootstrap | AMLD0's source gives the protocol; the bootstrap and the times are ours | R24 |
 | The phosphor | undocumented; modeled on M. Howard's memory of a P7-like white with a green afterglow | R14 |
 | The monitor | AMRMX's source is lost; a subset is written in JavaScript | R9, R15 |
 | The installation's sizes and shapes | photographs and the period's common sizes | R16–R18 |
@@ -394,11 +435,11 @@ The simulator's own programs, in `programs/`, were written before the NCSU tapes
 
 - the phosphor's afterglow, how long and how bright (asked);
 - what timed the Teletype's bits (asked);
-- what destination 07 takes in its word (asked), and what destinations 05 and 06 carry besides x, y and z;
-- where PIPVT is (asked);
+- which bits of GDD1's word choose an input (M. Howard: it selects the analog input to sample); what D10 bit 14 and D06's other command bits do;
+- the display clock's rate on the real machine, which M. Howard remembers as lower than ours, and whether anything on NCSU's scope differed from the brochure's 12-inch picture;
 - whether `'A` and `'O` combine with AR or with the destination;
 - whether any array did a perspective divide in hardware;
-- whether the rest of M. Howard's pack survives: the dump on tape holds its first 984 sectors (61½ cylinders), the system area and the games QUBIC, LIFE, Space War and BROSE, but not volumes 20–37, among them the lunar lander and Pong ([../research/ncsu-tapes.md](../research/ncsu-tapes.md)).
+- what is lost of M. Howard's pack: the dump on tape holds its first 984 sectors (61½ cylinders), the system area and the games QUBIC, LIFE, Space War and BROSE, but not volumes 20–37, among them the lunar lander and Pong, and no other tape survives (MH26; [../research/ncsu-tapes.md](../research/ncsu-tapes.md)).
 
 ## Appendix A. Glossary
 
@@ -480,9 +521,9 @@ A transfer is written as its source, its destination, any modifiers, and an addr
 | 2 | BR | the buffer register |
 | 3 | IC | the interrupt control register |
 | 4 | IR | the instruction register: the word is executed |
-| 5 | 05 | the array: x [0–14] and y [15–29]; AVG1's flags |
-| 6 | 06 | the array: z [15–29]; AVG1's command [0–14] |
-| 7 | 07 | GDD1: select an analog input, start the converter |
+| 5 | 05 | the array: x [0–14] and y [15–29]; AVG1's flags [14, 29], end of list and draw in a two-dimensional list (section 5) |
+| 6 | 06 | the array: z [15–29]; AVG1's command [0–14], a move, a line or the end in a three-dimensional list (section 5) |
+| 7 | 07 | with IC bit 10 clear, the array's registers; with it set, GDD1: select an analog input, start the converter |
 | 10 | 10 | AVG1's mode and enable [0–13]; the function keys' lamps [14–29] |
 | 12, 13, 14 | 12, 13, 14 | the line printer, the tapes, the disk |
 | 15 | AS | AR plus the operand's lower half, its sign extended |
@@ -543,6 +584,8 @@ Mode 0. The code is the instruction's upper half, octal, with `'X` and `'I` clea
 
 The conditional transfers, ANDD and LSDD, are written with the condition in place of a source: `ANXO MM` (with −0 in MM, this takes AR's absolute value), `LSAS'N ONE`, `ANIR X`. The word at the address goes to the destination, unrotated, only if the condition holds (DPR2SPI p. 38).
 
+Bits 2–5 of a special instruction, where a transfer keeps its destination, are ignored, except by the conditional transfers and the arithmetic unit's operations below. The manual lists every code with them clear, but NCSU's linking loader stores each symbol as a `JPSR` with bit 5 set, and FORTRAN's input and output routines call through such words (R1).
+
 ### The arithmetic unit (EAU1)
 
 | Code | Name | Does |
@@ -553,6 +596,8 @@ The conditional transfers, ANDD and LSDD, are written with the condition in plac
 | 17500 | ARLS | shift AR left |
 | 17520 | NORM | shift AR left until its top bits differ; the count goes to ER |
 | 17540 | ERAR | copy ER, the normalizing count, to AR |
+
+The multiplies and divides take `'N` in bits 11–12, as a transfer does: the operand is complemented. QUBIC's rotations subtract a product so, with `MPYL'N` (15434), which the manual's list lacks (R1).
 
 ## Appendix C. Statements and picture items
 
@@ -573,7 +618,7 @@ RATE gives 120 / (RATE + 1) frames a second: 1 → 60, 2 → 40, 3 → 30, 4 →
 
 ### The monitor's statements
 
-The simulator's monitor understands these (AMRMX; AMRMX71). A statement is an operation, its arguments in parentheses, and `!`. The real monitor called any other name as a subroutine with the arguments after the call, which is how DSPLY and the user's own routines were run from the Teletype.
+The simulator's monitor understands these (AMRMX; AMRMX71). A statement is an operation, its arguments in parentheses, and `!`. The real monitor called any other name as a subroutine with the arguments after the call, which is how DSPLY and the user's own routines were run from the Teletype. NCSU's BROSE still runs so: `BROSE(7,500,3)!` draws a rose curve, and the monitor finds the name in the symbol table that the program's core image carries.
 
 | Statement | Does |
 |---|---|

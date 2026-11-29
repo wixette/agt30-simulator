@@ -3,28 +3,32 @@
 // Screenshots of NCSU's software and the operator's panel, for posts and letters:
 //
 //     pnpm game-shots                                    (into ~/Downloads/agt30-v<version>-media/games/)
-//     node tools/game-shots.mjs --pack path/to/howard.disk   (a copy of the pack at the pinned commit)
 //     node tools/game-shots.mjs --only life
 //
 // - panel.png: the operator's control panel in 3D on its rack, above the same panel in the
 //   Panel tab;
+// - amrmx.png: AMRMX's screen console, its banner and the date at the top, a statement being
+//   typed on the console keyboard at the foot (LISTV(10), not yet sent);
+// - console.png: the console desk in 3D, AMRMX on the scope's face, the console keyboard in
+//   front of it, the function keys with PULSE 1 on its own row, the dials, joystick and pedals;
+// - disk.png: the disk drive close up while AMRMX reads the pack (LISTV(10)!), the pack in its
+//   bay, the heads' plate behind the window, READY and the busy lamp lit;
 // - life.png: LIFE with the Gosper glider gun, entered with LIFE's own keys, run until a stream
 //   of gliders is out, then stopped (stopped, LIFE refreshes every frame; running fast it draws
 //   only between generations, and a picture taken then is mostly dark);
-// - space-war.png: Space War's two ships around the star.
+// - space-war.png: Space War's two ships around the star;
+// - qubic.png: QUBIC's 4 x 4 x 4 board after a move each, typed on the console keyboard;
+// - brose.png: BROSE's rose, BROSE(7,500,3)! as the Programs menu types it, at its PAUSE.
 //
-// The system pack is M. Howard's (MH25): read from --pack, a copy of it at the pinned commit, or
-// fetched from his repository at that commit, with retries; it is handed to the page in place of
-// the page's own fetch, and never written into the repository. Pictures are PNG at twice the
-// window's pixels.
+// The page loads NCSU's system pack from the repository's copy (packs/NOTICE). Pictures are PNG
+// at twice the window's pixels.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { PACK_URL } from "../js/app/aboutData.js";
 import { mediaDir, openBrowser, sleep } from "./headless.mjs";
 
-const { values: args } = parseArgs({ options: { out: { type: "string" }, pack: { type: "string" }, only: { type: "string" } } });
+const { values: args } = parseArgs({ options: { out: { type: "string" }, only: { type: "string" } } });
 const OUT = resolve(args.out ?? mediaDir("games"));
 mkdirSync(OUT, { recursive: true });
 const want = (/** @type {string} */ name) => !args.only || name.includes(args.only);
@@ -58,33 +62,15 @@ function gunTaps(ox, oy) {
   return out;
 }
 
-/** @returns {Promise<Buffer>} the pack's bytes */
-async function readPackBytes() {
-  if (args.pack) return readFileSync(resolve(args.pack));
-  for (let n = 1; n <= 5; n++) {
-    try {
-      const r = await fetch(PACK_URL, { signal: AbortSignal.timeout(30000) });
-      const b = Buffer.from(await r.arrayBuffer());
-      if (r.ok && b.length === 102336 * 4) return b;
-    } catch {
-      // tried again below
-    }
-    console.log(`the pack's download failed (${n} of 5)`);
-  }
-  throw new Error("could not fetch the pack; give a copy with --pack");
-}
-
 /**
- * Opens the page at twice the pixels, the pack served from `pack64`.
+ * Opens the page at twice the pixels.
  * @param {number} width
  * @param {number} height
- * @param {string} pack64
  */
-async function open(width, height, pack64) {
+async function open(width, height) {
   const b = await openBrowser({ width, height });
   await b.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
   await b.load("", "#view=screen");
-  await b.evaluate(`(() => { const bytes = Uint8Array.from(atob("${pack64}"), (c) => c.charCodeAt(0)); const f0 = window.fetch; window.fetch = (u, o) => String(u).includes("howard.disk") ? Promise.resolve(new Response(bytes)) : f0(u, o); })()`);
   return b;
 }
 
@@ -94,7 +80,38 @@ async function loadProgram(b, id) {
   await sleep(400);
   await b.evaluate(`[...document.querySelectorAll(".menu *")].find((e) => e.textContent.trim() === ${JSON.stringify(id)} && e.closest("button,[role=menuitem]")).click()`);
   for (let i = 0; i < 30 && !(await b.evaluate("!!agt.bare")); i++) await sleep(500);
+  // a scripted click opens the menu as a key would, and the menu gives the focus back to the
+  // Programs button, where Return would open it again; a reader's click leaves it nowhere (U20)
+  await b.evaluate(`document.activeElement?.blur()`);
   await sleep(1500);
+}
+
+/**
+ * Keys typed as a reader types them, one key event each, to wherever the page sends them (U20).
+ * @param {import("./headless.mjs").Browser} b @param {string} text
+ */
+async function typeKeys(b, text) {
+  for (const ch of text) {
+    const key = ch === "\r" ? "Enter" : ch;
+    await b.send("Input.dispatchKeyEvent", { type: "keyDown", key, text: ch });
+    await b.send("Input.dispatchKeyEvent", { type: "keyUp", key });
+    await sleep(120);
+  }
+}
+
+/** Waits until the Teletype's paper matches, up to a number of seconds. @param {import("./headless.mjs").Browser} b @param {RegExp} re @param {number} s */
+async function untilPaper(b, re, s) {
+  for (let i = 0; i < s * 4 && !re.test(await b.evaluate("agt.paper.getText()")); i++) await sleep(250);
+}
+
+/** Loads AMRMX by its link, the dock folded, and answers its date. @param {import("./headless.mjs").Browser} b @param {string} view */
+async function bootAmrmx(b, view) {
+  await b.load("", `#view=${view}&program=amrmx`);
+  for (let i = 0; i < 40 && !(await b.evaluate("!!agt.bare")); i++) await sleep(300);
+  await sleep(2500);
+  await b.evaluate(`document.getElementById("dock-fold").click()`);
+  await typeKeys(b, "11/29/76\r");
+  await sleep(2500);
 }
 
 /** @param {import("./headless.mjs").Browser} b @param {string} sel @returns {Promise<number[]>} */
@@ -106,9 +123,13 @@ async function clip(b, [x, y, width, height]) {
   return Buffer.from(s.result.data, "base64");
 }
 
-/** The stage alone, the dock folded and the band's controls out of the picture. */
-async function stageShot(/** @type {import("./headless.mjs").Browser} */ b) {
-  await b.evaluate(`document.getElementById("band").style.visibility = "hidden"`);
+/**
+ * The stage alone, the dock folded and the band's controls and a part's card out of the picture;
+ * for a picture in 3D the console strip too, which would cover the desk's foot and the pedals.
+ * @param {import("./headless.mjs").Browser} b @param {{ strip?: boolean }} [opts]
+ */
+async function stageShot(b, { strip = true } = {}) {
+  await b.evaluate(`document.getElementById("band").style.visibility = "hidden"; document.getElementById("card").style.visibility = "hidden"; for (const t of document.querySelectorAll(".tooltip")) t.hidden = true; ${strip ? "" : `document.getElementById("strip").style.visibility = "hidden";`}`);
   await sleep(300);
   return clip(b, await rect(b, "#stage"));
 }
@@ -124,10 +145,8 @@ const save = (/** @type {string} */ name, /** @type {Buffer} */ png) => {
   console.log(join(OUT, name));
 };
 
-const pack64 = (await readPackBytes()).toString("base64");
-
 if (want("panel")) {
-  const b = await open(1440, 1200, pack64);
+  const b = await open(1440, 1200);
   try {
     await b.evaluate(`localStorage.setItem("agt30.dock", JSON.stringify({ tab: "panel", height: 470 }))`);
     await b.load("", "#view=panel");
@@ -167,7 +186,7 @@ if (want("panel")) {
 }
 
 if (want("life")) {
-  const b = await open(1440, 1640, pack64);
+  const b = await open(1440, 1640);
   try {
     await b.evaluate(`document.getElementById("dock-fold").click()`);
     await loadProgram(b, "LIFE (NCSU, 1975)");
@@ -191,12 +210,90 @@ if (want("life")) {
 }
 
 if (want("space-war")) {
-  const b = await open(1440, 1640, pack64);
+  const b = await open(1440, 1640);
   try {
     await b.evaluate(`document.getElementById("dock-fold").click()`);
     await loadProgram(b, "Space War (NCSU, 1975)");
     await sleep(3000);
     save("space-war.png", await stageShot(b));
+  } finally {
+    await b.close().catch(() => {});
+  }
+}
+
+if (want("amrmx")) {
+  const b = await open(1440, 1640);
+  try {
+    await bootAmrmx(b, "screen");
+    await typeKeys(b, "LISTV(10)");
+    await sleep(1000);
+    save("amrmx.png", await stageShot(b));
+  } finally {
+    await b.close().catch(() => {});
+  }
+}
+
+if (want("console")) {
+  const b = await open(1440, 1000);
+  try {
+    await bootAmrmx(b, "console");
+    await b.evaluate(`stage.go("console")`);
+    await sleep(3500);
+    save("console.png", await stageShot(b, { strip: false }));
+  } finally {
+    await b.close().catch(() => {});
+  }
+}
+
+if (want("disk")) {
+  const b = await open(1440, 1000);
+  try {
+    await bootAmrmx(b, "room");
+    await b.evaluate(`stage.go("room")`);
+    await sleep(2500);
+    await b.evaluate(`stage.look("disk.0")`);
+    await sleep(3500);
+    // the shot taken as the heads stand well in: LISTV(10)! reads the directories and volume 10
+    await typeKeys(b, "LISTV(10)!\r");
+    let cyl = 0;
+    for (let i = 0; i < 60 && cyl < 30; i++) {
+      await sleep(50);
+      cyl = await b.evaluate("agt.bare.disk.cylinder");
+    }
+    await sleep(250);
+    console.log("disk: cylinder", await b.evaluate("agt.bare.disk.cylinder"));
+    save("disk.png", await stageShot(b, { strip: false }));
+  } finally {
+    await b.close().catch(() => {});
+  }
+}
+
+if (want("qubic")) {
+  const b = await open(1440, 1640);
+  try {
+    await b.evaluate(`document.getElementById("dock-fold").click()`);
+    await loadProgram(b, "QUBIC, 4 × 4 × 4 tic-tac-toe (NCSU, 1975)");
+    await untilPaper(b, /TYPE YOUR MOVE/, 30);
+    await typeKeys(b, "111\r");
+    await untilPaper(b, /YES OR NO/, 30);
+    await typeKeys(b, "YES\r");
+    await untilPaper(b, /MY MOVE IS \d\d\d/, 120);
+    await sleep(1500);
+    save("qubic.png", await stageShot(b));
+  } finally {
+    await b.close().catch(() => {});
+  }
+}
+
+if (want("brose")) {
+  const b = await open(1440, 1640);
+  try {
+    await b.evaluate(`document.getElementById("dock-fold").click()`);
+    await loadProgram(b, "BROSE, roses (NCSU, 1975)");
+    // the rose is drawn when BROSE prints PAUSE
+    for (let i = 0; i < 120 && !(await b.evaluate(`/PAUSE/.test(agt.paper.getText())`)); i++) await sleep(500);
+    await sleep(1500);
+    save("brose.png", await stageShot(b));
   } finally {
     await b.close().catch(() => {});
   }

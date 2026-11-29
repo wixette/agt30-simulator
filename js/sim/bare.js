@@ -13,6 +13,22 @@
 import { Avg1 } from "./avg1.js";
 import { CYLINDER_SECTORS, Dms2, SECTOR_WORDS } from "./dms2.js";
 import { TtyLine } from "./ttyline.js";
+import { assembleOp } from "./dpr2.js";
+
+/** The console's alphanumeric keyboard (ANK2), channel 6, through its pivot (DPR2BD; AMRMX). */
+export const ANK_CHANNEL = 6;
+export const ANK_PIVOT = 0o77742;
+const ANK_PIW = assembleOp("JPSR", ANK_PIVOT, { I: true });
+/** IC bit 15: AMRMX enables the keyboard so (research/amrmx.md). */
+export const IC_ANK = 15;
+/** BR bit 14 at the monitor's start: keyboard 1, in place of the Teletype (AMRMX's ANKFG). */
+export const BR_KEYBOARD = 2 ** 15;
+/** PULSE 1's pivot, and what AMRMX puts there once it has the date: a call of its abort (research/amrmx.md). */
+const PULSE1_PIVOT = 0o77776;
+const AMRMX_ABORT = assembleOp("JPSR", 0o74000);
+/** A key held down, and the time from one key to the next, us (ours: a quick typist). */
+const KEY_DOWN_US = 20000;
+const KEY_GAP_US = 60000;
 
 /** The pack's size in words: 61.5 cylinders of 1,664 (research/amrmx.md). */
 export const PACK_WORDS = 102336;
@@ -30,14 +46,31 @@ export const LIFE_SECTOR = 34 * CYLINDER_SECTORS + 90;
  * The games on the pack the simulator can start, each a DUMP file of volume 10: its first sector
  * (volume 10's directory) and its entry, the symbol named after the file (research/amrmx.md).
  * AMRMX's own statement for a DUMP file is not yet found, so our loader restores them (R24).
+ * Dials set when a game starts are ours: QUBIC sizes its board by dial 3, nothing at the center,
+ * and seen square on its levels are lines, so it starts sized and a little turned.
+ * BROSE is a FORTRAN subroutine of three arguments, run as a statement: its dump, whole on the
+ * games tape, is restored, and AMRMX calls it by its name in the dump's symbol table, as the lab
+ * typed it; the statement typed is ours, an example (research/amrmx.md).
+ * @typedef {{ file: string; sector?: number; entry?: number; tape?: boolean; call?: string; dials?: Record<number, number> }} Game
+ * @type {Record<string, Game>}
  */
-export const GAMES = /** @type {const} */ ({
+export const GAMES = {
   life: { file: "LIFE", sector: LIFE_SECTOR, entry: 0o120 },
   spcwr: { file: "SPCWR", sector: 0o1451, entry: 0o1266 },
-});
-/** @typedef {keyof typeof GAMES} GameId */
+  qubic: { file: "QUBIC", sector: 0o1040, entry: 0o222, dials: { 0: 0.12, 1: 0.08, 3: 0.6 } },
+  brose: { file: "BROSE", tape: true, call: "BROSE(7,500,3)!" },
+};
+/** @typedef {"life" | "spcwr" | "qubic" | "brose"} GameId */
 /** A dump's first record is its descriptor (two words at 70730, and the name and bounds at 70732), not core to load. */
 const DESCRIPTOR = [0o70730, 0o70732];
+/**
+ * AMRMX's first overlay area, 71252-72523, which also holds the loaded program's symbol table
+ * from 71422, and the sector the table is kept in while overlays use the area: AMRMX reads it
+ * back there to look up a statement's name (research/amrmx.md, R24).
+ */
+const AREA1 = 0o71252;
+const AREA_WORDS = 0o1252;
+const TABLE_SECTOR = 0o150;
 
 /**
  * A DUMP file's records, as AMRMX writes a core image to the pack: each a word with the address
@@ -97,10 +130,18 @@ export class Bare {
     const cpu = agt.cpu;
     this.avg = new Avg1(cpu, agt.array);
     this.avg.clear();
-    this.line = new TtyLine(cpu, (code) => this.printed(code));
+    /** The console keyboard: keys waiting, the one held down (7 bits, 0 for none), when it is let
+     * go and when the next may be pressed; and whether typing goes to it (AMRMX started with
+     * keyboard 1 in BR) or to the Teletype. */
+    this.ank = { keys: /** @type {(number | (() => void))[]} */ ([]), code: 0, release: 0, next: 0, lit: false };
+    this.keyboard = false;
+    /** @type {(() => void)[]} done once AMRMX waits for a statement (atPrompt) */
+    this.whenReady = [];
+    this.line = new TtyLine(cpu, (code) => this.printed(code), (c) => this.keyed(c));
     // a copy: AMRMX writes to its pack, and the pack fetched stays as it came
     this.disk = new Dms2(cpu, pack.slice());
     cpu.devices.write = (d, v, l) => this.avg.write(d, v, l);
+    cpu.devices.icWritten = () => this.avg.endRun();
     cpu.devices.strobe = (b) => this.line.strobe(b);
     /** Simulated time less the processor's: it grows while the processor is stopped. */
     this.off = agt.now - cpu.time;
@@ -112,12 +153,26 @@ export class Bare {
   }
 
   /**
-   * The bootstrap: the monitor loaded from the pack and entered at its start, BR as the
-   * operator left it, the interrupts clear, the processor's clock on (R24).
+   * The bootstrap: core cleared, the monitor loaded from the pack and entered at its start, BR as
+   * the operator left it, the interrupts clear, the processor's clock on (R24). Clearing core is
+   * ours, so that nothing the simulator's own programs left lies under NCSU's. BR bit 14 chooses
+   * AMRMX's input, the console keyboard or the Teletype (step).
    */
   boot() {
     const cpu = this.agt.cpu;
-    loadMonitor(this.agt.core, this.pack);
+    this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
+    // nothing carried over from before: keys waiting or held, what was to be done at a prompt or
+    // between keys (a game the previous start was to enter), the Teletype's keys, and the names
+    // of the simulator's own programs, whose words go with core
+    this.ank = { keys: [], code: 0, release: 0, next: 0, lit: false };
+    this.whenReady = [];
+    this.line.keys = [];
+    this.line.char = null;
+    const core = this.agt.core;
+    core.words.fill(0);
+    core.symbols = new Map();
+    core.version++;
+    loadMonitor(core, this.pack);
     cpu.LC = MONITOR_START;
     cpu.IC = 0;
     cpu.pri.pending.clear();
@@ -138,13 +193,39 @@ export class Bare {
   startDump(sector, entry) {
     const cpu = this.agt.cpu;
     const core = this.agt.core;
-    const recs = dumpRecords(this.disk.pack, sector).filter((r) => !DESCRIPTOR.includes(r.addr));
-    for (const r of recs) r.words.forEach((w, k) => core.write((r.addr + k) & 0o77777, w));
+    const n = this.restore(dumpRecords(this.disk.pack, sector));
     core.write(entry, (Math.floor(core.read(entry) / 0o100000) & 0o77777) * 0o100000 + MONITOR_RETURN);
+    // entered with no arguments: a FORTRAN main program, QUBIC's, reports ARGUMENT ERROR if AR's
+    // lower half is not +0 (its run-time library, 4EROR)
+    cpu.AR = 0;
     cpu.LC = (entry + 1) & 0o77777;
     cpu.pri.pending.clear();
     cpu.pri.service = [];
     cpu.pri.frozen = false;
+    return n;
+  }
+
+  /**
+   * Puts a core image in core, every record but the descriptor (ours, R24), and leaves AMRMX
+   * running: it then knows the program's names from the loader's symbol table, which the image
+   * carries (71422-72441), and calls one when its name is typed as a statement. The table goes
+   * to the pack as well, to the sector AMRMX keeps it in (ours): AMRMX reads the table from there
+   * when a statement is typed, and from the pack as it was dumped it would read another
+   * program's, with the end this one's (76332), and walk past it.
+   * @param {{ addr: number; words: ArrayLike<number> }[]} records
+   * @returns {number} the records loaded
+   */
+  restore(records) {
+    const core = this.agt.core;
+    const pack = this.disk.pack;
+    const recs = records.filter((r) => !DESCRIPTOR.includes(r.addr));
+    for (const r of recs) {
+      Array.from(r.words).forEach((w, k) => {
+        const a = (r.addr + k) & 0o77777;
+        core.write(a, w);
+        if (a >= AREA1 && a < AREA1 + AREA_WORDS) pack[TABLE_SECTOR * SECTOR_WORDS + a - AREA1] = w;
+      });
+    }
     return recs.length;
   }
 
@@ -160,17 +241,70 @@ export class Bare {
   }
 
   /**
-   * Keys pressed on the Teletype: sent on the line at its pace, upper case.
+   * Keys pressed, upper case: on the console keyboard if AMRMX was started with it, else on the
+   * Teletype, sent down its line at its pace.
    * @param {string} text
+   * @param {"keyboard" | "teletype"} [device]
    */
-  type(text) {
+  type(text, device = this.keyboard ? "keyboard" : "teletype") {
     for (const ch of text.toUpperCase()) {
       if (ch === "\n") continue;
-      this.line.key(ch === "\r" ? 0o15 : ch.charCodeAt(0));
-      // the Teletype at half duplex prints its own keys: AMRMX does not echo them (R23)
-      if (ch === "\r") this.agt.paper.writeText("\r\n");
-      else if (ch >= " " && ch < "\x7f") this.agt.paper.writeText(ch);
+      const c = ch === "\r" ? 0o15 : ch.charCodeAt(0);
+      // the console keyboard sends its 7 bits; the Teletype's line adds the eighth (R23)
+      if (device === "keyboard") this.ank.keys.push(c & 0o177);
+      // the Teletype, half duplex, prints its own keys; with AMRMX reading the console keyboard
+      // nothing listens on its line, and they are lost (U20)
+      else if (this.keyboard) this.keyed(c);
+      else this.line.key(c);
     }
+  }
+
+  /**
+   * A key pressed by the reader on the console keyboard itself, its 7-bit code (on the desk in 3D,
+   * or typed on the reader's own keyboard): taken if AMRMX reads the keyboard; if it reads the
+   * Teletype, nothing does. Keys pressed while the keyboard is not read (IC bit 15 clear, as while
+   * QUBIC prints its question or BROSE pauses) wait for it, as the Programs menu's do (ours, R18):
+   * the keyboard of the period held one key, and a reader who types ahead would lose the rest
+   * unseen. PULSE 1 discards the keys not yet taken (clearKeys).
+   * @param {number} code
+   * @returns {boolean} whether anything reads it
+   */
+  pressConsoleKey(code) {
+    if (!this.keyboard) return false;
+    this.ank.keys.push(code & 0o177);
+    return true;
+  }
+
+  /** PULSE 1: the keys not yet taken are discarded, so that none typed into a program that has
+   * ended reach AMRMX's next statement; what was to be done at AMRMX's prompt is kept (ours, R18). */
+  clearKeys() {
+    this.ank.keys = this.ank.keys.filter((k) => typeof k === "function");
+  }
+
+  /** Whether AMRMX reads the console keyboard now: enabled (IC bit 15) and its banner up. */
+  get keyboardRead() {
+    return Math.floor(this.agt.cpu.IC / 2 ** (29 - IC_ANK)) % 2 === 1 && this.ank.lit;
+  }
+
+  /**
+   * Something to do when the keys typed so far have gone down the line: BROSE is restored after
+   * AMRMX has taken the date, as the operator's statement starts, since AMRMX's start would
+   * overwrite the monitor's state the dump restores.
+   * @param {() => void} fn
+   */
+  then(fn) {
+    if (this.keyboard) this.ank.keys.push(/** @type {any} */ (fn));
+    else this.line.keys.push(fn);
+  }
+
+  /**
+   * A key's character as it goes down the line: the Teletype at half duplex prints its own keys,
+   * as each is sent, and AMRMX does not echo them (R23). Keys typed ahead wait, and print, in turn.
+   * @param {number} c 7 bits
+   */
+  keyed(c) {
+    if (c === 0o15) this.agt.paper.writeText("\r\n");
+    else if (c >= 0o40 && c < 0o177) this.agt.paper.writeText(String.fromCharCode(c));
   }
 
   /** Polls the devices and obeys one instruction. @returns {number} us */
@@ -179,8 +313,69 @@ export class Bare {
     this.avg.poll();
     this.line.poll();
     this.disk.poll();
+    this.pollKeyboard();
+    if (this.whenReady.length && this.ready()) /** @type {() => void} */ (this.whenReady.shift())();
+    // AMRMX reads BR as it starts, and takes its statements from keyboard 1 if bit 14 is set, else
+    // from the Teletype (ANKFG): typing follows what it will read
+    if (cpu.LC === MONITOR_START) this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
     cpu.stopped = null;
     return cpu.step();
+  }
+
+  /**
+   * The console keyboard (ANK2): a key's code shows in S5[1-7] with IC bit 9 clear (ANKRR, the
+   * tripp library) while it is held, and its press requests channel 6, once AMRMX has enabled
+   * the keyboard with IC bit 15; until then the keys wait.
+   */
+  pollKeyboard() {
+    const cpu = this.agt.cpu;
+    const k = this.ank;
+    if (k.code && cpu.time >= k.release) k.code = 0;
+    // something to do between keys, once AMRMX has taken the keys before it and waits for the next
+    // (then): BROSE's restore, after the date
+    while (typeof k.keys[0] === "function" && this.keyWaiting()) /** @type {() => void} */ (/** @type {unknown} */ (k.keys.shift()))();
+    const enabled = Math.floor(cpu.IC / 2 ** (29 - IC_ANK)) % 2 === 1;
+    // the operator types once AMRMX's banner is up (ours): a key taken before AMRMX has turned the
+    // display on, 0.2 s into its start, leaves the screen dark, though the statements still run
+    if (this.avg.on) k.lit = true;
+    if (!k.code && k.keys.length && enabled && k.lit && cpu.time >= k.next) {
+      k.code = /** @type {number} */ (k.keys.shift());
+      k.release = cpu.time + KEY_DOWN_US;
+      k.next = cpu.time + KEY_GAP_US;
+      cpu.request(ANK_CHANNEL, ANK_PIW);
+    }
+  }
+
+  /**
+   * Whether AMRMX waits for a statement: nothing left to type, and, reading the Teletype, its line
+   * set to receive (IC bits 28 and 29), as when it has printed its prompt; reading the console
+   * keyboard, the keyboard enabled (IC bit 15) and AMRMX having the date (keyWaiting).
+   * @returns {boolean}
+   */
+  ready() {
+    const ic = this.agt.cpu.IC;
+    if (this.keyboard) return this.ank.keys.length === 0 && this.keyWaiting() && Math.floor(ic / 2 ** (29 - IC_ANK)) % 2 === 1;
+    return this.line.keys.length === 0 && !this.line.char && ic % 2 === 1 && Math.floor(ic / 2) % 2 === 1;
+  }
+
+  /**
+   * Whether AMRMX, reading the console keyboard, has the date and waits for what comes next: no
+   * key held, its abort in PULSE 1's pivot (which it puts there once it has the date), and the
+   * Teletype's line quiet, so that nothing it is printing is cut off (research/amrmx.md).
+   * @returns {boolean}
+   */
+  keyWaiting() {
+    return !this.ank.code && this.agt.core.read(PULSE1_PIVOT) === AMRMX_ABORT && !this.line.char;
+  }
+
+  /**
+   * Something to do once AMRMX waits for a statement: a game the simulator starts itself, as the
+   * operator would have once the date was taken, so that AMRMX has set PULSE 1's pivot to its
+   * abort routine (JPSR 74000) and PULSE 1 returns to its prompt.
+   * @param {() => void} fn
+   */
+  atPrompt(fn) {
+    this.whenReady.push(fn);
   }
 
   /**
