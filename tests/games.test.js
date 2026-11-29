@@ -81,6 +81,18 @@ describe("AMRMX's console keyboard (R18)", () => {
     assert.match(text(), /PROGRAM NOT IN MEMORY/, "AMRMX answers on the Teletype, its listing device");
   });
 
+  it("keys typed while AMRMX starts wait for its banner: AMRMX turns the display on and takes the date", () => {
+    const { agt, bare, run } = bootAmrmx();
+    agt.type("11/29/76\r");
+    run(3000);
+    assert.ok(bare.avg.on, "the display on");
+    assert.equal(agt.core.read(0o77776), 0o0002074000, "the date taken: AMRMX's abort in PULSE 1's pivot");
+    // AMRMX refreshes its screen console as fast as it can draw it, about 30 times a second: the
+    // eye sums whole frames of that period (R14), not DSPLY's
+    const p = bare.avg.periodUs ?? 0;
+    assert.ok(p > 25000 && p < 40000, `the picture's period, ${p} us`);
+  });
+
   it("a key's 7-bit code shows in S5[1-7] with IC bit 9 clear while it is held (ANKRR)", () => {
     const { agt, bare } = bootAmrmx();
     bare.ank.code = "A".charCodeAt(0);

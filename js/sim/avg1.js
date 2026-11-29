@@ -57,6 +57,9 @@ export const EOL_PIW = assembleOp("JPSR", EOLPV, { I: true });
 export const CLOCK_PIW = assembleOp("JPSR", DCLPV, { I: true });
 /** The display clock's period, us: 120 a second (frameclock.js). */
 export const CLOCK_US = 1e6 / 120;
+/** Strokes drawn again within this long count toward the picture's period, us; how many are kept. */
+const REPEAT_MAX_US = 200000;
+const REPEATS = 256;
 /** IC bit 10 sends D07 to GDD1, the input selector; clear, to the array's registers (DPR2BD, R22). */
 export const IC_GDD1 = 10;
 /** D10 upper-half bits (DISP2, GDS1). */
@@ -114,6 +117,13 @@ export class Avg1 {
     /** @type {import("./dsply.js").Seg[]} strokes drawn since the last take() */
     this.segs = [];
     this.vectors = 0;
+    /** When each visible stroke was last drawn, and the latest times between two drawings of
+     * one: the picture's refresh period, which the program, not a clock, sets (periodUs). */
+    this.lastDrawn = new Map();
+    /** @type {number[]} */
+    this.repeats = [];
+    this.repeatAt = 0;
+    this.lastDrawnSince = 0;
   }
 
   /** Whether AVG1 is on: D10 bits 0 and 1. */
@@ -277,10 +287,42 @@ export class Avg1 {
     const t0 = cpu.time;
     const t1 = t0 + vectorTime(len, draw);
     const vis = draw && this.unblanked;
+    if (vis) this.noteRepeat(`${this.beam.x},${this.beam.y},${x},${y}`, t0);
     this.segs.push({ t0, t1, x0: this.beam.x, y0: this.beam.y, x1: x, y1: y, i0: 1, i1: 1, vis, item: 0 });
     this.vectors++;
     this.beam = { x, y };
     this.drawing = { end: t1, eol };
+  }
+
+  /**
+   * Notes a stroke drawn again, for the picture's period.
+   * @param {string} key its ends
+   * @param {number} t
+   */
+  noteRepeat(key, t) {
+    const last = this.lastDrawn.get(key);
+    if (last !== undefined && t - last < REPEAT_MAX_US) {
+      this.repeats[this.repeatAt] = t - last;
+      this.repeatAt = (this.repeatAt + 1) % REPEATS;
+    }
+    // forgotten now and then, so that a picture that changes does not pile up strokes
+    if (t - this.lastDrawnSince > REPEAT_MAX_US * 4) {
+      this.lastDrawn.clear();
+      this.lastDrawnSince = t;
+    }
+    this.lastDrawn.set(key, t);
+  }
+
+  /**
+   * The picture's refresh period, the median time between two drawings of a stroke lately, or
+   * null if no stroke has been drawn twice. The eye sums the phosphor's light over a whole
+   * number of them (phosphor.js), as for DSPLY's frames.
+   * @returns {number | null}
+   */
+  get periodUs() {
+    if (this.repeats.length < 8) return null;
+    const r = [...this.repeats].sort((a, b) => a - b);
+    return r[r.length >> 1];
   }
 
   /**

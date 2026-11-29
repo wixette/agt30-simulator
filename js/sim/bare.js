@@ -130,7 +130,7 @@ export class Bare {
     /** The console keyboard: keys waiting, the one held down (7 bits, 0 for none), when it is let
      * go and when the next may be pressed; and whether typing goes to it (AMRMX started with
      * keyboard 1 in BR) or to the Teletype. */
-    this.ank = { keys: /** @type {(number | (() => void))[]} */ ([]), code: 0, release: 0, next: 0 };
+    this.ank = { keys: /** @type {(number | (() => void))[]} */ ([]), code: 0, release: 0, next: 0, lit: false };
     this.keyboard = false;
     /** @type {(() => void)[]} done once AMRMX waits for a statement (atPrompt) */
     this.whenReady = [];
@@ -289,7 +289,10 @@ export class Bare {
     // something to do between keys, when the keyboard reaches it (then)
     while (typeof k.keys[0] === "function") /** @type {() => void} */ (/** @type {unknown} */ (k.keys.shift()))();
     const enabled = Math.floor(cpu.IC / 2 ** (29 - IC_ANK)) % 2 === 1;
-    if (!k.code && k.keys.length && enabled && cpu.time >= k.next) {
+    // the operator types once AMRMX's banner is up (ours): a key taken before AMRMX has turned the
+    // display on, 0.2 s into its start, leaves the screen dark, though the statements still run
+    if (this.avg.on) k.lit = true;
+    if (!k.code && k.keys.length && enabled && k.lit && cpu.time >= k.next) {
       k.code = /** @type {number} */ (k.keys.shift());
       k.release = cpu.time + KEY_DOWN_US;
       k.next = cpu.time + KEY_GAP_US;
