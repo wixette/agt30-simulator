@@ -133,7 +133,7 @@ export class Bare {
     /** The console keyboard: keys waiting, the one held down (7 bits, 0 for none), when it is let
      * go and when the next may be pressed; and whether typing goes to it (AMRMX started with
      * keyboard 1 in BR) or to the Teletype. */
-    this.ank = { keys: /** @type {(number | (() => void))[]} */ ([]), code: 0, release: 0, next: 0, lit: false, held: /** @type {number | null} */ (null) };
+    this.ank = { keys: /** @type {(number | (() => void))[]} */ ([]), code: 0, release: 0, next: 0, lit: false };
     this.keyboard = false;
     /** @type {(() => void)[]} done once AMRMX waits for a statement (atPrompt) */
     this.whenReady = [];
@@ -164,7 +164,7 @@ export class Bare {
     // nothing carried over from before: keys waiting or held, what was to be done at a prompt or
     // between keys (a game the previous start was to enter), the Teletype's keys, and the names
     // of the simulator's own programs, whose words go with core
-    this.ank = { keys: [], code: 0, release: 0, next: 0, lit: false, held: null };
+    this.ank = { keys: [], code: 0, release: 0, next: 0, lit: false };
     this.whenReady = [];
     this.line.keys = [];
     this.line.char = null;
@@ -262,18 +262,23 @@ export class Bare {
   /**
    * A key pressed by the reader on the console keyboard itself, its 7-bit code (on the desk in 3D,
    * or typed on the reader's own keyboard): taken if AMRMX reads the keyboard; if it reads the
-   * Teletype, nothing does. While the keyboard is not read (IC bit 15 clear, as during BROSE's
-   * pause, or before AMRMX's banner), the keyboard holds the last key pressed, as a keyboard's
-   * register held one key until the processor took it, and the keys before it are lost (ours,
-   * R18); the Programs menu's typing is queued instead (type).
+   * Teletype, nothing does. Keys pressed while the keyboard is not read (IC bit 15 clear, as while
+   * QUBIC prints its question or BROSE pauses) wait for it, as the Programs menu's do (ours, R18):
+   * the keyboard of the period held one key, and a reader who types ahead would lose the rest
+   * unseen. PULSE 1 discards the keys not yet taken (clearKeys).
    * @param {number} code
    * @returns {boolean} whether anything reads it
    */
   pressConsoleKey(code) {
     if (!this.keyboard) return false;
-    if (this.keyboardRead) this.ank.keys.push(code & 0o177);
-    else this.ank.held = code & 0o177;
+    this.ank.keys.push(code & 0o177);
     return true;
+  }
+
+  /** PULSE 1: the keys not yet taken are discarded, so that none typed into a program that has
+   * ended reach AMRMX's next statement; what was to be done at AMRMX's prompt is kept (ours, R18). */
+  clearKeys() {
+    this.ank.keys = this.ank.keys.filter((k) => typeof k === "function");
   }
 
   /** Whether AMRMX reads the console keyboard now: enabled (IC bit 15) and its banner up. */
@@ -333,11 +338,6 @@ export class Bare {
     // the operator types once AMRMX's banner is up (ours): a key taken before AMRMX has turned the
     // display on, 0.2 s into its start, leaves the screen dark, though the statements still run
     if (this.avg.on) k.lit = true;
-    // the key the keyboard held while it was not read, once it is
-    if (k.held !== null && enabled && k.lit && !k.keys.length) {
-      k.keys.push(k.held);
-      k.held = null;
-    }
     if (!k.code && k.keys.length && enabled && k.lit && cpu.time >= k.next) {
       k.code = /** @type {number} */ (k.keys.shift());
       k.release = cpu.time + KEY_DOWN_US;

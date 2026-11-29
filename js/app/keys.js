@@ -7,6 +7,7 @@
 
 import { keyToChar } from "./teletype.js";
 import { t } from "../l10n/l10n.js";
+import { el } from "../ui/components.js";
 
 /** @typedef {import("../sim/agt.js").Agt30} Agt30 */
 
@@ -99,8 +100,13 @@ export function wireKeys({ machine, paper, say, status }) {
       // the console keyboard while AMRMX does not read it (IC bit 15 clear: BROSE's pause)
       const unread = to === "console" && !agt.bare?.keyboardRead;
       const label = to === "field" ? t("status.keys.field") : unread ? t("status.keys.console.unread") : to === "console" ? t("status.keys.console") : t("status.keys.tty");
-      const where = typed && to !== "field" ? t("status.keys.typed", { label, keys: typed }) : label;
-      if (where !== shown) status.textContent = shown = where;
+      // the keys just typed, in amber, what the reader did (U10): a program that does not echo them
+      // shows nothing else of them
+      const keys = to === "field" ? "" : typed;
+      const now = `${label}\u0000${keys}`;
+      if (now === shown) return;
+      shown = now;
+      status.replaceChildren(label, ...(keys ? [el("span", { class: "typed", text: keys, title: t("status.keys.typed") })] : []));
     },
   };
 }

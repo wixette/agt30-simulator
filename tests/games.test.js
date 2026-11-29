@@ -172,15 +172,14 @@ describe("NCSU's games", () => {
     assert.notEqual(agt.cpu.LC, atPause, "PULSE 1 ended the pause");
   });
 
-  it("BROSE's pause: the console keyboard is not read and holds only the last key pressed; PULSE 1 ends the pause, PULSE 1 again brings AMRMX's prompt back, and a new statement draws a new rose", () => {
+  it("BROSE's pause: the console keyboard is not read, and keys typed wait; PULSE 1 ends the pause and discards them, PULSE 1 again brings AMRMX's prompt back, and a new statement draws a new rose", () => {
     const f = tape.find((x) => x.name === "BROSE" && x.type === "DUMP");
     assert.ok(f);
     const { agt, bare, run, text } = start("brose", { tape: dumpOf(f), date: "11/29/76" });
     for (let i = 0; i < 40 && !/PAUSE/.test(text()); i++) run(500);
     assert.equal(bare.keyboardRead, false, "not read during the pause (IC bit 15 clear)");
     agt.press("XYZ");
-    assert.equal(bare.ank.keys.length, 0, "nothing queued");
-    assert.equal(bare.ank.held, "Z".charCodeAt(0), "the last key held, as the keyboard's register would");
+    assert.equal(bare.ank.keys.length, 3, "the keys wait");
     const pulse = () => {
       agt.setPulse1(true);
       run(100);
@@ -189,7 +188,7 @@ describe("NCSU's games", () => {
     };
     pulse();
     assert.equal(bare.keyboardRead, true, "read again once BROSE has ended");
-    assert.equal(bare.ank.held, null, "the held key delivered");
+    assert.equal(bare.ank.keys.length, 0, "PULSE 1 discarded the keys typed into BROSE");
     pulse();
     const pauses = text().split("PAUSE").length;
     agt.press("BROSE(5,100,2)!\r");
@@ -226,6 +225,17 @@ describe("NCSU's games", () => {
     assert.equal(entered.length, 1, "QUBIC entered once");
     assert.equal(entered[0].pivot, 0o0002074000, "after AMRMX took the date: its abort in PULSE 1's pivot");
     assert.equal(entered[0].line, null, "with nothing on the Teletype's line");
+  });
+
+  it("QUBIC takes moves typed ahead, while it prints its question and does not read the keyboard, and answers each", () => {
+    const { agt, run, text } = start("qubic");
+    run(4000);
+    agt.press("111\r");
+    // YES typed at once, while QUBIC is still printing TYPE YES OR NO, the keyboard not read
+    run(300);
+    agt.press("YES\r");
+    for (let i = 0; i < 150 && !/MY MOVE IS \d\d\d/.test(text()); i++) run(100);
+    assert.match(text(), /MY MOVE IS \d\d\d/, `it answered: ${JSON.stringify(text().slice(-80))}`);
   });
 
   it("QUBIC after Space War, which leaves AMRMX's pivots overwritten, still runs: every game gets a fresh AMRMX", () => {

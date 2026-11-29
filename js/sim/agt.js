@@ -282,6 +282,7 @@ export class Agt30 extends Terminal {
   setPulse1(down) {
     const was = this.dev.pulse1;
     this.dev.pulse1 = down;
+    if (down && !was) this.bare?.clearKeys();
     return down && !was ? this.panel.pulse1() : null;
   }
 
@@ -319,8 +320,7 @@ export class Agt30 extends Terminal {
 
   /**
    * Keys pressed by the reader's own hands, on the device the running monitor reads: under AMRMX
-   * reading the console keyboard, that keyboard, which holds only the last key while it is not
-   * read (Bare.pressConsoleKey); otherwise as type.
+   * reading the console keyboard, that keyboard (Bare.pressConsoleKey); otherwise as type.
    * @param {string} text
    */
   press(text) {
