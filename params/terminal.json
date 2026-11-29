@@ -447,9 +447,9 @@
     {
       "name": "disk.0",
       "box": [
-        620,
-        680,
-        960
+        700,
+        760,
+        1060
       ],
       "at": [
         2500,
@@ -457,14 +457,15 @@
         0
       ],
       "material": "enamel",
-      "confidence": "est"
+      "confidence": "photo",
+      "face": "west"
     },
     {
       "name": "disk.1",
       "box": [
-        620,
-        680,
-        960
+        700,
+        760,
+        1060
       ],
       "at": [
         2500,
@@ -472,7 +473,8 @@
         0
       ],
       "material": "enamel",
-      "confidence": "est"
+      "confidence": "photo",
+      "face": "west"
     }
   ],
   "cables": [

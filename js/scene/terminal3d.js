@@ -28,7 +28,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
  * @property {number} [wedge] a box whose top slopes down to the front: its height at the front (box[2] is the back's)
  * @property {Desk} [desk] the console desk's frame
  * @property {string} [partOf] a piece of another part: picking it picks that part
- * @property {"front" | "top"} [face] the side its controls are on, which a close look shows (front unless given)
+ * @property {"front" | "top" | "west"} [face] the side its controls are on, which a close look shows (front unless given); west, a front turned toward -x (the disk drives, built so)
  * @property {number[]} [look] the direction a close look tries first, from the part towards the camera (params frame)
  * @property {[string, number][]} [front] a cabinet's front panels, top to bottom: style and height (mm; the last fills what is left)
  * @property {"asr33" | "asr35"} [model] the Teletype's model, for the tty part (R17)
@@ -109,6 +109,7 @@ export const DEFAULT_PALETTE = {
   tty35Dark: "#a7a49b",
   ttyDome: "#d6c07c",
   paper: "#efe8d2",
+  packBrown: "#5b3a26",
   crt: "#050806",
   lampOff: "#4a4033",
   lampOn: "#ffd36b",
@@ -1342,24 +1343,108 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
   }
 
   /**
-   * A removable-pack disk drive, loaded from the top: an off-white cabinet on a black plinth, a
-   * dark lid over the pack, a control strip with its lamps at the top of the front.
+   * A disk drive as Adage's 1969 brochure shows it (BRO69, the system photograph): a light cabinet
+   * with a head unit on top; across the unit's front, a dark strip of lamps and buttons at the left,
+   * a light panel with a round window on the pack (brown oxide; MH26) and its hub, and a dark,
+   * smoked panel with Adage's name. Behind the smoked panel, a plate with rounded corners shows
+   * where the heads are, as M. Howard remembers (MH26): it moves with them, from home at the right
+   * toward the pack (viewer.js). Its place behind that panel, the sizes and the lamps are ours.
    * @param {PartDef} p
    * @param {THREE.Group} g
    */
   function diskDrive(p, g) {
-    const [w, d, h] = /** @type {number[]} */ (p.box);
-    const [x, y, z] = p.at;
+    // built in its own frame, front toward -y, then turned to face west if it does: its box in the
+    // params is its footprint in the room's frame
+    const west = p.face === "west";
+    const [bx, by, h] = /** @type {number[]} */ (p.box);
+    const [w, d] = west ? [by, bx] : [bx, by];
+    const unit = new THREE.Group();
+    unit.name = `${p.name}.unit`;
+    unit.position.copy(v3(p.at[0], p.at[1], p.at[2]));
+    if (west) unit.rotation.y = -Math.PI / 2;
+    g.add(unit);
+    const [x, y, z] = [0, 0, 0];
     const front = y - d / 2;
-    box(g, [w, d, h - 80], [x, y, z + 80], "rackWhite", `${p.name}.body`);
-    box(g, [w - 40, d - 40, 80], [x, y, z], "rackBlack", `${p.name}.plinth`);
-    box(g, [w - 60, d - 120, 20], [x, y + 30, z + h], "rackPanel", `${p.name}.lid`);
-    box(g, [160, 30, 16], [x, y - d / 2 + 90, z + h + 20], "metal", `${p.name}.lid.handle`);
-    box(g, [w - 40, 8, 120], [x, front - 4, z + h - 150], "rackPanel", `${p.name}.controls`);
-    ["lampOff", "lampOff", "lampOff"].forEach((m, k) => box(g, [24, 8, 16], [x - 180 + k * 60, front - 12, z + h - 92], m, `${p.name}.lamp.${k}`));
-    box(g, [50, 14, 34], [x + 170, front - 15, z + h - 108], "rackWhite", `${p.name}.start`);
-    for (let k = 0; k < 5; k++) box(g, [w - 160, 2, 8], [x, front - 1, z + 160 + k * 45], "rackBlack", `${p.name}.slot.${k}`);
+    const HEAD = 260;
+    const base = h - HEAD;
+    box(unit, [w, d, base - 60], [x, y, z + 60], "rackWhite", `${p.name}.body`);
+    box(unit, [w - 40, d - 40, 60], [x, y, z], "rackBlack", `${p.name}.plinth`);
+    // the head unit: its top a little narrower at the back, as the photograph's side shows
+    box(unit, [w, d - 60, HEAD], [x, y + 30, z + base], "rackWhite", `${p.name}.head`);
+    const zc = z + base + HEAD / 2;
+    const faceH = HEAD - 40;
+    const left = x - w / 2;
+    // the strip: dark, with a column of small light buttons and two lamps, READY and the busy lamp
+    const sw = 0.07 * w;
+    box(unit, [sw, 6, faceH], [left + 20 + sw / 2, front - 3, zc - faceH / 2], "rackBlack", `${p.name}.strip`);
+    for (let k = 0; k < 6; k++) {
+      const m = k < 2 ? "lampOff" : "rackWhite";
+      const name = k === 0 ? `${p.name}.lamp.ready` : k === 1 ? `${p.name}.lamp.busy` : `${p.name}.button.${k - 2}`;
+      box(unit, [sw - 16, 6, 14], [left + 20 + sw / 2, front - 8, zc + faceH / 2 - 30 - k * 30], m, name);
+    }
+    // the window on the pack: a dark ring, the pack's brown face and its hub, a cross of four lobes
+    const panelL = left + 30 + sw;
+    const panelR = x - 0.03 * w;
+    box(unit, [panelR - panelL, 4, faceH], [(panelL + panelR) / 2, front - 2, zc - faceH / 2], "rackWhite", `${p.name}.window.panel`);
+    const r = 0.42 * faceH;
+    const cx = (panelL + panelR) / 2 + 10;
+    /** @param {number} radius @param {number} depth @param {string | THREE.Material} m @param {number} ahead @param {string} name */
+    const disc = (radius, depth, m, ahead, name) => {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(radius / 1000, radius / 1000, depth / 1000, 40), typeof m === "string" ? mat(m) : m);
+      c.rotation.x = Math.PI / 2;
+      c.position.copy(v3(cx, front - ahead, zc));
+      c.name = name;
+      unit.add(c);
+      return c;
+    };
+    disc(r + 8, 4, "rackBlack", 5, `${p.name}.window`);
+    const pack = new THREE.Group();
+    pack.name = `${p.name}.pack`;
+    unit.add(pack);
+    const face = disc(r - 4, 4, "packBrown", 7, `${p.name}.pack.face`);
+    // the hub's cross: two flat bars on the pack's face, across and up
+    const hub = new THREE.Mesh(new THREE.BoxGeometry((0.5 * r) / 1000, (0.16 * r) / 1000, 0.006), mat("metal"));
+    const hub2 = new THREE.Mesh(new THREE.BoxGeometry((0.16 * r) / 1000, (0.5 * r) / 1000, 0.006), mat("metal"));
+    for (const [k, m] of [hub, hub2].entries()) {
+      m.position.copy(v3(cx, front - 10, zc));
+      m.name = `${p.name}.pack.hub.${k}`;
+    }
+    pack.add(face, hub, hub2);
+    // the smoked panel, and behind it the heads' plate, a rounded rectangle on its carriage
+    const smokeL = x + 0.0 * w;
+    const smokeR = x + w / 2 - 0.1 * w;
+    const plateW = 70;
+    const plateH = 0.62 * faceH;
+    const shape = new THREE.Shape();
+    const rr = 12;
+    const [pw2, ph2] = [plateW / 2000, plateH / 2000];
+    const q = rr / 1000;
+    shape.moveTo(-pw2 + q, -ph2);
+    shape.lineTo(pw2 - q, -ph2);
+    shape.quadraticCurveTo(pw2, -ph2, pw2, -ph2 + q);
+    shape.lineTo(pw2, ph2 - q);
+    shape.quadraticCurveTo(pw2, ph2, pw2 - q, ph2);
+    shape.lineTo(-pw2 + q, ph2);
+    shape.quadraticCurveTo(-pw2, ph2, -pw2, ph2 - q);
+    shape.lineTo(-pw2, -ph2 + q);
+    shape.quadraticCurveTo(-pw2, -ph2, -pw2 + q, -ph2);
+    const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.004, bevelEnabled: false }), mat("ttyKey"));
+    plate.position.copy(v3(smokeR - 50 - plateW / 2, front + 2, zc));
+    plate.name = `${p.name}.heads`;
+    // its travel, in the params' x: home at the right, the innermost cylinder at the left
+    plate.userData.travel = [smokeR - 50 - plateW / 2, smokeL + 40 + plateW / 2];
+    unit.add(plate);
+    const smoke = new THREE.Mesh(new THREE.BoxGeometry((smokeR - smokeL) / 1000, faceH / 1000, 0.004), new THREE.MeshStandardMaterial({ color: palette.rackPanel, transparent: true, opacity: 0.45, roughness: 0.15 }));
+    smoke.position.copy(v3((smokeL + smokeR) / 2, front - 3, zc));
+    smoke.name = `${p.name}.smoke`;
+    // keeps its own transparency when the view highlights or fades parts
+    smoke.userData.glass = true;
+    unit.add(smoke);
+    // the hollow behind the smoked panel, where the plate moves, dark
+    box(unit, [smokeR - smokeL - 8, 8, faceH - 8], [(smokeL + smokeR) / 2, front + 8, zc - faceH / 2 + 4], "rackBlack", `${p.name}.carriage.well`);
+    box(unit, [44, 4, 10], [smokeR - 50, front - 6, zc - faceH / 2 + 16], "ttyKey", `${p.name}.logo`);
   }
+
 
   /**
    * The few details that say what a box is.

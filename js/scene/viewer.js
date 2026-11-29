@@ -28,6 +28,7 @@ const CLICK_PX = 5;
  * little above, then turned left and right, then higher, then from the sides. The first from
  * which nothing hides the part is used, so a part is always seen from the same place (V1a).
  */
+/** @type {Record<string, number[][]>} */
 const LOOK_DIRECTIONS = {
   front: [
     [0, 0.35, 1], [-0.45, 0.35, 1], [0.45, 0.35, 1],
@@ -47,10 +48,17 @@ const LOOK_DIRECTIONS = {
  * corners of the face its controls are on (the front, +Z, the operator's side; or the top), 5 %
  * in, and the face's middle.
  */
+/** @type {Record<string, number[][]>} */
 const LOOK_SAMPLES = {
   front: [[0, 0, 0.45], [-0.45, -0.45, 0.45], [0.45, -0.45, 0.45], [-0.45, 0.45, 0.45], [0.45, 0.45, 0.45], [0, 0.45, 0]],
   top: [[0, 0.45, 0], [-0.45, 0.45, -0.45], [0.45, 0.45, -0.45], [-0.45, 0.45, 0.45], [0.45, 0.45, 0.45], [0, 0, 0.45]],
 };
+/** A part whose front faces west, into the room from the east wall (the disk drives): the front's
+ * directions and points, turned a quarter about the vertical, from +Z to -X. */
+/** @param {number[][]} v @returns {number[][]} */
+const westward = (v) => v.map(([x, y, z]) => [-z, y, x]);
+LOOK_DIRECTIONS.west = westward(LOOK_DIRECTIONS.front);
+LOOK_SAMPLES.west = westward(LOOK_SAMPLES.front);
 
 /** How near a knob, in pixels, a press on the dial box grabs it. */
 const GRAB_PX = 16;
@@ -59,6 +67,8 @@ const KEY_GRAB_PX = 10;
 /** How long a click on the part selected waits, ms, before it lets the part go: a double-click's
  * second click comes sooner, and keeps it. */
 const LET_GO_MS = 350;
+/** A pack's cylinders, the heads' plate travelling across them (PRM1, DSKIO p. 1). */
+const DISK_CYLINDERS = 203;
 /** How far a function key goes down when pressed, meters (est). */
 const KEY_TRAVEL_M = 0.0035;
 /** How far a foot pedal's treadle turns down about its heel when pressed, radians: most of its rise. */
@@ -289,6 +299,22 @@ export class TerminalView {
         this.consoleKeys.push(o);
       }
     });
+    /** The disk drives: each one's heads' plate, where it is drawn now, its pack and its lamps,
+     * READY and busy (R24; BRO69, MH26). */
+    this.drives = ["disk.0", "disk.1"].map((name) => {
+      const root = this.built.root;
+      const own = (/** @type {string} */ n) => {
+        const m = /** @type {THREE.Mesh | undefined} */ (root.getObjectByName(n));
+        if (!m) return null;
+        m.material = /** @type {THREE.MeshStandardMaterial} */ (m.material).clone();
+        m.userData.own = true;
+        return { mesh: m, off: /** @type {THREE.MeshStandardMaterial} */ (m.material).color.clone() };
+      };
+      const heads = root.getObjectByName(`${name}.heads`) ?? null;
+      return { heads, at: heads?.userData.travel?.[0] ?? 0, pack: root.getObjectByName(`${name}.pack`) ?? null, ready: own(`${name}.lamp.ready`), busy: own(`${name}.lamp.busy`), busyUntil: 0 };
+    });
+    this.lampOn = new THREE.Color(token("--lamp-on", "#ffd36b"));
+    this.lastFrame = performance.now();
     /** SHIFT and CTRL, pressed on the desk, held for the next key. */
     this.consoleHeld = { shift: false, ctrl: false };
     /** @type {THREE.Object3D | null} the key the pointer holds down */
@@ -458,7 +484,7 @@ export class TerminalView {
     /** @type {Pose | null} */
     let best = null;
     let bestSeen = -1;
-    const face = part.userData.face === "top" ? "top" : "front";
+    const face = part.userData.face === "top" ? "top" : part.userData.face === "west" ? "west" : "front";
     const samples = LOOK_SAMPLES[face];
     // a part may name the direction to try first (its look in the params, in three.js's frame here)
     const own = /** @type {number[] | undefined} */ (part.userData.look);
@@ -823,6 +849,24 @@ export class TerminalView {
       k.position.y = k.userData.restY - (down ? KEY_TRAVEL_M : 0);
       /** @type {THREE.MeshStandardMaterial} */ (k.material).color.copy(down ? this.amber : k.userData.restColor);
     }
+    // the disk drives: NCSU's pack on drive 0 while AMRMX runs, its heads' plate following the
+    // cylinder the heads are on (a seek of 15 ms eased over a few frames, to be seen), READY lit,
+    // the busy lamp during a transfer; drive 1 empty
+    const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
+    this.lastFrame = now;
+    this.drives.forEach((dv, n) => {
+      const disk = n === 0 ? agt.bare?.disk ?? null : null;
+      if (dv.pack) dv.pack.visible = disk !== null;
+      if (disk?.busy) dv.busyUntil = now + 80;
+      const travel = /** @type {number[] | undefined} */ (dv.heads?.userData.travel);
+      if (dv.heads && travel) {
+        const goal = travel[0] + ((travel[1] - travel[0]) * Math.min(disk?.cylinder ?? 0, DISK_CYLINDERS - 1)) / (DISK_CYLINDERS - 1);
+        dv.at += (goal - dv.at) * Math.min(1, dt * 14);
+        dv.heads.position.x = dv.at / 1000;
+      }
+      if (dv.ready) /** @type {THREE.MeshStandardMaterial} */ (dv.ready.mesh.material).color.copy(disk ? this.lampOn : dv.ready.off);
+      if (dv.busy) /** @type {THREE.MeshStandardMaterial} */ (dv.busy.mesh.material).color.copy(dv.busyUntil > now ? this.lampOn : dv.busy.off);
+    });
     // a pedal held down, on the floor or in the strip, is down there too, its treadle amber
     this.treadles.forEach((p, n) => {
       if (!p) return;
@@ -863,6 +907,7 @@ function palette() {
     metal: token("--metal", "#b4b9bf"),
     switchRed: token("--switch-red", "#c8352b"),
     boxBrown: token("--box-brown", "#3d2f28"),
+    packBrown: token("--pack-brown", "#5b3a26"),
     boxTop: token("--box-top", "#8b8d86"),
     knobBlack: token("--knob-black", "#1a1513"),
     deskTop: token("--desk-top", "#d3d0c6"),
