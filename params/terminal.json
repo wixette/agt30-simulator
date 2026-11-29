@@ -417,7 +417,7 @@
     {
       "name": "tape.0",
       "box": [
-        700,
+        600,
         700,
         1830
       ],
@@ -427,22 +427,22 @@
         0
       ],
       "material": "enamel_dark",
-      "confidence": "est"
+      "confidence": "photo"
     },
     {
       "name": "tape.1",
       "box": [
-        700,
+        600,
         700,
         1830
       ],
       "at": [
-        1900,
+        1765,
         1900,
         0
       ],
       "material": "enamel_dark",
-      "confidence": "est"
+      "confidence": "photo"
     },
     {
       "name": "disk.0",

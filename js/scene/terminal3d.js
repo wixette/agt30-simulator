@@ -110,6 +110,10 @@ export const DEFAULT_PALETTE = {
   ttyDome: "#d6c07c",
   paper: "#efe8d2",
   packBrown: "#5b3a26",
+  tapeSide: "#4f6189",
+  lampRed: "#a8342c",
+  lampBlue: "#3f5fa8",
+  lampGreen: "#3f9a6a",
   crt: "#050806",
   lampOff: "#4a4033",
   lampOn: "#ffd36b",
@@ -1286,9 +1290,14 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
   }
 
   /**
-   * A 7-track tape drive as in NCSU's photographs (R16): a silver frame, a dark control strip
-   * across the top (a power rocker and the mode knobs), and a glass door in a silver frame over the
-   * two reels, the head and the vacuum columns; a black panel and plinth below.
+   * A 7-track tape drive as a photograph of a pair at Adage's plant shows it (GCA): a tall cabinet,
+   * blue at the sides, its front framed in light gray-blue trim. At the top a black header with a
+   * row of square lamps (amber, gray, amber, labels, red, blue, green) and a nameplate under them;
+   * below it the tape deck behind a window: two reels side by side, the head's black cover low
+   * between them, a roller and an arm under each, a light sill along the bottom; and the lower
+   * three fifths a glossy black door, the vacuum columns faint behind it. The heights are read off
+   * the photograph; which lamp is which is not known, and the lit ones are as the photograph shows
+   * one drive.
    * @param {PartDef} p
    * @param {THREE.Group} g
    */
@@ -1296,51 +1305,78 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     const [w, d, h] = /** @type {number[]} */ (p.box);
     const [x, y, z] = p.at;
     const front = y - d / 2;
-    box(g, [w, d - 10, h - 90], [x, y + 5, z + 90], "metal", `${p.name}.body`);
-    box(g, [w - 40, d - 60, 90], [x, y + 20, z], "rackBlack", `${p.name}.plinth`);
-    const face = front - 8;
-    // the control strip
-    const sTop = z + h - 40;
-    box(g, [w - 40, 8, 200], [x, front - 4, sTop - 200], "rackPanel", `${p.name}.controls`);
-    box(g, [26, 14, 44], [x - w / 2 + 90, face - 7, sTop - 120], "rackWhite", `${p.name}.power`);
-    for (let k = 0; k < 3; k++) {
-      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.025, 14), mat("metal"));
-      knob.rotation.x = Math.PI / 2;
-      knob.position.copy(v3(x - 90 + k * 140, face - 12, sTop - 100));
-      knob.name = `${p.name}.knob.${k}`;
-      g.add(knob);
+    const second = p.name.endsWith(".1");
+    box(g, [w, d, h - 6], [x, y, z], "tapeSide", `${p.name}.body`);
+    box(g, [w, d, 6], [x, y, z + h - 6], "trim", `${p.name}.top`);
+    // the front: trim round the deck's opening, the header and the door on it; the deck's wall,
+    // reels, frame and window stand out from the cabinet's face, the window outermost
+    const T = 20;
+    const top = z + h;
+    const dTop = top - 225;
+    const dBot = top - 689;
+    box(g, [w, 6, top - dTop], [x, front - 3, dTop], "trim", `${p.name}.trim.top`);
+    box(g, [w, 6, dBot - z], [x, front - 3, z], "trim", `${p.name}.trim.bottom`);
+    for (const [n, dx] of /** @type {[string, number][]} */ ([["l", -1], ["r", 1]])) box(g, [T, 6, dTop - dBot], [x + dx * (w / 2 - T / 2), front - 3, dBot], "trim", `${p.name}.trim.${n}`);
+    // the header: black, its lamps in a row, the nameplate under them
+    box(g, [w - 2 * T, 8, 180], [x, front - 8, top - 26 - 180], "rackBlack", `${p.name}.header`);
+    const lampZ = top - 123;
+    const lamps = /** @type {[number, string][]} */ ([[-150, "lampOn"], [-110, "metal"], [-70, second ? "lampOn" : "lampOff"], [60, "lampRed"], [100, "lampBlue"], [140, "lampGreen"]]);
+    lamps.forEach(([dx, m], n) => box(g, [24, 6, 24], [x + dx, front - 13, lampZ - 12], m, `${p.name}.lamp.${n}`));
+    for (const dx of [-25, 0, 25]) box(g, [14, 4, 4], [x + dx, front - 12, lampZ + 4], "paper", `${p.name}.label.${dx}`);
+    box(g, [90, 4, 12], [x, front - 12, top - 174], "metal", `${p.name}.nameplate`);
+    // the deck: its light wall at the opening, the reels before it, its frame and window outermost
+    box(g, [w - 2 * T, 4, dTop - dBot], [x, front - 4, dBot], "metal", `${p.name}.deck`);
+    for (const [n, size, at] of /** @type {[string, number[], number[]][]} */ ([
+      ["t", [w - 2 * T, 44, 18], [x, front - 28, dTop - 18]],
+      ["b", [w - 2 * T, 44, 18], [x, front - 28, dBot]],
+      ["l", [18, 44, dTop - dBot], [x - w / 2 + T + 9, front - 28, dBot]],
+      ["r", [18, 44, dTop - dBot], [x + w / 2 - T - 9, front - 28, dBot]],
+    ])) box(g, size, at, "trim", `${p.name}.deck.frame.${n}`);
+    // the sill, lighter, along the deck's bottom
+    box(g, [w - 2 * T - 36, 20, 70], [x, front - 16, dBot + 18], "ttyKey", `${p.name}.deck.sill`);
+    // the reels: a light flange with a hub, the right one with its tape wound (red on one drive)
+    const reelZ = top - 412;
+    const R = 85;
+    /** @param {number} r @param {number} depth @param {string} m @param {number} dx @param {number} ahead @param {string} name @param {number} [zz] */
+    const disc = (r, depth, m, dx, ahead, name, zz = reelZ) => {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(r / 1000, r / 1000, depth / 1000, 40), mat(m));
+      c.rotation.x = Math.PI / 2;
+      c.position.copy(v3(x + dx, front - 6 - ahead, zz));
+      c.name = name;
+      g.add(c);
+      return c;
+    };
+    for (const [k, dx] of [[0, -125], [1, 125]]) {
+      disc(R, 10, "tty35", dx, 8, `${p.name}.reel.${k}`);
+      if (k === 1) disc(0.72 * R, 12, second ? "switchRed" : "tty35Dark", dx, 10, `${p.name}.tape.${k}`);
+      disc(0.32 * R, 16, "tty35", dx, 14, `${p.name}.reel.${k}.ring`);
+      disc(0.14 * R, 30, "tty35Dark", dx, 22, `${p.name}.hub.${k}`);
+      // a roller under each reel, and its arm
+      disc(9, 20, "metal", dx + (k ? -20 : 20), 14, `${p.name}.roller.${k}`, top - 600);
     }
-    // the door: a silver frame, the deck behind the glass with its reels, head and columns
-    const dTop = sTop - 220;
-    const dBot = z + 560;
-    const dh = dTop - dBot;
-    box(g, [w - 40, 6, dh], [x, front - 3, dBot], "trim", `${p.name}.deck`);
-    for (const [k, rz] of [dBot + dh * 0.72, dBot + dh * 0.28].entries()) {
-      const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.025, 24), mat("rackPanel"));
-      reel.rotation.x = Math.PI / 2;
-      reel.position.copy(v3(x - 120, front - 20, rz));
-      reel.name = `${p.name}.reel.${k}`;
-      g.add(reel);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 16), mat("metal"));
-      hub.rotation.x = Math.PI / 2;
-      hub.position.copy(v3(x - 120, front - 24, rz));
-      hub.name = `${p.name}.hub.${k}`;
-      g.add(hub);
-    }
-    box(g, [70, 30, 130], [x + 70, front - 18, dBot + dh / 2 - 65], "rackWhite", `${p.name}.head`);
-    for (const k of [0, 1]) box(g, [50, 4, dh - 120], [x + 170 + k * 70, front - 8, dBot + 60], "rackBlack", `${p.name}.column.${k}`);
-    const glass = new THREE.Mesh(new THREE.BoxGeometry((w - 60) / 1000, (dh - 20) / 1000, 0.006), new THREE.MeshStandardMaterial({ color: palette.glass, transparent: true, opacity: 0.18, roughness: 0.1 }));
-    glass.position.copy(v3(x, front - 42, dBot + dh / 2));
+    // the left reel's two slots
+    for (const dz of [-0.62, 0.62]) box(g, [16, 4, 22], [x - 125, front - 20, reelZ + dz * R - 11], "rackBlack", `${p.name}.reel.slot.${dz}`);
+    // the head's black cover, low between the reels
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.04, 20, 12), mat("rackBlack"));
+    head.scale.set(1, 0.65, 0.5);
+    head.position.copy(v3(x + 10, front - 18, top - 554));
+    head.name = `${p.name}.head`;
+    g.add(head);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry((w - 2 * T - 36) / 1000, (dTop - dBot - 36) / 1000, 0.004), new THREE.MeshStandardMaterial({ color: palette.glass, transparent: true, opacity: 0.12, roughness: 0.1 }));
+    glass.position.copy(v3(x, front - 48, (dTop + dBot) / 2));
     glass.name = `${p.name}.glass`;
     // keeps its own transparency when the view highlights or fades parts
     glass.userData.glass = true;
     g.add(glass);
-    for (const [k, [fw, fh, fx, fz]] of [[w - 40, 26, 0, dTop - 13], [w - 40, 26, 0, dBot - 13], [26, dh, -(w - 66) / 2, dBot], [26, dh, (w - 66) / 2, dBot]].entries()) box(g, [fw, 16, fh], [x + fx, front - 46, fz], "metal", `${p.name}.frame.${k}`);
-    box(g, [12, 20, 120], [x + (w - 100) / 2, front - 60, dBot + dh / 2 - 60], "metal", `${p.name}.handle`);
-    // below: a black panel with vents
-    box(g, [w - 40, 8, dBot - z - 120], [x, front - 4, z + 100], "rackPanel", `${p.name}.lower`);
-    for (let k = 0; k < 6; k++) box(g, [w - 200, 2, 8], [x, face - 1, z + 180 + k * 50], "rackBlack", `${p.name}.slot.${k}`);
+    // the door: glossy black in its frame, two columns faint behind it
+    const doorTop = top - 708;
+    const doorBot = z + 40;
+    const door = box(g, [w - 2 * T - 30, 8, doorTop - doorBot - 30], [x, front - 8, doorBot + 15], "rackBlack", `${p.name}.door`);
+    door.material = new THREE.MeshStandardMaterial({ color: palette.rackBlack, roughness: 0.25, metalness: 0.1 });
+    for (const dx of [-60, 55]) box(g, [6, 2, doorTop - doorBot - 80], [x + dx, front - 13, doorBot + 40], "rackPanel", `${p.name}.column.${dx}`);
+    box(g, [w - 2 * T, 10, 40], [x, front - 4, z], "rackBlack", `${p.name}.base`);
   }
+
 
   /**
    * A disk drive as Adage's 1969 brochure shows it (BRO69, the system photograph), in the
