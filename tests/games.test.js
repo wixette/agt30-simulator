@@ -93,6 +93,18 @@ describe("AMRMX's console keyboard (R18)", () => {
     assert.ok(p > 25000 && p < 40000, `the picture's period, ${p} us`);
   });
 
+  it("the panel's restart (BTSP, RUN) starts AMRMX afresh: keys typed during it wait for its banner again, and a game the earlier start was to enter is not entered", () => {
+    const { agt, bare, run } = start("qubic");
+    // rebooted before QUBIC was entered
+    agt.panel.bootstrap();
+    agt.panel.run();
+    agt.type("11/29/76\r");
+    run(4000);
+    assert.ok(bare.avg.on, "the display came on: the date waited for the banner");
+    assert.equal(agt.core.read(0o77776), 0o0002074000, "the date taken");
+    assert.ok(agt.cpu.LC >= 0o70000, `AMRMX runs, not QUBIC (at ${agt.cpu.LC.toString(8)})`);
+  });
+
   it("a key's 7-bit code shows in S5[1-7] with IC bit 9 clear while it is held (ANKRR)", () => {
     const { agt, bare } = bootAmrmx();
     bare.ank.code = "A".charCodeAt(0);

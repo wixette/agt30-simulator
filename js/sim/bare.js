@@ -23,6 +23,9 @@ const ANK_PIW = assembleOp("JPSR", ANK_PIVOT, { I: true });
 export const IC_ANK = 15;
 /** BR bit 14 at the monitor's start: keyboard 1, in place of the Teletype (AMRMX's ANKFG). */
 export const BR_KEYBOARD = 2 ** 15;
+/** PULSE 1's pivot, and what AMRMX puts there once it has the date: a call of its abort (research/amrmx.md). */
+const PULSE1_PIVOT = 0o77776;
+const AMRMX_ABORT = assembleOp("JPSR", 0o74000);
 /** A key held down, and the time from one key to the next, us (ours: a quick typist). */
 const KEY_DOWN_US = 20000;
 const KEY_GAP_US = 60000;
@@ -158,8 +161,18 @@ export class Bare {
   boot() {
     const cpu = this.agt.cpu;
     this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
-    this.agt.core.words.fill(0);
-    loadMonitor(this.agt.core, this.pack);
+    // nothing carried over from before: keys waiting or held, what was to be done at a prompt or
+    // between keys (a game the previous start was to enter), the Teletype's keys, and the names
+    // of the simulator's own programs, whose words go with core
+    this.ank = { keys: [], code: 0, release: 0, next: 0, lit: false };
+    this.whenReady = [];
+    this.line.keys = [];
+    this.line.char = null;
+    const core = this.agt.core;
+    core.words.fill(0);
+    core.symbols = new Map();
+    core.version++;
+    loadMonitor(core, this.pack);
     cpu.LC = MONITOR_START;
     cpu.IC = 0;
     cpu.pri.pending.clear();
@@ -304,7 +317,9 @@ export class Bare {
     const k = this.ank;
     if (k.code && cpu.time >= k.release) k.code = 0;
     // something to do between keys, when the keyboard reaches it (then)
-    while (typeof k.keys[0] === "function") /** @type {() => void} */ (/** @type {unknown} */ (k.keys.shift()))();
+    // something to do between keys, once AMRMX has taken the keys before it and waits for the next
+    // (then): BROSE's restore, after the date
+    while (typeof k.keys[0] === "function" && this.keyWaiting()) /** @type {() => void} */ (/** @type {unknown} */ (k.keys.shift()))();
     const enabled = Math.floor(cpu.IC / 2 ** (29 - IC_ANK)) % 2 === 1;
     // the operator types once AMRMX's banner is up (ours): a key taken before AMRMX has turned the
     // display on, 0.2 s into its start, leaves the screen dark, though the statements still run
@@ -318,14 +333,25 @@ export class Bare {
   }
 
   /**
-   * Whether AMRMX waits for a statement: nothing left to type, and the Teletype's line set to
-   * receive (IC bits 28 and 29), as when it has printed its prompt.
+   * Whether AMRMX waits for a statement: nothing left to type, and, reading the Teletype, its line
+   * set to receive (IC bits 28 and 29), as when it has printed its prompt; reading the console
+   * keyboard, the keyboard enabled (IC bit 15) and AMRMX having the date (keyWaiting).
    * @returns {boolean}
    */
   ready() {
     const ic = this.agt.cpu.IC;
-    if (this.keyboard) return this.ank.keys.length === 0 && !this.ank.code && Math.floor(ic / 2 ** (29 - IC_ANK)) % 2 === 1;
+    if (this.keyboard) return this.ank.keys.length === 0 && this.keyWaiting() && Math.floor(ic / 2 ** (29 - IC_ANK)) % 2 === 1;
     return this.line.keys.length === 0 && !this.line.char && ic % 2 === 1 && Math.floor(ic / 2) % 2 === 1;
+  }
+
+  /**
+   * Whether AMRMX, reading the console keyboard, has the date and waits for what comes next: no
+   * key held, its abort in PULSE 1's pivot (which it puts there once it has the date), and the
+   * Teletype's line quiet, so that nothing it is printing is cut off (research/amrmx.md).
+   * @returns {boolean}
+   */
+  keyWaiting() {
+    return !this.ank.code && this.agt.core.read(PULSE1_PIVOT) === AMRMX_ABORT && !this.line.char;
   }
 
   /**

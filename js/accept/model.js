@@ -808,6 +808,41 @@ export const MODEL_CHECKS = [
     },
   },
   {
+    id: "AVG-8",
+    title: "A run is restarted only by its own starting word: a word in QUBIC's run whose upper half happens to look like a starter (a product's low bits) loads in its place, and LIFE's next cell, its starter again, begins a new run; an interrupt routine that breaks into the run's routine does not end it (R22)",
+    run() {
+      const { avg } = bareAvg();
+      // QUBIC's run from 03 (0303), its third word's upper half 0215 by chance
+      avg.write(0o07, word(0o303, 0), 0);
+      for (const [k, u] of [0o12345, 0o40000, 0o215, 0o77777].entries()) avg.write(0o07, word(u, 0o1000 + k), 0);
+      equal(oct(avg.loaded[0o5], 5), "01002", "the third word went to 05, in its place");
+      equal(oct(avg.loaded[0o6], 5), "01003", "and the fourth to 06: the run went on");
+      // LIFE's cells: 0215, x and y to 15 and 16, then 0215 again for the next cell
+      avg.endRun();
+      for (const w of [word(0o215, 0), word(0o17200, 0o100), word(0o17200, 0o200), word(0o215, 0), word(0o17200, 0o300), word(0o17200, 0o400)]) avg.write(0o07, w, 0);
+      equal(oct(avg.loaded[0o15], 5), "00300", "the second cell's x to 15");
+      equal(oct(avg.loaded[0o16], 5), "00400", "and its y to 16");
+      equal(avg.loaded[0o17], 0, "nothing ran on into 17");
+      // a run begun in channel 11's service, broken into by the console keyboard's routine on
+      // channel 6, which writes IC: the run carries on when channel 11's routine resumes
+      avg.endRun();
+      const { cpu } = /** @type {any} */ (avg);
+      cpu.pri.service = [11];
+      avg.write(0o07, word(0o303, 0), 0);
+      avg.write(0o07, word(0, 0o2001), 0);
+      cpu.pri.service.push(6);
+      avg.endRun();
+      cpu.pri.service.pop();
+      avg.write(0o07, word(0, 0o2002), 0);
+      equal(oct(avg.loaded[0o4], 5), "02002", "the run went on into 04 after the interruption");
+      // an IC write in the run's own routine still ends it
+      avg.endRun();
+      avg.write(0o07, word(0o5, 0o2003), 0);
+      equal(oct(avg.loaded[0o5], 5), "02003", "and after it a word names its register again");
+      cpu.pri.service = [];
+    },
+  },
+  {
     id: "AVG-7",
     title: "With D10 bit 2, AVG1 draws in three dimensions: a command to D06 (0100 move, 0200 draw, z in its lower half), x and y to D05 as whole halves; AVG1 asks for each word in turn through the pivot as a pointer, and a command that neither moves nor draws ends the list (QUBIC's GRAFX; R22)",
     run() {

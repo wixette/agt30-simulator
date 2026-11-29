@@ -100,7 +100,7 @@ export class Avg1 {
     /** D06: the command and z. */
     this.command = 0;
     this.z = 0;
-    /** @type {{ next: number } | null} a run of loads under way (ARRAY_RUN) */
+    /** @type {{ next: number; starter: number; depth: number } | null} a run of loads under way (ARRAY_RUN), the word that began it, and how many interrupt services were open then */
     this.run = null;
     /** Every register D07 has loaded, by number, as half-words (32 places). */
     this.loaded = new Array(32).fill(0);
@@ -138,6 +138,10 @@ export class Avg1 {
 
   /** The run of loads ends: the program wrote IC or another of AVG1's registers (R22). */
   endRun() {
+    // a write made by an interrupt routine that broke into the run's own routine (the console
+    // keyboard's, which writes IC, breaking into QUBIC's loads in channel 11's service) leaves the
+    // run alone: the routine that began it carries on loading when it is resumed (ours, R22)
+    if (this.run && this.cpu.pri.service.length > this.run.depth) return;
     this.run = null;
   }
 
@@ -221,10 +225,13 @@ export class Avg1 {
   load(upper, value) {
     // 0200 in the upper half starts a run: the words that follow load this register and the ones
     // after it, from their lower halves, whatever their upper halves hold, until the program
-    // writes IC or another of AVG1's registers, the run passes 22, or a word starts a run again
-    // (0200 and nothing above 0377 in its upper half: LIFE places cell after cell so, 15 and 16
-    // each). QUBIC and BROSE load 03-22 so, sixteen words; AMRMX loads 06 and 07 (R22).
-    const starts = (upper & ARRAY_RUN) !== 0 && (upper & ~0o377) === 0;
+    // writes IC or another of AVG1's registers, the run passes 22, or the run's own starting word
+    // comes again (LIFE places cell after cell so, each 0215, then 15 and 16). QUBIC and BROSE load
+    // 03-22 so, sixteen words after 0303, whose upper halves are the low bits of products, any
+    // value; AMRMX loads 06 and 07 (R22). Ours: a word restarts a run only if its upper half is
+    // exactly the run's starter, so that a product's low bits restart QUBIC's run about once in
+    // 32,768 words rather than once in 256, as when any 0200-0377 did.
+    const starts = this.run !== null && upper === this.run.starter;
     if (this.run && !starts) {
       const r = this.run.next++ & 0o37;
       if (r >= LAST_REG) this.run = null;
@@ -235,7 +242,7 @@ export class Avg1 {
     }
     if (upper & ARRAY_RUN) {
       if (upper & ARRAY_RESET) this.resetArray();
-      this.run = { next: upper & 0o37 };
+      this.run = { next: upper & 0o37, starter: upper, depth: this.cpu.pri.service.length };
       return;
     }
     if (upper & ARRAY_RESET) this.resetArray();
@@ -368,6 +375,10 @@ export class Avg1 {
     this.drawing = null;
     this.nextClock = null;
     this.run = null;
+    // the picture's period is the next picture's to measure
+    this.lastDrawn.clear();
+    this.repeats = [];
+    this.repeatAt = 0;
     this.resetArray();
   }
 }
