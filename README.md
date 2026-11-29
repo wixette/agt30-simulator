@@ -4,11 +4,11 @@
 
 The Adage Graphics Terminal, model 30 (1968), in your browser: a 30-bit processor that walked a structured picture every frame, a hybrid analog array that turned it in three dimensions in under 4 microseconds a point, and a refreshed vector CRT, with its console and its Teletype.
 
-> **A pre-release (v0.0.6).** The simulator is still changing. Its links (`#view=…&program=…`) may change before 1.0.0, and where the documents stop it reconstructs, as listed below. New in v0.0.6: the scope's white phosphor with its green afterglow, as M. Howard remembers it; since v0.0.5, NCSU's own monitor and games, LIFE and Space War, run from the lab's 1976 system pack ([CHANGELOG.md](CHANGELOG.md)).
+> **A pre-release (v0.0.7).** The simulator is still changing. Its links (`#view=…&program=…`) may change before 1.0.0, and where the documents stop it reconstructs, as listed below. New in v0.0.7, after M. Howard's reply: NCSU's monitor AMRMX in the Programs menu, typed to on the console keyboard as the lab did, its banner at the top of the screen and the command line at the foot; PULSE 1 back to its prompt; QUBIC and BROSE, from the lab's pack and games tape; the console keyboard, the disk drive and the tape drives in 3D after photographs of the period ([CHANGELOG.md](CHANGELOG.md)).
 
 **[▶ Try it online](https://wixette.github.io/agt30-simulator/)**: nothing to install. Made for a desktop browser (recent Chrome, Edge, Safari or Firefox), and it works on a phone too.
 
-![The Room: the AGT-30 installation in 3D, a tunnel of squares on the scope, the console's dials and function keys below it, and the session on the Teletype's paper](./images/readme/room.jpg)
+![The Room: the AGT-30 installation in 3D, a tunnel of squares on the scope, the console keyboard, dials and function keys on the desk, the Teletype at its left, the racks, the two tape drives and the disk drive behind, and the session on the Teletype's paper](./images/readme/room.jpg)
 
 <table>
 <tr>
@@ -23,7 +23,7 @@ The Adage Graphics Terminal, model 30 (1968), in your browser: a 30-bit processo
 2. **Play with it:** turn the dials in the console strip under the picture (drag one round, or click its small arrows). Each program's card, in the **Program** tab below, says what to try.
 3. **Look closer:** the menu at the top left of the picture changes the viewpoint (Room, Console, Screen, Tube). Click any part of the installation for its card.
 4. **Run NCSU's own software:** at the top of the Programs menu, the lab's monitor **AMRMX**, typed to on the console keyboard as the lab did or on the Teletype, and **LIFE**, **Space War**, **QUBIC** (4 × 4 × 4 tic-tac-toe) and **BROSE** (rose curves), run unchanged under it from the lab's 1976 system pack and games tape, which M. Howard recovered. Their cards give the keys.
-5. **Start again:** **Unload** on the program's card, or at the foot of the Programs menu, takes the program out and reboots the terminal; **Reboot** in the top bar does the same at any time.
+5. **Start again:** **Unload** on the program's card, or at the top of the Programs menu, takes the program out and reboots the terminal; **Reboot** in the top bar does the same at any time.
 
 ## The machine in a few minutes
 
@@ -42,6 +42,7 @@ The AGT-30 was a graphics terminal made by Adage, Inc. of Boston in 1968: a room
 | **The hybrid array** | An analog computer, built of amplifiers, that rotates, scales and moves each point in under 4 microseconds. It is the AGT's speed. | A GPU's vertex shader |
 | **The DPR-2** | The processor: 30-bit words, 32,768 of them in magnetic core memory, about 250,000 instructions a second. Numbers are written in octal (base 8), and negative numbers in one's complement, so there is a −0. | A small microcontroller |
 | **The Teletype** (ASR-35) | A printing terminal: a keyboard and a roll of paper, upper case only, 10 characters a second. | A terminal window |
+| **The console keyboard** | A keyboard at the scope, on which NCSU's lab typed its statements and its games' moves; the monitor shows the line being typed at the foot of the screen. | A terminal's keyboard |
 | **AMOS** (its monitor, AMRMX) | The operating system's command interpreter. A statement ends with `!`, such as `DSPLY (V.CUBE, 2)!`, "display the picture V.CUBE". | A shell, such as bash |
 | **ADEPT** | The assembler, which turns a program's source into the processor's instructions. | An assembler |
 | **The dials, keys and light pen** | Six knobs, sixteen function keys, and a pen that sees the beam pass under it to pick what is drawn there. | Sliders, buttons and a touch screen |
@@ -49,7 +50,7 @@ The AGT-30 was a graphics terminal made by Adage, Inc. of Boston in 1968: a room
 ## Using the simulator
 
 **The stage** is the installation in 3D. Its viewpoints:
-- **Room:** the whole installation: the desk and scope, the Teletype, the racks, the tape and disk drives, and the cables between them.
+- **Room:** the whole installation: the desk and scope, the Teletype, the racks, the two tape drives and the disk drive, and the cables between them.
 - **Console:** from the operator's seat.
 - **Screen:** the picture close up. This is where the light pen works.
 - **Tube:** the scope cut open, the beam drawing in time slowed up to 100,000 times, with its X, Y and Z signals traced.
@@ -59,12 +60,12 @@ The AGT-30 was a graphics terminal made by Adage, Inc. of Boston in 1968: a room
 
 **The dock** below has five tabs. Drag the handle above it to make it taller or shorter; it remembers its tab and height.
 - **Program:** the program loaded: what it rebuilds, how to use it, its switches, what in it is ours, and its statements and source.
-- **Teletype:** the paper and the keyboard. Click the paper and type statements yourself, each ended with `!`. Some to try:
+- **Teletype:** the paper. Type statements yourself, each ended with `!`: your keys go to the device the running monitor reads, wherever you are in the page, and the status bar says which, at its right. Under the simulator's own monitor that is the Teletype. Some to try:
   - `DSPLY (V.A)!` shows the letter A; `HALT!` stops the display.
   - `V!` asks the monitor its version.
   - `LIST (, RVCD, RVCD+5)!` lists six words of memory in octal.
 - **Processor:** a look inside the processor as it runs: its registers, and memory read as instructions, as picture items or as plain words. A view the real AGT never had.
-- **Panel:** the operator's control panel, to run, halt and step the processor. **Boot AMRMX** there runs NCSU's monitor alone, as the Programs menu's AMRMX does: click the screen and type the date it asks for, for example `11/23/76`.
+- **Panel:** the operator's control panel, to run, halt and step the processor. **Boot AMRMX** there runs NCSU's monitor alone, as the Programs menu's AMRMX does: type the date it asks for, for example `11/23/76`, then Return.
 - **References:** where to read more: the history of the NCSU lab, Adage's documents, the tapes of the NCSU lab, and the simulator's own research. About's References button opens it too.
 
 **Six programs of ours**, from the Programs menu:
@@ -76,7 +77,7 @@ The AGT-30 was a graphics terminal made by Adage, Inc. of Boston in 1968: a room
 
 **NCSU's**, from the lab's system pack and games tape: its monitor AMRMX, twice, for the console keyboard and for the Teletype (the same binary, started with a different BR); LIFE, Conway's game on a 128 × 128 board; Space War, two ships around a star; QUBIC, tic-tac-toe on a 4 × 4 × 4 board drawn in three dimensions, its moves typed on the console keyboard; and BROSE, rose curves, typed as a statement of the monitor, `BROSE(7,500,3)!`.
 
-**A link** opens a viewpoint and a program: for example [`#view=screen&program=qubic`](https://wixette.github.io/agt30-simulator/#view=screen&program=qubic) or [`#program=space-war`](https://wixette.github.io/agt30-simulator/#program=space-war).
+**A link** opens a viewpoint and a program: for example [`#view=screen&program=qubic`](https://wixette.github.io/agt30-simulator/#view=screen&program=qubic), [`#program=space-war`](https://wixette.github.io/agt30-simulator/#program=space-war) or [`#program=amrmx`](https://wixette.github.io/agt30-simulator/#program=amrmx).
 
 ## Run it on your own machine
 
@@ -109,13 +110,13 @@ Much of the AGT is documented, but not all of it. Where the documents stop, the 
 - **R13.** The tunnel's perspective routine is JavaScript, charged an estimated time.
 - **R14.** The phosphor: P7-like, a cool white flash fading to a long yellow-green afterglow, as M. Howard remembers it; the times are ours, and the GDS1's phosphor is not documented.
 - **R15.** Core at start holds the paper's pictures and the resident routines; 32K words, as NCSU's.
-- **R16.** Sizes: the scope measured from photographs; the racks, tapes and disks estimated.
+- **R16.** Sizes: the scope measured from photographs, its picture 12 × 12 in as Adage documents it; the tape drives after photographs at Adage's plant, the disk drive after the 1969 brochure; the racks estimated, their fronts closed where nothing is documented.
 - **R17.** The Teletype is an ASR-35 at its documented size, shaped from photographs; the ASR-33 is kept as an option.
-- **R18.** The console's devices: shapes from photographs; the pedals as the period's foot switches. The keys and pedals reach the processor as Adage's own switch routines read them.
+- **R18.** The console's devices: shapes from photographs; the pedals as the period's foot switches; the console keyboard's case from the 1969 brochure, its layout ours. The keys and pedals reach the processor as Adage's own switch routines read them, and the console keyboard as AMRMX reads it, chosen by BR when AMRMX starts.
 - **R19.** The cables are a diagram of the signal paths, not the real cabling.
 - **R20.** The cutaway and the visible beam are views the real AGT never had.
 - **R21.** The operator's panel works on the simulated machine; under the simulator's own monitor, which is JavaScript, PULSE 1's pivot leads to a trap; under AMRMX the panel acts on its code.
-- **R22.** AVG1 and the array at register level, for programs that drive the display themselves (AMRMX, LIFE, Space War, QUBIC), with the three-dimensional mode QUBIC uses; which register number is which is ours, from what those programs do with them.
+- **R22.** AVG1 and the array at register level, for programs that drive the display themselves (AMRMX, LIFE, Space War, QUBIC, BROSE), with the three-dimensional mode QUBIC uses; which register number is which is ours, from what those programs do with them.
 - **R23.** The Teletype's line at bit level, for AMRMX: one interrupt a bit, OPTY sending BR[22], S4[14] receiving; the rate (110 baud) and the clock's timing are ours.
 - **R24.** The disk and the bootstrap: DMS2 as AMRMX drives it, from AMLD0's source; our bootstrap loads the monitor, and our loader restores the games, from the pack or the games tape, without NCSU's code for either; BROSE is then called by AMRMX itself; the disk's times are ours.
 
