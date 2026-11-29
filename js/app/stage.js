@@ -175,6 +175,12 @@ export class Stage {
 
   /** Climbs one level (V2). */
   up() {
+    // a part selected is let go first, as 3D tools have it; then the viewpoint climbs (U3)
+    if (this.view3d?.selected) {
+      this.closeCard();
+      this.view3d.select(null);
+      return;
+    }
     if (this.closeLook) return void this.go(this.view);
     const p = PARENT[this.view];
     if (p) this.go(p);

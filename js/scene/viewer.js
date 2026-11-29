@@ -56,6 +56,9 @@ const LOOK_SAMPLES = {
 const GRAB_PX = 16;
 /** How near a key, in pixels, a press on the function switch box's top presses it. */
 const KEY_GRAB_PX = 10;
+/** How long a click on the part selected waits, ms, before it lets the part go: a double-click's
+ * second click comes sooner, and keeps it. */
+const LET_GO_MS = 350;
 /** How far a function key goes down when pressed, meters (est). */
 const KEY_TRAVEL_M = 0.0035;
 /** How far a foot pedal's treadle turns down about its heel when pressed, radians: most of its rise. */
@@ -110,6 +113,8 @@ export class TerminalView {
     this.active = true;
     /** @type {THREE.Object3D | null} */
     this.selected = null;
+    /** @type {ReturnType<typeof setTimeout> | undefined} a click on the part selected, letting it go */
+    this.letGo = undefined;
     /** @type {Rect | null} */
     this.free = null;
     /** The reader has moved the camera: refitting stops until a viewpoint is chosen (U4). */
@@ -210,6 +215,13 @@ export class TerminalView {
       // the part
       if (this.onPanelFace(e) || this.consoleKeyAt(e) !== null || this.keyAt(e) !== null) return;
       const name = this.hit(e);
+      // the second click of a double-click does not let the part go: it stays selected
+      clearTimeout(this.letGo);
+      this.letGo = undefined;
+      if (name && this.selected?.name !== name) {
+        this.select(name);
+        this.onPick(name);
+      }
       if (name) this.onActivate(name);
     });
     // the reader takes the camera: a flight under way ends where it is, and counts as arrived
@@ -675,11 +687,24 @@ export class TerminalView {
     return o ? (o.userData.partOf ?? o.name) : null;
   }
 
-  /** @param {MouseEvent} e */
+  /**
+   * A click: selects the part under the pointer, or none off the parts; a click on the part
+   * already selected lets it go, once a double-click (which flies to it) can no longer follow.
+   * @param {MouseEvent} e
+   */
   pick(e) {
     // in the Panel viewpoint a click on the panel works it and never selects the rack (R21)
     if (this.onPanelFace(e)) return;
     const name = this.hit(e);
+    if (name && this.selected?.name === name) {
+      clearTimeout(this.letGo);
+      this.letGo = setTimeout(() => {
+        this.letGo = undefined;
+        this.select(null);
+        this.onPick(null);
+      }, LET_GO_MS);
+      return;
+    }
     this.select(name);
     this.onPick(name);
   }
