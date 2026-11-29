@@ -387,7 +387,7 @@ export default {
 
   // ---- the parts' cards (params/terminal.json) ----
   "part.console.desk": "Operator's console",
-  "part.console.desk.what": "The desk of the graphics console: the scope, the function switches, the dials, the light pen, the joystick and the foot pedals (SRM5 BGC2). Its style follows Adage's 1969 brochure: a thin top on slim dark posts, and a dark pedestal under the scope.",
+  "part.console.desk.what": "The desk of the graphics console: the scope, the keyboard, the function switches, the dials, the light pen, the joystick and the foot pedals (SRM5 BGC2). Its style follows Adage's 1969 brochure: a thin top on slim dark posts, and a dark pedestal under the scope.",
   "part.console.scope": "Graphics display scope (GDS1)",
   "part.console.scope.what": "A 21-inch CRT, 12 × 12 in usable, driven by the vector generator's X, Y and Z (intensity) signals (SRM5 GDS1). Its cabinet, measured from NCSU's photographs, is a white sheet-metal housing: the black CRT module above, the control panel with its six adjustments below.",
   "part.console.scope.face": "The CRT face",
@@ -396,6 +396,8 @@ export default {
   "part.console.fns.what": "Sixteen function keys, read by the program at any time, and a PULSE 1 button, a manual interrupt (SRM5 FNS1). Keys 0-15 and PULSE 1 are in the console strip, and can be pressed here on the desk.",
   "part.console.dials": "Variable control dials (VCD1)",
   "part.console.dials.what": "Six dials, read through the array's input selector and converter (SRM5 VCD1; DPR2SPI p. 41). In the programs, dials 0-2 turn the pictures.",
+  "part.console.keyboard": "Console keyboard (ANK2)",
+  "part.console.keyboard.what": "The keyboard the lab typed AMRMX's statements on, a key's 7-bit code to the processor on channel 6 (DPR2BD; MH26). NCSU's photographs show it as a low strip in front of the scope; its keys here are a typewriter's, ours. Type on the Screen viewpoint: click the picture, then type.",
   "part.console.joystick": "Joystick (JSB1)",
   "part.console.joystick.what": "A joystick, read like the dials (SRM5 JSB1).",
   "part.console.pen": "Light pen (LPN1)",

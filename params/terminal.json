@@ -163,6 +163,23 @@
       "face": "top"
     },
     {
+      "name": "console.keyboard",
+      "box": [
+        330,
+        105,
+        32
+      ],
+      "wedge": 20,
+      "at": [
+        500,
+        -345,
+        740
+      ],
+      "material": "panel",
+      "confidence": "photo",
+      "face": "top"
+    },
+    {
       "name": "console.joystick",
       "box": [
         170,

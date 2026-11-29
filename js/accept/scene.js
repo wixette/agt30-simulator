@@ -30,6 +30,7 @@ const RESTS_ON = /** @type {Record<string, string>} */ ({
   "console.scope": "console.desk",
   "console.fns": "console.desk",
   "console.dials": "console.desk",
+  "console.keyboard": "console.desk",
   "console.joystick": "console.desk",
   "console.pen": "console.desk",
 });

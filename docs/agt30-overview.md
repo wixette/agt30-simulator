@@ -38,7 +38,7 @@ The design rests on one division of labour:
 - **The vector generator draws.** It takes each transformed point and moves the CRT's beam to it in a straight line, bright for a line and dark for a move.
 - **Nothing stores the picture but core and the phosphor.** There is no frame buffer. A line glows only for a moment after the beam passes, so the whole picture is drawn again every frame. A picture with too many lines no longer fits in a frame and flickers.
 
-**The installation** filled a room: four racks, two 7-track tape drives, two disk drives, a Teletype, and the console desk with the scope, the dials, the function keys, the light pen and foot pedals (NCSU). At NCSU it shared the room with a Varian 620 minicomputer, an Ambilog 200 (Adage's earlier hybrid computer), a drum plotter and a color raster display of the lab's own making.
+**The installation** filled a room: four racks, two 7-track tape drives, two disk drives, a Teletype, and the console desk with the scope, a keyboard, the dials, the function keys, the light pen and foot pedals (NCSU). At NCSU it shared the room with a Varian 620 minicomputer, an Ambilog 200 (Adage's earlier hybrid computer), a drum plotter and a color raster display of the lab's own making.
 
 Adage named every unit with letters and a number, and the documents use these names constantly:
 

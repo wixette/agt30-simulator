@@ -480,6 +480,28 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       key(cols[1], 2 * pitch, `${p.name}.pulse1`);
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) key(cols[c], (1 - r) * pitch, `${p.name}.key.${r * 4 + c}`);
     }
+    if (p.name === "console.keyboard") {
+      // the console keyboard (ANK2; DPR2BD): a low box in front of the scope, centered under it, as
+      // NCSU's photographs show it, a dark strip with light keys under the operator's hands. Its
+      // keys are ours, a typewriter's: four rows on a 19 mm pitch, staggered, and a space bar
+      /** @type {THREE.BufferGeometry[]} */
+      const caps = [];
+      const pitch = 19;
+      const rows = (L - 16) / 5;
+      /** @param {number} cx @param {number} ry @param {number} kw */
+      const cap = (cx, ry, kw) => {
+        const k = new THREE.BoxGeometry(kw / 1000, 7 / 1000, 13 / 1000);
+        k.translate(cx / 1000, (3 + 3.5) / 1000, -ry / 1000);
+        caps.push(k);
+      };
+      [[11, -9.5], [12, -4.75], [12, 0], [11, 4.75]].forEach(([n, off], r) => {
+        for (let c = 0; c < n; c++) cap(off + (c - (n - 1) / 2) * pitch, (2 - r) * rows, 14);
+      });
+      cap(0, -2 * rows, 110);
+      const keys = new THREE.Mesh(mergeGeometries(caps), mat("ttyKey"));
+      keys.name = `${p.name}.keys`;
+      top.add(keys);
+    }
     if (p.name === "console.dials") {
       for (let i = 0; i < 6; i++) {
         // three rows of two, front to back

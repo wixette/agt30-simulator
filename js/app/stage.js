@@ -34,7 +34,7 @@ const VIEW_ICONS = /** @type {const} */ ({ room: "home", console: "desk", screen
 /** The time a Tube visit starts in (the table in Part 2). */
 export const TUBE_SCALE = 0.00001;
 /** The parts the Console viewpoint frames: the desktop and what stands on it, as the operator sees them. */
-const CONSOLE_PARTS = ["console.scope", "console.dials", "console.fns", "console.joystick", "console.pen"];
+const CONSOLE_PARTS = ["console.scope", "console.keyboard", "console.dials", "console.fns", "console.joystick", "console.pen"];
 /** The parts that have no control in the strip in v0.0.1 (U5). */
 const NOT_IN_STRIP = new Set(["console.joystick"]);
 
