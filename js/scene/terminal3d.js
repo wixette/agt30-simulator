@@ -78,7 +78,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
  * @property {string} to
  * @property {"analog" | "digital"} kind
  * @property {{ from?: number[][]; to?: number[][] }} [lead] where the cable leaves or enters its part (params mm), before it drops to the floor: from the connector outward
- * @property {string} activity
+ * @property {string} activity what it glows with (viewer.js): vectors, cpu, convert (the dials' samples), input (keys, pedals, PULSE 1, the console keyboard, S5 read), tty, disk, or none
  */
 
 /** @typedef {{ parts: PartDef[]; cables: CableDef[]; room: { w: number; d: number; at?: number[] } }} TerminalParams */
@@ -1103,9 +1103,10 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
 
   /**
    * A cabinet of the period (NCSU's photographs; R16): a black frame (sides, top and a recessed plinth)
-   * holding a stack of front panels with thin dark gaps between them, most of them off-white, a
-   * few black, some with vents. The DPR-2's operator panel has its lamps, the array's panel its
-   * window onto the multipliers. A reading of the photographs, not a measurement (R16).
+   * holding a stack of closed front panels with thin dark gaps between them, most of them
+   * off-white, a few black, some with vents, drawers on the core's. The DPR-2's has its operator
+   * panel, which is documented (R21); what the other racks showed on their fronts is not, so they
+   * show nothing but closed panels. A reading of the photographs, not a measurement (R16).
    * @param {PartDef} p
    * @param {THREE.Group} g
    */
@@ -1257,36 +1258,12 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
    */
   function frontPanel(g, name, i, style, x, front, w, z, h) {
     const id = `${name}.panel.${i}`;
-    const dark = style === "black" || style === "lamps" || style === "avg";
+    const dark = style === "black" || style === "lamps";
     box(g, [w, 8, h], [x, front - 4, z], dark ? "rackPanel" : "rackWhite", id);
     const face = front - 8;
     if (style === "vent") for (let k = 0; k < 7; k++) box(g, [w - 120, 2, 8], [x, face - 1, z + h * 0.2 + (k * h * 0.6) / 6], "rackBlack", `${id}.slot.${k}`);
     if (style === "drawer") box(g, [w * 0.35, 18, 14], [x, face - 9, z + h - 40], "metal", `${id}.handle`);
-    if (style === "switches") for (let k = 0; k < 12; k++) box(g, [10, 16, 22], [x - w / 2 + 60 + (k * (w - 120)) / 11, face - 8, z + h / 2 - 11], "metal", `${id}.switch.${k}`);
-    if (style === "meters") {
-      for (const s of [-1, 1]) {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.01, 20), mat("rackPanel"));
-        m.rotation.x = Math.PI / 2;
-        m.position.copy(v3(x + s * w * 0.22, face - 5, z + h * 0.55));
-        m.name = `${id}.meter.${s < 0 ? "l" : "r"}`;
-        g.add(m);
-        box(g, [60, 2, 36], [x + s * w * 0.22, face - 11, z + h * 0.55 - 10], "paper", `${id}.dial.${s < 0 ? "l" : "r"}`);
-      }
-      box(g, [30, 20, 50], [x, face - 10, z + h * 0.3], "switchRed", `${id}.breaker`);
-    }
-    if (style === "avg") for (let k = 0; k < 4; k++) {
-      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 12), mat("metal"));
-      knob.rotation.x = Math.PI / 2;
-      knob.position.copy(v3(x - 150 + k * 100, face - 10, z + h / 2));
-      knob.name = `${id}.knob.${k}`;
-      g.add(knob);
-    }
     if (style === "lamps") operatorPanel(g, name, x, face, w, z, h);
-    if (style === "array") {
-      // a window onto the twelve MDAC cards, 4 x 3: blue the nine rotation ones, orange the three scales
-      box(g, [w - 60, 2, h - 60], [x, face - 1, z + 30], "rackBlack", `${id}.window`);
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) box(g, [110, 8, (h - 120) / 3 - 20], [x - 195 + c * 130, face - 5, z + 50 + (2 - r) * ((h - 120) / 3 + 10)], c < 3 ? "digital" : "analog", `rack.array.mdac.${r}${c}`);
-    }
   }
 
   /**

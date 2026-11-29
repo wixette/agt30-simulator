@@ -306,6 +306,8 @@ export class TerminalView {
       return { heads, at: heads?.userData.travel?.[0] ?? 0, pack: root.getObjectByName(`${name}.pack`) ?? null, ready: own(`${name}.lamp.ready`), busy: own(`${name}.lamp.busy`), busyUntil: 0 };
     });
     this.lampOn = new THREE.Color(token("--lamp-on", "#ffd36b"));
+    /** @type {Record<string, { n: number; at: number }>} the counts the cables' traffic is read from */
+    this.traffic = { convert: { n: 0, at: 0 }, input: { n: 0, at: 0 }, disk: { n: 0, at: 0 } };
     this.lastFrame = performance.now();
     /** SHIFT and CTRL, pressed on the desk, held for the next key. */
     this.consoleHeld = { shift: false, ctrl: false };
@@ -869,11 +871,24 @@ export class TerminalView {
     this.updatePanel(agt);
     const last = agt.frames.at(-1);
     const recent = last !== undefined && agt.now - last.start < 200000;
+    // the console's and the disk's traffic: whether a count has moved in the last 200 ms
+    const moved = (/** @type {string} */ k, /** @type {number} */ n) => {
+      const t = this.traffic[k];
+      if (t.n !== n) this.traffic[k] = { n, at: now };
+      return now - this.traffic[k].at < 200;
+    };
+    const bare = agt.bare;
+    const held = agt.dev.pulse1 || agt.dev.pedals.some(Boolean) || agt.dev.switches !== 0 || (bare?.ank.code ?? 0) !== 0;
     const level = {
       vectors: recent && agt.displaying ? Math.min(1, 0.25 + last.drawn / 1660) : 0,
       cpu: recent || agt.program ? 0.6 : 0,
-      clock: agt.clockCode.length && recent ? 0.7 : 0,
-      tty: agt.printQueue.length ? 0.8 : 0,
+      // the dials, each sample the converter takes
+      convert: moved("convert", agt.cpu.conversions) ? 0.7 : 0,
+      // the keys, pedals, PULSE 1 and the console keyboard: one held, or a program reading S5
+      input: held ? 0.9 : moved("input", agt.cpu.s5Reads) ? 0.5 : 0,
+      // the Teletype: a character printing or on the line
+      tty: agt.printQueue.length || bare?.line.char ? 0.8 : 0,
+      disk: bare?.disk.busy || (bare && moved("disk", bare.disk.operations)) ? 0.8 : 0,
       none: 0,
     };
     const pulse = 0.75 + 0.25 * Math.sin(performance.now() / 120);

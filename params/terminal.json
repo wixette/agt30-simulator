@@ -352,12 +352,16 @@
           150
         ],
         [
-          "array",
-          640
+          "rackWhite",
+          420
         ],
         [
-          "avg",
-          200
+          "rackWhite",
+          420
+        ],
+        [
+          "rackWhite",
+          420
         ],
         [
           "vent",
@@ -389,20 +393,16 @@
           150
         ],
         [
-          "meters",
-          240
+          "rackWhite",
+          420
         ],
         [
           "rackWhite",
-          300
+          420
         ],
         [
-          "switches",
-          130
-        ],
-        [
-          "black",
-          280
+          "rackWhite",
+          420
         ],
         [
           "vent",
@@ -452,7 +452,7 @@
         1275
       ],
       "at": [
-        2600,
+        2255,
         900,
         0
       ],
@@ -501,7 +501,7 @@
       "from": "console.desk",
       "to": "rack.array",
       "kind": "analog",
-      "activity": "clock",
+      "activity": "convert",
       "lead": {
         "from": [
           [
@@ -522,7 +522,7 @@
       "from": "console.desk",
       "to": "rack.dpr2",
       "kind": "digital",
-      "activity": "clock",
+      "activity": "input",
       "lead": {
         "from": [
           [
@@ -564,7 +564,7 @@
       "from": "disk.0",
       "to": "rack.io",
       "kind": "digital",
-      "activity": "none"
+      "activity": "disk"
     }
   ]
 }

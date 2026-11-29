@@ -231,6 +231,9 @@ export class Dpr2 {
     /** The analog input GDD1 selects (destination MX), and ADC5's last conversion, S5[15-29]. */
     this.mux = 0;
     this.adc = 0;
+    /** Conversions and reads of S5 so far: the console's traffic, for the 3D view's cables (R19). */
+    this.conversions = 0;
+    this.s5Reads = 0;
     this.time = 0;
     this.instructions = 0;
     /** @type {string | null} why the processor stopped */
@@ -550,6 +553,7 @@ export class Dpr2 {
         v = this.S4;
         break;
       case SOURCES.S5:
+        this.s5Reads++;
         v = or30(this.devices.switches(this.IC), this.adc);
         break;
       default:
@@ -619,6 +623,7 @@ export class Dpr2 {
    * The conversion is taken as done at once.
    */
   convert() {
+    this.conversions++;
     const f = Math.max(-1, Math.min(1, this.devices.analog(this.mux)));
     const n = Math.round(f * 0o40000);
     if (n >= 0o40000) this.setSense(SENSE.ADC, true);
