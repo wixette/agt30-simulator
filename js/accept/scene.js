@@ -22,8 +22,8 @@ const OVERLAP_MM = 1;
 const SUPPORT_MM = 2;
 /** A cable's end lies within this of its part's box, mm. */
 const CABLE_END_MM = 30;
-/** The usable picture: 14 x 14 in (ours, R16; vecgen.js). */
-const PICTURE_MM = 355.6;
+/** The usable picture: 12 x 12 in (SRM5 GDS1). */
+const PICTURE_MM = 304.8;
 
 /** Parts that rest on another part by design, and what they rest on. */
 const RESTS_ON = /** @type {Record<string, string>} */ ({
@@ -134,7 +134,7 @@ export const SCENE_CHECKS = [
   },
   {
     id: "SCN-6",
-    title: "The face shows the 14 x 14 in usable picture (ours, R16) on curved glass set behind the CRT module's bezel",
+    title: "The face shows the 12 x 12 in usable picture (SRM5 GDS1) on curved glass set behind the CRT module's bezel",
     run() {
       const face = built().face;
       const pos = face.geometry.getAttribute("position");

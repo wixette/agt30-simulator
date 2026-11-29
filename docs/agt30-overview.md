@@ -47,7 +47,7 @@ Adage named every unit with letters and a number, and the documents use these na
 | DPR2 | the processor, with DME1 (core memory) and EAU1 (the arithmetic unit). SRM5 describes the Model 5's DPR3, which is close to it |
 | GHA2 | the hybrid array (HAY1), its input selector (GDD1) and its converter (ADC5) |
 | AVG1 | the vector generator |
-| GDS1 | the scope: a 21-inch CRT; the Model 5's manual gives a 12 × 12-inch picture, NCSU's showed more |
+| GDS1 | the scope: a 21-inch CRT showing a 12 × 12-inch picture |
 | VCD1, FNS1, LPN1 | the dials, the function keys, the light pen |
 | TTY1 | the Teletype |
 | OCP | the operator's control panel |
@@ -252,7 +252,7 @@ The array also has analog inputs of its own: the dials, the joystick and the tab
 
 ### The vector generator and the scope
 
-AVG1 takes each transformed point as a voltage and drives the beam from where it is to there in a straight line, at nearly constant speed, bright for a DRAW and blanked for a MOVE. A vector takes 5 to 39 µs, 3 µs of it between vectors, growing with its longest component; a long move takes 15 µs (SRM5 AVG1 pp. 1–2). The analog space is 20 inches square, but one stroke's component is at most 10 inches, and the Model 5's GDS1 scope shows a 12 × 12-inch square (SRM5); NCSU's 21-inch tube showed more, about 15 inches as M. Howard remembers it, and AMRMX's screen console needs a little over 12. The simulator shows 14 × 14 inches, the largest square in the glass as photographed (R16); lines beyond it are clamped. A short mode draws tiny vectors faster, at the cost of accuracy.
+AVG1 takes each transformed point as a voltage and drives the beam from where it is to there in a straight line, at nearly constant speed, bright for a DRAW and blanked for a MOVE. A vector takes 5 to 39 µs, 3 µs of it between vectors, growing with its longest component; a long move takes 15 µs (SRM5 AVG1 pp. 1–2). The analog space is 20 inches square, but one stroke's component is at most 10 inches, and the GDS1 scope shows a 12 × 12-inch square; lines beyond it are clamped. A short mode draws tiny vectors faster, at the cost of accuracy.
 
 The scope is a 21-inch CRT. Its phosphor is not documented (R14). M. Howard remembers it as P7 (or P30, as the recording of the call has it): a cool white flash that decays towards green, with a very long afterglow (MH26). A long afterglow helps a refreshed display flicker less, and smears a moving one. Text was hard to read beyond five or six lines at once, and the lab darkened the room to watch (MH26). The simulator draws it so, a white flash and a yellow-green afterglow, with times of our own (R14).
 
