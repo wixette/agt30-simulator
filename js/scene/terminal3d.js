@@ -10,6 +10,7 @@
 
 import { PANEL_SIZE, panelLayout } from "../sim/panel.js";
 import { FACE_IN, GLASS_MARGIN_IN } from "../view/crt.js";
+import { CONSOLE_KEYS } from "./keyboard.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -484,28 +485,7 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       key(cols[1], 2 * pitch, `${p.name}.pulse1`);
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) key(cols[c], (1 - r) * pitch, `${p.name}.key.${r * 4 + c}`);
     }
-    if (p.name === "console.keyboard") {
-      // the console keyboard (ANK2; DPR2BD): a low box in front of the scope, centered under it, as
-      // NCSU's photographs show it, a dark strip with light keys under the operator's hands. Its
-      // keys are ours, a typewriter's: four rows on a 19 mm pitch, staggered, and a space bar
-      /** @type {THREE.BufferGeometry[]} */
-      const caps = [];
-      const pitch = 19;
-      const rows = (L - 16) / 5;
-      /** @param {number} cx @param {number} ry @param {number} kw */
-      const cap = (cx, ry, kw) => {
-        const k = new THREE.BoxGeometry(kw / 1000, 7 / 1000, 13 / 1000);
-        k.translate(cx / 1000, (3 + 3.5) / 1000, -ry / 1000);
-        caps.push(k);
-      };
-      [[11, -9.5], [12, -4.75], [12, 0], [11, 4.75]].forEach(([n, off], r) => {
-        for (let c = 0; c < n; c++) cap(off + (c - (n - 1) / 2) * pitch, (2 - r) * rows, 14);
-      });
-      cap(0, -2 * rows, 110);
-      const keys = new THREE.Mesh(mergeGeometries(caps), mat("ttyKey"));
-      keys.name = `${p.name}.keys`;
-      top.add(keys);
-    }
+    if (p.name === "console.keyboard") consoleKeys(p, top);
     if (p.name === "console.dials") {
       for (let i = 0; i < 6; i++) {
         // three rows of two, front to back
@@ -526,6 +506,98 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
         top.add(knob);
       }
     }
+  }
+
+  /**
+   * The console keyboard's keys on its top (ANK2; R18): a low box in front of the scope, as NCSU's
+   * photographs show it, a dark strip with light keys under the operator's hands. The keys are
+   * ours, an ASCII keyboard of about 1970 (keyboard.js): each its own mesh, so that it can be
+   * pressed, its legend from one texture, the function keys darker.
+   * @param {PartDef} p
+   * @param {THREE.Group} top the box's tilted top
+   */
+  function consoleKeys(p, top) {
+    const PITCH = 19;
+    const GAP = 4;
+    const H = 8;
+    const N = 8;
+    const atlas = keyLegends(N);
+    CONSOLE_KEYS.forEach((k, i) => {
+      const w = (k.w ?? 1) * PITCH - GAP;
+      const d = PITCH - GAP;
+      const geo = new THREE.BoxGeometry(w / 1000, H / 1000, d / 1000);
+      if (atlas) {
+        // the top (+y) shows the key's cell of the atlas, its legend's top toward the back; the
+        // sides, a corner of the cell, the key's plain color
+        const uv = geo.getAttribute("uv");
+        const pos = geo.getAttribute("position");
+        const col = i % N;
+        const row = Math.floor(i / N);
+        for (let v = 0; v < uv.count; v++) {
+          const onTop = v >= 8 && v < 12;
+          const u0 = onTop ? 0.5 + pos.getX(v) / (w / 1000) : 0.04;
+          const v0 = onTop ? 0.5 - pos.getZ(v) / (d / 1000) : 0.04;
+          uv.setXY(v, (col + u0) / N, 1 - (row + 1 - v0) / N);
+        }
+      }
+      const m = atlas ? new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.6, metalness: 0 }) : mat(k.fn ? "tty35Dark" : "ttyKey").clone();
+      const key = new THREE.Mesh(geo, m);
+      key.position.set((k.x * PITCH) / 1000, (3 + H / 2) / 1000, (-(2 - k.row) * PITCH) / 1000);
+      key.name = `${p.name}.key.${k.id}`;
+      key.userData.key = k;
+      key.userData.own = true;
+      top.add(key);
+    });
+  }
+
+  /**
+   * The console keyboard's legends, a cell for each key in the order of CONSOLE_KEYS, on its own
+   * color: dark on light, light on the darker function keys; null without a DOM canvas (Node).
+   * @param {number} n cells a side
+   * @returns {THREE.CanvasTexture | null}
+   */
+  function keyLegends(n) {
+    if (typeof document === "undefined") return null;
+    const C = 128;
+    const c = document.createElement("canvas");
+    c.width = c.height = n * C;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    CONSOLE_KEYS.forEach((k, i) => {
+      const x0 = (i % n) * C;
+      const y0 = Math.floor(i / n) * C;
+      ctx.fillStyle = k.fn ? "#6f6b64" : palette.ttyKey;
+      ctx.fillRect(x0, y0, C, C);
+      ctx.fillStyle = k.fn ? "#f2efe6" : "#26231f";
+      ctx.save();
+      // a wide key's cell is stretched across it: drawn narrower, its letters come out square
+      ctx.translate(x0 + C / 2, y0 + C / 2);
+      ctx.scale(1 / (k.w ?? 1), 1);
+      const font = (/** @type {number} */ px) => (ctx.font = `bold ${px}px Helvetica, Arial, sans-serif`);
+      const words = k.label.split(" ");
+      if (k.upper) {
+        font(46);
+        ctx.fillText(k.upper, 0, -26);
+        ctx.fillText(k.label, 0, 28);
+      } else if (k.label.length === 1) {
+        font(64);
+        ctx.fillText(k.label, 0, 4);
+      } else if (words.length > 1) {
+        font(30);
+        ctx.fillText(words[0], 0, -18);
+        ctx.fillText(words[1], 0, 20);
+      } else {
+        font(k.label.length > 4 ? 28 : 34);
+        ctx.fillText(k.label, 0, 2);
+      }
+      ctx.restore();
+    });
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
   }
 
   /**

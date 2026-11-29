@@ -5,6 +5,7 @@
 // (U4) and flying there (V2); picking (V1); the live scope face, the lamps, the cables' traffic
 // and the Tube's beam, all read from the machine (D1). It renders only while it is shown (V8).
 
+import { codeOf, keyOf } from "./keyboard.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { beamAt } from "../view/beam.js";
@@ -127,6 +128,8 @@ export class TerminalView {
     this.onDial = () => {};
     /** @type {(id: import("../app/strip.js").KeyId, down: boolean) => void} a key of the function switch box on the desk, or a foot pedal on the floor, pressed or released (P2) */
     this.onKey = () => {};
+    /** @type {(code: number) => void} a key of the console keyboard on the desk pressed: the 7-bit code it sends (R18) */
+    this.onConsoleKey = () => {};
     /** @type {(id: string, down: boolean) => void} a control of the operator's panel on the rack pressed or released (R21) */
     this.onPanel = () => {};
     this.raycaster = new THREE.Raycaster();
@@ -139,6 +142,8 @@ export class TerminalView {
     let heldKey = null;
     /** @type {string | null} a control of the panel held down */
     let heldControl = null;
+    /** @type {THREE.Object3D | null} a key of the console keyboard held down */
+    let heldConsole = null;
     canvas.addEventListener("pointerdown", (e) => {
       down = { x: e.clientX, y: e.clientY };
       heldControl = this.panelAt(e);
@@ -146,6 +151,13 @@ export class TerminalView {
         this.controls.enabled = false;
         canvas.setPointerCapture(e.pointerId);
         this.onPanel(heldControl, true);
+        return;
+      }
+      heldConsole = this.consoleKeyAt(e);
+      if (heldConsole !== null) {
+        this.controls.enabled = false;
+        canvas.setPointerCapture(e.pointerId);
+        this.pressConsoleKey(heldConsole);
         return;
       }
       heldKey = this.keyAt(e);
@@ -167,6 +179,12 @@ export class TerminalView {
       if (dial) this.onDial(dial.n, e.clientX, e.clientY, false);
     });
     const release = () => {
+      if (heldConsole !== null) {
+        heldConsole = null;
+        this.consolePressed = null;
+        this.controls.enabled = true;
+        return;
+      }
       if (heldControl !== null) {
         this.onPanel(heldControl, false);
         heldControl = null;
@@ -180,7 +198,7 @@ export class TerminalView {
     };
     canvas.addEventListener("pointercancel", release);
     canvas.addEventListener("pointerup", (e) => {
-      if (heldKey !== null || heldControl !== null) release();
+      if (heldKey !== null || heldControl !== null || heldConsole !== null) release();
       else if (dial) {
         dial = null;
         this.controls.enabled = true;
@@ -188,8 +206,9 @@ export class TerminalView {
       down = null;
     });
     canvas.addEventListener("dblclick", (e) => {
-      // quick presses on the panel are presses, not a double-click on its rack
-      if (this.onPanelFace(e)) return;
+      // quick presses on the panel, or on a key on the desk, are presses, not a double-click on
+      // the part
+      if (this.onPanelFace(e) || this.consoleKeyAt(e) !== null || this.keyAt(e) !== null) return;
       const name = this.hit(e);
       if (name) this.onActivate(name);
     });
@@ -248,8 +267,66 @@ export class TerminalView {
       plate.userData.own = true;
       return { tread, plate, restRot: tread.rotation.x, restColor: m.color.clone() };
     });
+    /** The console keyboard's keys on the desk, each with where it rests and its color (R18). */
+    /** @type {THREE.Mesh[]} */
+    this.consoleKeys = [];
+    this.built.root.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.userData.key && o.name.startsWith("console.keyboard.key.")) {
+        o.userData.restY = o.position.y;
+        o.userData.restColor = /** @type {THREE.MeshStandardMaterial} */ (o.material).color.clone();
+        this.consoleKeys.push(o);
+      }
+    });
+    /** SHIFT and CTRL, pressed on the desk, held for the next key. */
+    this.consoleHeld = { shift: false, ctrl: false };
+    /** @type {THREE.Object3D | null} the key the pointer holds down */
+    this.consolePressed = null;
+    /** A key typed on the reader's keyboard to the console keyboard, shown going down a moment. */
+    this.consoleEcho = { code: 0, until: 0 };
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
+  }
+
+  /**
+   * The key of the console keyboard a press lands on: the key under the pointer, or the nearest
+   * within KEY_GRAB_PX of a press on the box's top.
+   * @param {MouseEvent} e
+   * @returns {THREE.Object3D | null}
+   */
+  consoleKeyAt(e) {
+    const o = this.meshAt(e);
+    if (!o) return null;
+    if (o.name.startsWith("console.keyboard.key.")) return o;
+    if (!/^console\.keyboard\.(panel|plate)$/.test(o.name)) return null;
+    let best = null;
+    let near = KEY_GRAB_PX;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    for (const k of this.consoleKeys) {
+      const p = k.getWorldPosition(new THREE.Vector3()).project(this.camera);
+      const d = Math.hypot(e.clientX - (r.left + ((p.x + 1) / 2) * r.width), e.clientY - (r.top + ((1 - p.y) / 2) * r.height));
+      if (d < near) {
+        near = d;
+        best = k;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * A key of the console keyboard pressed on the desk: SHIFT or CTRL held for the next key, as the
+   * reader cannot hold two keys with one pointer; any other key sends its code.
+   * @param {THREE.Object3D} k
+   */
+  pressConsoleKey(k) {
+    const key = /** @type {import("./keyboard.js").ConsoleKey} */ (k.userData.key);
+    this.consolePressed = k;
+    if (key.mod) {
+      this.consoleHeld[key.mod] = !this.consoleHeld[key.mod];
+      return;
+    }
+    const code = codeOf(key, this.consoleHeld);
+    this.consoleHeld = { shift: false, ctrl: false };
+    this.onConsoleKey(code);
   }
 
   resize() {
@@ -708,6 +785,18 @@ export class TerminalView {
       k.position.y = k.userData.restY - (down ? KEY_TRAVEL_M : 0);
       // and amber, the color of "your turn" (U10), as the strip shows it
       /** @type {THREE.MeshStandardMaterial} */ (/** @type {THREE.Mesh} */ (k).material).color.copy(down ? this.amber : k.userData.restColor);
+    }
+    // a console key down: under the pointer, held (SHIFT, CTRL), or typed on the reader's own
+    // keyboard to the console keyboard, shown a moment as the code goes to the processor
+    const code = agt.bare?.ank.code ?? 0;
+    const now = performance.now();
+    if (code) this.consoleEcho = { code, until: now + 120 };
+    const echo = this.consoleEcho.until > now ? keyOf(this.consoleEcho.code) : null;
+    for (const k of this.consoleKeys) {
+      const key = /** @type {import("./keyboard.js").ConsoleKey} */ (k.userData.key);
+      const down = k === this.consolePressed || (key.mod !== undefined && this.consoleHeld[key.mod]) || (echo !== null && (echo.key === key || (key.mod === "shift" && echo.shift) || (key.mod === "ctrl" && echo.ctrl)));
+      k.position.y = k.userData.restY - (down ? KEY_TRAVEL_M : 0);
+      /** @type {THREE.MeshStandardMaterial} */ (k.material).color.copy(down ? this.amber : k.userData.restColor);
     }
     // a pedal held down, on the floor or in the strip, is down there too, its treadle amber
     this.treadles.forEach((p, n) => {

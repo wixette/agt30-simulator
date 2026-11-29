@@ -247,6 +247,18 @@ export class Bare {
   }
 
   /**
+   * A key pressed on the console keyboard itself, its 7-bit code as it sends it (the keyboard on
+   * the desk in 3D): taken if AMRMX reads the keyboard; if it reads the Teletype, nothing does.
+   * @param {number} code
+   * @returns {boolean} whether anything reads it
+   */
+  pressConsoleKey(code) {
+    if (!this.keyboard) return false;
+    this.ank.keys.push(code & 0o177);
+    return true;
+  }
+
+  /**
    * Something to do when the keys typed so far have gone down the line: BROSE is restored after
    * AMRMX has taken the date, as the operator's statement starts, since AMRMX's start would
    * overwrite the monitor's state the dump restores.

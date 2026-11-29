@@ -91,6 +91,11 @@ export class Stage {
     if (this.view3d) {
       this.view3d.onPick = (name) => this.openCard(name);
       this.view3d.onKey = (id, down) => pressKey(this.ops.machine(), id, down, this.ops.say);
+      // the console keyboard on the desk: its code to AMRMX if it reads the keyboard (R18, U20)
+      this.view3d.onConsoleKey = (code) => {
+        const agt = this.ops.machine();
+        if (!agt.bare?.pressConsoleKey(code)) this.ops.say(t("status.consoleKey.unread"));
+      };
       this.view3d.onPanel = (id, down) => act(this.ops.machine(), id, down, this.ops.say);
       /** @type {ReturnType<typeof turner> | null} the desk's dial being turned */
       let knob = null;
