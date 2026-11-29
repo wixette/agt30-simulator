@@ -172,6 +172,32 @@ describe("NCSU's games", () => {
     assert.notEqual(agt.cpu.LC, atPause, "PULSE 1 ended the pause");
   });
 
+  it("BROSE's pause: the console keyboard is not read and holds only the last key pressed; PULSE 1 ends the pause, PULSE 1 again brings AMRMX's prompt back, and a new statement draws a new rose", () => {
+    const f = tape.find((x) => x.name === "BROSE" && x.type === "DUMP");
+    assert.ok(f);
+    const { agt, bare, run, text } = start("brose", { tape: dumpOf(f), date: "11/29/76" });
+    for (let i = 0; i < 40 && !/PAUSE/.test(text()); i++) run(500);
+    assert.equal(bare.keyboardRead, false, "not read during the pause (IC bit 15 clear)");
+    agt.press("XYZ");
+    assert.equal(bare.ank.keys.length, 0, "nothing queued");
+    assert.equal(bare.ank.held, "Z".charCodeAt(0), "the last key held, as the keyboard's register would");
+    const pulse = () => {
+      agt.setPulse1(true);
+      run(100);
+      agt.setPulse1(false);
+      run(2000);
+    };
+    pulse();
+    assert.equal(bare.keyboardRead, true, "read again once BROSE has ended");
+    assert.equal(bare.ank.held, null, "the held key delivered");
+    pulse();
+    const pauses = text().split("PAUSE").length;
+    agt.press("BROSE(5,100,2)!\r");
+    for (let i = 0; i < 40 && text().split("PAUSE").length === pauses; i++) run(500);
+    assert.equal(text().split("PAUSE").length, pauses + 1, "the new rose drawn, and paused");
+    assert.doesNotMatch(text(), /PROGRAM NOT IN MEMORY/, "no statement garbled by keys typed during the pause");
+  });
+
   it("QUBIC asks for a move on the Teletype and draws its board in three dimensions", () => {
     const { agt, bare, run, text } = start("qubic");
     run(4000);

@@ -10,6 +10,10 @@ import { t } from "../l10n/l10n.js";
 
 /** @typedef {import("../sim/agt.js").Agt30} Agt30 */
 
+/** How many of the keys just typed the status bar shows, and for how long, ms (U20, rule 6). */
+const TYPED_SHOWN = 12;
+const TYPED_MS = 3000;
+
 /** Controls that work on a click and leave the focus where it was (U20, rule 4). */
 const CONTROLS = 'button, [role="button"], [role="tab"], [role="switch"], [role="slider"], [role="menuitem"], [role="menuitemradio"], [role="separator"], #view3d, canvas';
 
@@ -47,6 +51,10 @@ export function typingGoesTo(agt, paper) {
  * @returns {{ render: () => void }}
  */
 export function wireKeys({ machine, paper, say, status }) {
+  // what the reader has just typed, shown beside the label for a moment, as a program that does
+  // not echo its keys (QUBIC) shows nothing of them (ours, U20)
+  let typed = "";
+  let typedAt = 0;
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.isComposing || overlayOpen()) return;
     const a = document.activeElement;
@@ -57,11 +65,13 @@ export function wireKeys({ machine, paper, say, status }) {
     if (ch === null) return;
     e.preventDefault();
     const agt = machine();
+    typed = ch === "\r" ? "" : (typed + (ch >= " " && ch < "\x7f" ? ch : "")).slice(-TYPED_SHOWN);
+    typedAt = performance.now();
     if (a === paper) {
       agt.typeTeletype(ch);
       // AMRMX started with the console keyboard does not read the Teletype's line
       if (agt.bare?.keyboard) say(t("status.tty.console"));
-    } else agt.type(ch);
+    } else agt.press(ch);
   });
 
   // a click on a control leaves the focus where it was; a click on any control also ends typing
@@ -83,8 +93,13 @@ export function wireKeys({ machine, paper, say, status }) {
   let shown = "";
   return {
     render() {
-      const to = typingGoesTo(machine(), paper);
-      const where = to === "field" ? t("status.keys.field") : to === "console" ? t("status.keys.console") : t("status.keys.tty");
+      const agt = machine();
+      const to = typingGoesTo(agt, paper);
+      if (performance.now() - typedAt > TYPED_MS) typed = "";
+      // the console keyboard while AMRMX does not read it (IC bit 15 clear: BROSE's pause)
+      const unread = to === "console" && !agt.bare?.keyboardRead;
+      const label = to === "field" ? t("status.keys.field") : unread ? t("status.keys.console.unread") : to === "console" ? t("status.keys.console") : t("status.keys.tty");
+      const where = typed && to !== "field" ? t("status.keys.typed", { label, keys: typed }) : label;
       if (where !== shown) status.textContent = shown = where;
     },
   };

@@ -318,6 +318,18 @@ export class Agt30 extends Terminal {
   }
 
   /**
+   * Keys pressed by the reader's own hands, on the device the running monitor reads: under AMRMX
+   * reading the console keyboard, that keyboard, which holds only the last key while it is not
+   * read (Bare.pressConsoleKey); otherwise as type.
+   * @param {string} text
+   */
+  press(text) {
+    const bare = this.bare;
+    if (!bare?.keyboard) return this.type(text);
+    for (const ch of text.toUpperCase()) if (ch !== "\n") bare.pressConsoleKey(ch === "\r" ? 0o15 : ch.charCodeAt(0));
+  }
+
+  /**
    * Keys typed on the Teletype itself: down its line, which AMRMX does not read while it takes
    * statements from the console keyboard.
    * @param {string} text
