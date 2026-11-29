@@ -78,7 +78,7 @@ Not yet asked:
 - **Depth cueing in QUBIC (R22).** Were QUBIC's far levels dimmer than the near ones? QUBIC loads the array's registers 21 and 22 (0.324 and 0.75), which change nothing in the simulator; if the far levels were dimmer, they may be the depth cue's settings. *(Added 2026-11-29.)*
 - **QUBIC and the light pen.** Was QUBIC ever played with the light pen? Its display package records pen hits, but its own code reads moves from the Teletype. *(Added 2026-11-29.)*
 - **QUBIC's dials.** Dial 3 sizes the board and 0–2 turn it; did dials 4 and 5 do anything? And D10 bit 14, which QUBIC sets and keeps?
-- **The refresh rate and the picture's size** (from his reply of 2026-11-28): how often the real display refreshed, and whether NCSU's picture was 15 inches square rather than the manual's 12.
+- **The refresh rate and the picture's size** (from his reply of 2026-11-28): how often the real display refreshed; and whether the 15 inches he remembers was the glass, the brochure giving a 12-inch picture (BRO68), which AMRMX's screen layout fits.
 
 - **The rest of the pack.** The dump on tape ends after 123 records, the pack's first 61½ cylinders, with no tape mark: is there a second reel, or another copy of volumes 20–37 (the lunar lander, Pong)? *(Answered 2026-11-28: no other tapes survive. He reads the dump as holding the defined volumes; our reading of the directory, which lists volumes 20–37, is to be checked again.)*
 

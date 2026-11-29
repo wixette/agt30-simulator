@@ -7,8 +7,9 @@ The keys used across the repository: in docs, code comments and the `source` fie
 | Key | Source | Where |
 |---|---|---|
 | FJCC68 | T. G. Hagan, R. J. Nixon, L. J. Schaefer, "The Adage graphics terminal", *AFIPS Fall Joint Computer Conference*, 9–11 December 1968, vol. 33, pp. 747–755 | ACM Digital Library |
-| BRO68 | *Adage Graphics Terminal* brochure, 1968 | <http://www.bitsavers.org/pdf/adage/agt/1968_Adage_AGT_Brochure.pdf> |
+| BRO68 | *Adage Graphics Terminal* brochure, 1968: "The scope display area measures 12 x 12 inches" | <http://www.bitsavers.org/pdf/adage/agt/1968_Adage_AGT_Brochure.pdf> |
 | BRO69 | *Adage Graphics Terminal, Models 10, 30, 50* brochure, printed 11/69 | <http://www.bitsavers.org/pdf/adage/agt/1969_Adage_AGT_Brochure.pdf> |
+| GCA | Eight color photographs of AGTs at Adage's plant, the George Clark collection on bitsavers; who George Clark was is not known (MH26) | <http://www.bitsavers.org/pdf/adage/agt/george_clark_adage/> |
 | PRM1 | *Adage Graphics Terminal Programmer's Reference Manual, Volume I (Software)*, July 1969. Its sections are cited by their own names and page numbers: ADEPT, AFDSP, DSPLY, AMRMX, BUILD, FREEZ, RADC, RJSB, RVCD, SNCOS | <http://www.bitsavers.org/pdf/adage/agt/Adage_AGT_Programmers_Reference_Manual_Volume_I_196907.pdf> |
 | ADEPT, DSPLY, AMRMX | Sections of PRM1, with their own page numbers | as PRM1 |
 | SRM5 | *Adage Graphics Terminal Model 5 System Reference Manual*, July 1969. Sections cited by name: BGC2, DPR3, AVG1, GHA4, GDS1, FNS1, VCD1, JSB1, LPN1 | <http://www.bitsavers.org/pdf/adage/agt/Adage_Graphics_Terminal_Model_5_System_Reference_Manual_196907.pdf> |

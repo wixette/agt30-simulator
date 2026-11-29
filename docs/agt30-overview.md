@@ -47,7 +47,7 @@ Adage named every unit with letters and a number, and the documents use these na
 | DPR2 | the processor, with DME1 (core memory) and EAU1 (the arithmetic unit). SRM5 describes the Model 5's DPR3, which is close to it |
 | GHA2 | the hybrid array (HAY1), its input selector (GDD1) and its converter (ADC5) |
 | AVG1 | the vector generator |
-| GDS1 | the scope: a 21-inch CRT showing a 12 × 12-inch picture |
+| GDS1 | the scope: a 12 × 12-inch picture (BRO68), on glass about 14.5 inches across |
 | VCD1, FNS1, LPN1 | the dials, the function keys, the light pen |
 | TTY1 | the Teletype |
 | OCP | the operator's control panel |
@@ -252,9 +252,9 @@ The array also has analog inputs of its own: the dials, the joystick and the tab
 
 ### The vector generator and the scope
 
-AVG1 takes each transformed point as a voltage and drives the beam from where it is to there in a straight line, at nearly constant speed, bright for a DRAW and blanked for a MOVE. A vector takes 5 to 39 µs, 3 µs of it between vectors, growing with its longest component; a long move takes 15 µs (SRM5 AVG1 pp. 1–2). The analog space is 20 inches square, but one stroke's component is at most 10 inches, and the GDS1 scope shows a 12 × 12-inch square; lines beyond it are clamped. A short mode draws tiny vectors faster, at the cost of accuracy.
+AVG1 takes each transformed point as a voltage and drives the beam from where it is to there in a straight line, at nearly constant speed, bright for a DRAW and blanked for a MOVE. A vector takes 5 to 39 µs, 3 µs of it between vectors, growing with its longest component; a long move takes 15 µs (SRM5 AVG1 pp. 1–2). The analog space is 20 inches square, but one stroke's component is at most 10 inches, and the GDS1 scope shows a 12 × 12-inch square, "bright and clear, with resolution better than 100 lines per inch" (BRO68); lines beyond it are clamped. M. Howard remembers the screen as about 15 inches square, the size of the glass around the picture (R16). A short mode draws tiny vectors faster, at the cost of accuracy.
 
-The scope is a 21-inch CRT. Its phosphor is not documented (R14). M. Howard remembers it as P7 (or P30, as the recording of the call has it): a cool white flash that decays towards green, with a very long afterglow (MH26). A long afterglow helps a refreshed display flicker less, and smears a moving one. Text was hard to read beyond five or six lines at once, and the lab darkened the room to watch (MH26). The simulator draws it so, a white flash and a yellow-green afterglow, with times of our own (R14).
+The scope's tube is about 21 inches, our estimate from its cabinet. Its phosphor is not documented (R14). M. Howard remembers it as P7 (or P30, as the recording of the call has it): a cool white flash that decays towards green, with a very long afterglow (MH26). A long afterglow helps a refreshed display flicker less, and smears a moving one. Text was hard to read beyond five or six lines at once, and the lab darkened the room to watch (MH26). The simulator draws it so, a white flash and a yellow-green afterglow, with times of our own (R14).
 
 Characters are drawn as vectors too, a few strokes each, in italics (MH26). The slant is the array's: AMRMX loads 0.25 into R12, so that x gains a quarter of y, which is why a failing converter took the slant away (section 5; R22).
 
@@ -430,7 +430,7 @@ The simulator's own programs, in `programs/`, were written before the NCSU tapes
 - the phosphor's afterglow, how long and how bright (asked);
 - what timed the Teletype's bits (asked);
 - which bits of GDD1's word choose an input (M. Howard: it selects the analog input to sample); what D10 bit 14 and D06's other command bits do;
-- the display clock's rate on the real machine, which M. Howard remembers as lower than ours, and whether NCSU's picture was 15 inches square rather than the manual's 12;
+- the display clock's rate on the real machine, which M. Howard remembers as lower than ours, and whether anything on NCSU's scope differed from the brochure's 12-inch picture;
 - whether `'A` and `'O` combine with AR or with the destination;
 - whether any array did a perspective divide in hardware;
 - what is lost of M. Howard's pack: the dump on tape holds its first 984 sectors (61½ cylinders), the system area and the games QUBIC, LIFE, Space War and BROSE, but not volumes 20–37, among them the lunar lander and Pong, and no other tape survives (MH26; [../research/ncsu-tapes.md](../research/ncsu-tapes.md)).
