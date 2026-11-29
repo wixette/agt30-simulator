@@ -447,34 +447,17 @@
     {
       "name": "disk.0",
       "box": [
-        537,
         1090,
+        537,
         1275
       ],
       "at": [
-        2500,
+        2600,
         900,
         0
       ],
       "material": "enamel",
-      "confidence": "photo",
-      "face": "west"
-    },
-    {
-      "name": "disk.1",
-      "box": [
-        537,
-        1090,
-        1275
-      ],
-      "at": [
-        2500,
-        -300,
-        0
-      ],
-      "material": "enamel",
-      "confidence": "photo",
-      "face": "west"
+      "confidence": "photo"
     }
   ],
   "cables": [
@@ -580,13 +563,6 @@
       "name": "cable.disk",
       "from": "disk.0",
       "to": "rack.io",
-      "kind": "digital",
-      "activity": "none"
-    },
-    {
-      "name": "cable.disk2",
-      "from": "disk.1",
-      "to": "disk.0",
       "kind": "digital",
       "activity": "none"
     }

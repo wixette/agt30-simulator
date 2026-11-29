@@ -28,7 +28,6 @@ const CLICK_PX = 5;
  * little above, then turned left and right, then higher, then from the sides. The first from
  * which nothing hides the part is used, so a part is always seen from the same place (V1a).
  */
-/** @type {Record<string, number[][]>} */
 const LOOK_DIRECTIONS = {
   front: [
     [0, 0.35, 1], [-0.45, 0.35, 1], [0.45, 0.35, 1],
@@ -48,17 +47,10 @@ const LOOK_DIRECTIONS = {
  * corners of the face its controls are on (the front, +Z, the operator's side; or the top), 5 %
  * in, and the face's middle.
  */
-/** @type {Record<string, number[][]>} */
 const LOOK_SAMPLES = {
   front: [[0, 0, 0.45], [-0.45, -0.45, 0.45], [0.45, -0.45, 0.45], [-0.45, 0.45, 0.45], [0.45, 0.45, 0.45], [0, 0.45, 0]],
   top: [[0, 0.45, 0], [-0.45, 0.45, -0.45], [0.45, 0.45, -0.45], [-0.45, 0.45, 0.45], [0.45, 0.45, 0.45], [0, 0, 0.45]],
 };
-/** A part whose front faces west, into the room from the east wall (the disk drives): the front's
- * directions and points, turned a quarter about the vertical, from +Z to -X. */
-/** @param {number[][]} v @returns {number[][]} */
-const westward = (v) => v.map(([x, y, z]) => [-z, y, x]);
-LOOK_DIRECTIONS.west = westward(LOOK_DIRECTIONS.front);
-LOOK_SAMPLES.west = westward(LOOK_SAMPLES.front);
 
 /** How near a knob, in pixels, a press on the dial box grabs it. */
 const GRAB_PX = 16;
@@ -301,7 +293,7 @@ export class TerminalView {
     });
     /** The disk drives: each one's heads' plate, where it is drawn now, its pack and its lamps,
      * READY and busy (R24; BRO69, MH26). */
-    this.drives = ["disk.0", "disk.1"].map((name) => {
+    this.drives = ["disk.0"].map((name) => {
       const root = this.built.root;
       const own = (/** @type {string} */ n) => {
         const m = /** @type {THREE.Mesh | undefined} */ (root.getObjectByName(n));
@@ -484,7 +476,7 @@ export class TerminalView {
     /** @type {Pose | null} */
     let best = null;
     let bestSeen = -1;
-    const face = part.userData.face === "top" ? "top" : part.userData.face === "west" ? "west" : "front";
+    const face = part.userData.face === "top" ? "top" : "front";
     const samples = LOOK_SAMPLES[face];
     // a part may name the direction to try first (its look in the params, in three.js's frame here)
     const own = /** @type {number[] | undefined} */ (part.userData.look);
@@ -849,9 +841,9 @@ export class TerminalView {
       k.position.y = k.userData.restY - (down ? KEY_TRAVEL_M : 0);
       /** @type {THREE.MeshStandardMaterial} */ (k.material).color.copy(down ? this.amber : k.userData.restColor);
     }
-    // the disk drives: NCSU's pack on drive 0 while AMRMX runs, its heads' plate following the
-    // cylinder the heads are on (a seek of 15 ms eased over a few frames, to be seen), READY lit,
-    // the busy lamp during a transfer; drive 1 empty
+    // the disk drive: NCSU's pack in it while AMRMX runs, its heads' plate following the cylinder
+    // the heads are on (a seek of 15 ms eased over a few frames, to be seen), READY lit, the busy
+    // lamp during a transfer
     const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.drives.forEach((dv, n) => {

@@ -28,7 +28,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
  * @property {number} [wedge] a box whose top slopes down to the front: its height at the front (box[2] is the back's)
  * @property {Desk} [desk] the console desk's frame
  * @property {string} [partOf] a piece of another part: picking it picks that part
- * @property {"front" | "top" | "west"} [face] the side its controls are on, which a close look shows (front unless given); west, a front turned toward -x (the disk drives, built so)
+ * @property {"front" | "top"} [face] the side its controls are on, which a close look shows (front unless given)
  * @property {number[]} [look] the direction a close look tries first, from the part towards the camera (params frame)
  * @property {[string, number][]} [front] a cabinet's front panels, top to bottom: style and height (mm; the last fills what is left)
  * @property {"asr33" | "asr35"} [model] the Teletype's model, for the tty part (R17)
@@ -1360,14 +1360,11 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
    * @param {THREE.Group} g
    */
   function diskDrive(p, g) {
-    // built in its own frame, front toward -y, then turned to face west if it does: its box in the
-    // params is its footprint in the room's frame
-    const west = p.face === "west";
+    // built in its own frame, from its foot's center, its front toward -y
     const [, , H] = /** @type {number[]} */ (p.box);
     const unit = new THREE.Group();
     unit.name = `${p.name}.unit`;
     unit.position.copy(v3(p.at[0], p.at[1], p.at[2]));
-    if (west) unit.rotation.y = -Math.PI / 2;
     g.add(unit);
     // the drawing's units: across from its middle (632), up from the floor (1328), and back from
     // the side view's middle (1678); 1188 units tall in all
@@ -1503,7 +1500,9 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     const hole = new THREE.Path();
     hole.absarc(cx / 1000, cz / 1000, R / 1000, 0, Math.PI * 2, true);
     face.holes.push(hole);
-    const panel = new THREE.Mesh(new THREE.ExtrudeGeometry(face, { depth: (8 * S) / 1000, curveSegments: 40, bevelEnabled: false }), mat("rackWhite"));
+    // one count of segments for the hole, the bay and its rim, so that their edges meet
+    const SEG = 64;
+    const panel = new THREE.Mesh(new THREE.ExtrudeGeometry(face, { depth: (8 * S) / 1000, curveSegments: SEG, bevelEnabled: false }), mat("rackWhite"));
     // the shape lies in x and up; extruded toward the front, its front face at the panel's plane
     panel.position.z = (-Y(panelD) - 8 * S) / 1000;
     panel.name = `${p.name}.drive.panel`;
@@ -1512,17 +1511,20 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     ubox([240, 682], [frontAt(528), panelD], [528, 524], "rackWhite", `${p.name}.drive.floor`);
     // the bay: a dark tube to the back, its rim gray
     const tubeLen = 300 * S;
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(R / 1000, R / 1000, tubeLen / 1000, 40, 1, true), new THREE.MeshStandardMaterial({ color: "#1a1a1a", side: THREE.BackSide, roughness: 0.9 }));
+    // a little inside the hole, so that the tube's wall and the hole's never coincide
+    const Rt = R - 2 * S;
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(Rt / 1000, Rt / 1000, tubeLen / 1000, SEG, 1, true), new THREE.MeshStandardMaterial({ color: "#1a1a1a", side: THREE.BackSide, roughness: 0.9 }));
     tube.rotation.x = Math.PI / 2;
     tube.position.copy(v3(cx, Y(panelD) + tubeLen / 2, cz));
     tube.name = `${p.name}.bay`;
     unit.add(tube);
-    const bayBack = new THREE.Mesh(new THREE.CircleGeometry(R / 1000, 40), mat("rackBlack"));
+    const bayBack = new THREE.Mesh(new THREE.CircleGeometry(Rt / 1000, SEG), mat("rackBlack"));
     bayBack.position.copy(v3(cx, Y(panelD) + tubeLen, cz));
     bayBack.name = `${p.name}.bay.back`;
     unit.add(bayBack);
-    const rim = new THREE.Mesh(new THREE.RingGeometry(R / 1000, (R + 8 * S) / 1000, 48), mat("tty35Dark"));
-    rim.position.copy(v3(cx, Y(panelD) - 0.5, cz));
+    // the rim overlaps the hole's edge and stands 2 mm proud of the panel, covering the seam
+    const rim = new THREE.Mesh(new THREE.RingGeometry((R - 4 * S) / 1000, (R + 8 * S) / 1000, SEG), mat("tty35Dark"));
+    rim.position.copy(v3(cx, Y(panelD) - 2, cz));
     rim.name = `${p.name}.bay.rim`;
     unit.add(rim);
     // the pack, upright in the bay, three quarters its width, its face flush with the panel: the

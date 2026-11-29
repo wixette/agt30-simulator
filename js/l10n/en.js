@@ -438,8 +438,6 @@ export default {
   "part.tape.1.what": "The second tape drive (NCSU).",
   "part.disk.0": "Disk drive",
   "part.disk.0.what": "A removable-pack disk drive (DMS2), drawn as Adage's 1969 brochure shows one: under a white hood, a lamp and buttons, the pack upright in a round bay, brown oxide (M. Howard), and a dark window where a plate shows the heads' position, moving sideways as AMRMX reads. Its pack is NCSU's system pack while AMRMX runs. The plate's place and the sizes are ours.",
-  "part.disk.1": "Disk drive",
-  "part.disk.1.what": "NCSU's second disk drive, as the first, empty here: no copy of its pack survives.",
   "part.console.scope.tube.funnel": "The funnel (glass)",
   "part.console.scope.tube.funnel.what": "The tube is one glass bottle with the air pumped out: the face, the funnel and the neck. Drawn as a typical 21-inch tube of the period; the GDS1's own is not documented.",
   "part.console.scope.tube.neck": "The neck (glass)",
@@ -460,7 +458,6 @@ export default {
   "cable.tape": "Tape interface",
   "cable.tape2": "Tape interface (daisy chain)",
   "cable.disk": "Disk interface",
-  "cable.disk2": "Disk interface (daisy chain)",
   "cable.what": "A diagram of a documented signal path: blue for digital words, orange for analog voltages. It glows with its traffic (R19).",
 
   // ---- the self-test (?selftest) ----
