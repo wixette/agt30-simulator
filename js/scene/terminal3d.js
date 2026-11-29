@@ -168,6 +168,9 @@ export const v3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
  * @property {(x: number, y: number) => THREE.Vector3} spot a point of the picture (inches from its center) on the glass
  */
 
+/** The console keyboard's light base, under its case, mm (BRO69). */
+const KB_BASE = 12;
+
 /**
  * Builds the installation.
  * @param {TerminalParams} params
@@ -458,13 +461,21 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
   function wedgeBox(p, g) {
     const [w, d, hb] = /** @type {number[]} */ (p.box);
     const hf = /** @type {number} */ (p.wedge);
-    const [x, y, z] = p.at;
+    const [x, y] = p.at;
+    let z = p.at[2];
+    // the console keyboard: a dark case on a light base, as the 1969 brochure's photograph shows
+    // it (BRO69); the dial and switch boxes brown, as NCSU's photographs show them
+    const kb = p.name === "console.keyboard";
+    if (kb) {
+      box(g, [w, d, KB_BASE], [x, y, z], "rackWhite", `${p.name}.base`);
+      z += KB_BASE;
+    }
     // the body: a box with its top front edge lowered
     const geo = new THREE.BoxGeometry(w / 1000, hb / 1000, d / 1000);
     const pos = geo.getAttribute("position");
     for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0 && pos.getZ(i) > 0) pos.setY(i, (hf - hb / 2) / 1000);
     geo.computeVertexNormals();
-    const body = new THREE.Mesh(geo, mat("boxBrown"));
+    const body = new THREE.Mesh(geo, mat(kb ? "rackBlack" : "boxBrown"));
     body.position.copy(v3(x, y, z + hb / 2));
     body.name = `${p.name}.body`;
     g.add(body);
@@ -475,8 +486,8 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     top.name = `${p.name}.top`;
     g.add(top);
     const L = Math.hypot(d, hb - hf);
-    box(top, [w, L, 2], [0, 0, 0], "metal", `${p.name}.plate`);
-    box(top, [w - 14, L - 14, 1], [0, 0, 2], "boxTop", `${p.name}.panel`);
+    box(top, [w, L, 2], [0, 0, 0], kb ? "rackBlack" : "metal", `${p.name}.plate`);
+    box(top, [w - 14, L - 14, 1], [0, 0, 2], kb ? "rackPanel" : "boxTop", `${p.name}.panel`);
     if (p.name === "console.fns") {
       const cols = [-45, -19, 7, 45];
       const pitch = (L - 50) / 4;
@@ -515,7 +526,8 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
 
   /**
    * The console keyboard's keys on its top (ANK2; R18): a low box in front of the scope, as NCSU's
-   * photographs show it, a dark strip with light keys under the operator's hands. The keys are
+   * photographs and the 1969 brochure's show it, a dark sloped case with light keys on a light
+   * base. The keys are
    * ours, an ASCII keyboard of about 1970 (keyboard.js): each its own mesh, so that it can be
    * pressed, its legend from one texture, the function keys darker.
    * @param {PartDef} p
