@@ -35,7 +35,7 @@ export function keyToChar(e) {
  * @param {() => Agt30} machine
  * @param {() => void} onPrint called when something new is on the paper
  * @param {(msg: string) => void} say the status line
- * @returns {{ render: () => void }}
+ * @returns {{ render: () => void; focus: () => void }}
  */
 export function buildTeletype(machine, onPrint, say) {
   const paper = /** @type {HTMLElement} */ (document.getElementById("tty-paper"));
@@ -90,5 +90,5 @@ export function buildTeletype(machine, onPrint, say) {
     if (grew) onPrint();
   }
   render();
-  return { render };
+  return { render, focus: () => paper.focus() };
 }

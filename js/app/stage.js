@@ -140,6 +140,11 @@ export class Stage {
     }).observe(strip);
   }
 
+  /** Gives the keyboard to the Screen's picture, the console keyboard's while AMRMX reads it. */
+  focusScreen() {
+    this.screenCrt.canvas.focus();
+  }
+
   /**
    * The phosphor every CRT view uses: P31-like, or another by ?phosphor= (R14).
    * @param {string | null} id

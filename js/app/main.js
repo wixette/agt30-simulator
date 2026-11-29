@@ -155,10 +155,18 @@ async function start() {
       else agt.bootPack(words, { keyboard });
       proc?.render(true);
       panel?.render(true);
-      // AMRMX alone goes to the Screen, where it asks the date; a game keeps the viewpoint, as the
-      // simulator's own programs do (U19)
-      if (!game) stage.go("screen");
       say(game ? t(`status.game.${game}`) : keyboard ? t("status.pack.booted") : t("status.pack.booted.tty"));
+      // AMRMX alone goes to the Screen, where it asks the date (a game keeps the viewpoint, as the
+      // simulator's own programs do, U19), and the keyboard goes where AMRMX reads: the Screen's
+      // picture, the console keyboard's, once it is shown, or the Teletype's paper, its tab opened
+      if (!game && keyboard) {
+        await stage.go("screen");
+        stage.focusScreen();
+      } else if (!game) {
+        void stage.go("screen");
+        dock.show("tty");
+        tty.focus();
+      }
     } catch (e) {
       pack = null;
       tape = null;
