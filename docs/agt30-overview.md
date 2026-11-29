@@ -300,6 +300,8 @@ The two forms, the commands and the order of the requests are read from the prog
 
 **The Teletype.** The operator's terminal, a keyboard and a printer, 10 characters a second, upper case only. Adage supplied the heavy-duty **ASR-35** (SRM5 Figure 3; MH26), with a paper tape reader and punch. The processor talks to it a bit at a time: OPTY sends one bit from BR[22], and the input arrives on sense line S4[14], with interrupts on channel 5 (DPR2SPI p. 43). What timed the bits is not in the documents we have; the simulator types a whole character at once (R9).
 
+**The console keyboard.** Beside the Teletype, up to four keyboards could be wired to the processor (ANK2, on channel 6; DPR2BD). NCSU's monitor reads its statements from keyboard 1 when the operator starts it so, and shows the line being typed at the foot of the screen, under its banner and the date, while its answers still print on the Teletype ([../research/amrmx.md](../research/amrmx.md)). The lab typed at the scope (MH26); the simulator boots AMRMX the same way, and a click on the Screen viewpoint's picture gives the keyboard to it (R18).
+
 NCSU also had a Rand tablet and a joystick, both read through the array's inputs like the dials (DPR2BD).
 
 ## 7. The operator's panel, and starting the machine
@@ -341,7 +343,7 @@ Day to day, an operator used the Teletype and the monitor, and touched the panel
 1. **ON** powers the processor, core and the rest, and the processor stops in HALT. Core still holds whatever was in it.
 2. **BTSP** enters bootstrap mode: PAUSE, and IC bit 28 set, so the Teletype reads without printing, with the interrupts set up to read a bootstrap tape (SRM5 DPR3 p. 14). The bootstrap is a short paper tape: about 80 words, five rows of holes for each 30-bit word, read into core from location 0 (MH26).
 3. **RUN** from 0. The bootstrap reads the monitor from the disk, cylinder 2 and the start of 3, into core at 73400–77677, and jumps to 73400, as AMLD0 does ([../research/amrmx.md](../research/amrmx.md)).
-4. **The monitor** runs, types its banner and asks the date: `MO/DA/YR = `. From then on it takes statements on the Teletype.
+4. **The monitor** runs, shows its banner and asks the date: `MO/DA/YR = `. From then on it takes statements on the Teletype, or, at NCSU, on the console keyboard.
 
 **Why both a tape and a disk?** Because each does what the other cannot. Core starts with nothing useful in it (or something left over), and the processor can only run what is in core. The hardware alone can read one thing without a program: characters arriving from the Teletype, which BTSP mode stores. The disk needs a program to drive it: one that seeks a cylinder, starts a transfer, and takes each word as it arrives. So a short program comes in first by the one path the hardware knows, and that program reads the large one from the disk. Reading the whole monitor from paper tape would also have been slow: some 4,000 words, five tape frames each, at ten frames a second, is over half an hour, against well under a second from the disk. Early machines commonly started in two such stages; and since core keeps its contents with the power off, the bootstrap often stayed in core from one start to the next.
 

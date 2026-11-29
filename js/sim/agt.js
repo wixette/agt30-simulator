@@ -16,7 +16,7 @@
 
 import { assemble } from "./adept.js";
 import { TTY } from "./amoscode.js";
-import { Bare, GAMES } from "./bare.js";
+import { Bare, BR_KEYBOARD, GAMES } from "./bare.js";
 
 import { assembleOp, Dpr2 } from "./dpr2.js";
 import { loadFigures } from "./figures.js";
@@ -95,7 +95,8 @@ export class Agt30 extends Terminal {
       // pedal 1 and FNS 16 at bits 12, 13 and 14 (FSRR and FPRR, the tripp library, MH25; R18)
       switches: (ic) => {
         if (Math.floor(ic / 2 ** (29 - 9)) % 2 === 1) return this.dev.switches - (this.keyDown(15) ? 2 ** 14 : 0);
-        return (this.dev.pedals[1] ? 2 ** 17 : 0) + (this.dev.pedals[0] ? 2 ** 16 : 0) + (this.keyDown(15) ? 2 ** 15 : 0);
+        // and the console keyboard's key held down at bits 1-7 (ANKRR, the tripp library)
+        return (this.bare?.ank.code ?? 0) * 2 ** 22 + (this.dev.pedals[1] ? 2 ** 17 : 0) + (this.dev.pedals[0] ? 2 ** 16 : 0) + (this.keyDown(15) ? 2 ** 15 : 0);
       },
       analog: (ch) => (ch < DIALS ? this.dev.dials[ch] : 0),
     });
@@ -156,7 +157,7 @@ export class Agt30 extends Terminal {
    * simulator's monitor stands aside, and the processor runs the real one.
    * @param {Uint32Array} pack
    */
-  bootPack(pack) {
+  bootPack(pack, { keyboard = true } = {}) {
     this.stopProgram();
     this.halt();
     this.clockCode = [];
@@ -164,7 +165,11 @@ export class Agt30 extends Terminal {
     // the paper torn off: what is on it was the simulator's monitor's
     this.printQueue = [];
     this.paper.clear();
+    // the panel's BR buttons as the operator set them for the console keyboard, keyboard 1,
+    // which AMRMX reads at its start (ANKFG); the lab typed there, not on the Teletype (MH26)
+    this.cpu.BR = keyboard ? BR_KEYBOARD : 0;
     this.bare = new Bare(this, pack);
+    this.bare.keyboard = keyboard;
     this.panel.btsp = false;
     this.panel.mode = "run";
     this.panel.sync();
@@ -305,14 +310,25 @@ export class Agt30 extends Terminal {
    * @param {number} [usPerChar]
    */
   type(text, usPerChar = TTY_US_PER_CHAR) {
-    // AMRMX takes the keys a bit at a time from the line, at the Teletype's pace (R23)
+    // AMRMX takes the keys from the console keyboard, or a bit at a time from the Teletype's line
+    // (R23), whichever it was started with
     if (this.bare) return this.bare.type(text);
     for (const ch of text) this.sending.push({ ch, gapUs: usPerChar });
   }
 
+  /**
+   * Keys typed on the Teletype itself: down its line, which AMRMX does not read while it takes
+   * statements from the console keyboard.
+   * @param {string} text
+   */
+  typeTeletype(text) {
+    if (this.bare) return this.bare.type(text, "teletype");
+    return this.type(text);
+  }
+
   /** Whether characters are still waiting to be sent. */
   get typing() {
-    return this.bare ? this.bare.line.typing : this.sending.length > 0;
+    return this.bare ? this.bare.line.typing || this.bare.ank.keys.length > 0 : this.sending.length > 0;
   }
 
   /** Throws away what has not been sent yet. */

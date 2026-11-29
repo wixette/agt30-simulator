@@ -96,9 +96,13 @@ async function start() {
     if (id === "proc") proc?.render(true);
     if (id === "panel") panel?.render(true);
   });
-  const tty = buildTeletype(machine, () => {
-    if (!dock.ttyShown()) dock.mark("tty");
-  });
+  const tty = buildTeletype(
+    machine,
+    () => {
+      if (!dock.ttyShown()) dock.mark("tty");
+    },
+    say,
+  );
   proc = buildProcessor(machine, say, () => dock.procShown());
   // ---- the real monitor (U19): NCSU's system pack, loaded once, when asked for ----
   /** @type {Promise<Uint32Array> | null} */

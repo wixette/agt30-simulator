@@ -13,6 +13,19 @@
 import { Avg1 } from "./avg1.js";
 import { CYLINDER_SECTORS, Dms2, SECTOR_WORDS } from "./dms2.js";
 import { TtyLine } from "./ttyline.js";
+import { assembleOp } from "./dpr2.js";
+
+/** The console's alphanumeric keyboard (ANK2), channel 6, through its pivot (DPR2BD; AMRMX). */
+export const ANK_CHANNEL = 6;
+export const ANK_PIVOT = 0o77742;
+const ANK_PIW = assembleOp("JPSR", ANK_PIVOT, { I: true });
+/** IC bit 15: AMRMX enables the keyboard so (research/amrmx.md). */
+export const IC_ANK = 15;
+/** BR bit 14 at the monitor's start: keyboard 1, in place of the Teletype (AMRMX's ANKFG). */
+export const BR_KEYBOARD = 2 ** 15;
+/** A key held down, and the time from one key to the next, us (ours: a quick typist). */
+const KEY_DOWN_US = 20000;
+const KEY_GAP_US = 60000;
 
 /** The pack's size in words: 61.5 cylinders of 1,664 (research/amrmx.md). */
 export const PACK_WORDS = 102336;
@@ -47,6 +60,14 @@ export const GAMES = {
 /** @typedef {"life" | "spcwr" | "qubic" | "brose"} GameId */
 /** A dump's first record is its descriptor (two words at 70730, and the name and bounds at 70732), not core to load. */
 const DESCRIPTOR = [0o70730, 0o70732];
+/**
+ * AMRMX's first overlay area, 71252-72523, which also holds the loaded program's symbol table
+ * from 71422, and the sector the table is kept in while overlays use the area: AMRMX reads it
+ * back there to look up a statement's name (research/amrmx.md, R24).
+ */
+const AREA1 = 0o71252;
+const AREA_WORDS = 0o1252;
+const TABLE_SECTOR = 0o150;
 
 /**
  * A DUMP file's records, as AMRMX writes a core image to the pack: each a word with the address
@@ -106,6 +127,11 @@ export class Bare {
     const cpu = agt.cpu;
     this.avg = new Avg1(cpu, agt.array);
     this.avg.clear();
+    /** The console keyboard: keys waiting, the one held down (7 bits, 0 for none), when it is let
+     * go and when the next may be pressed; and whether typing goes to it (AMRMX started with
+     * keyboard 1 in BR) or to the Teletype. */
+    this.ank = { keys: /** @type {(number | (() => void))[]} */ ([]), code: 0, release: 0, next: 0 };
+    this.keyboard = false;
     /** @type {(() => void)[]} done once AMRMX waits for a statement (atPrompt) */
     this.whenReady = [];
     this.line = new TtyLine(cpu, (code) => this.printed(code), (c) => this.keyed(c));
@@ -170,14 +196,24 @@ export class Bare {
   /**
    * Puts a core image in core, every record but the descriptor (ours, R24), and leaves AMRMX
    * running: it then knows the program's names from the loader's symbol table, which the image
-   * carries (71422-72441), and calls one when its name is typed as a statement.
+   * carries (71422-72441), and calls one when its name is typed as a statement. The table goes
+   * to the pack as well, to the sector AMRMX keeps it in (ours): AMRMX reads the table from there
+   * when a statement is typed, and from the pack as it was dumped it would read another
+   * program's, with the end this one's (76332), and walk past it.
    * @param {{ addr: number; words: ArrayLike<number> }[]} records
    * @returns {number} the records loaded
    */
   restore(records) {
     const core = this.agt.core;
+    const pack = this.disk.pack;
     const recs = records.filter((r) => !DESCRIPTOR.includes(r.addr));
-    for (const r of recs) Array.from(r.words).forEach((w, k) => core.write((r.addr + k) & 0o77777, w));
+    for (const r of recs) {
+      Array.from(r.words).forEach((w, k) => {
+        const a = (r.addr + k) & 0o77777;
+        core.write(a, w);
+        if (a >= AREA1 && a < AREA1 + AREA_WORDS) pack[TABLE_SECTOR * SECTOR_WORDS + a - AREA1] = w;
+      });
+    }
     return recs.length;
   }
 
@@ -193,13 +229,18 @@ export class Bare {
   }
 
   /**
-   * Keys pressed on the Teletype: sent on the line at its pace, upper case.
+   * Keys pressed, upper case: on the console keyboard if AMRMX was started with it, else on the
+   * Teletype, sent down its line at its pace.
    * @param {string} text
+   * @param {"keyboard" | "teletype"} [device]
    */
-  type(text) {
+  type(text, device = this.keyboard ? "keyboard" : "teletype") {
     for (const ch of text.toUpperCase()) {
       if (ch === "\n") continue;
-      this.line.key(ch === "\r" ? 0o15 : ch.charCodeAt(0));
+      const c = ch === "\r" ? 0o15 : ch.charCodeAt(0);
+      // the console keyboard sends its 7 bits; the Teletype's line adds the eighth (R23)
+      if (device === "keyboard") this.ank.keys.push(c & 0o177);
+      else this.line.key(c);
     }
   }
 
@@ -210,7 +251,8 @@ export class Bare {
    * @param {() => void} fn
    */
   then(fn) {
-    this.line.keys.push(fn);
+    if (this.keyboard) this.ank.keys.push(/** @type {any} */ (fn));
+    else this.line.keys.push(fn);
   }
 
   /**
@@ -229,9 +271,30 @@ export class Bare {
     this.avg.poll();
     this.line.poll();
     this.disk.poll();
+    this.pollKeyboard();
     if (this.whenReady.length && this.ready()) /** @type {() => void} */ (this.whenReady.shift())();
     cpu.stopped = null;
     return cpu.step();
+  }
+
+  /**
+   * The console keyboard (ANK2): a key's code shows in S5[1-7] with IC bit 9 clear (ANKRR, the
+   * tripp library) while it is held, and its press requests channel 6, once AMRMX has enabled
+   * the keyboard with IC bit 15; until then the keys wait.
+   */
+  pollKeyboard() {
+    const cpu = this.agt.cpu;
+    const k = this.ank;
+    if (k.code && cpu.time >= k.release) k.code = 0;
+    // something to do between keys, when the keyboard reaches it (then)
+    while (typeof k.keys[0] === "function") /** @type {() => void} */ (/** @type {unknown} */ (k.keys.shift()))();
+    const enabled = Math.floor(cpu.IC / 2 ** (29 - IC_ANK)) % 2 === 1;
+    if (!k.code && k.keys.length && enabled && cpu.time >= k.next) {
+      k.code = /** @type {number} */ (k.keys.shift());
+      k.release = cpu.time + KEY_DOWN_US;
+      k.next = cpu.time + KEY_GAP_US;
+      cpu.request(ANK_CHANNEL, ANK_PIW);
+    }
   }
 
   /**
@@ -241,6 +304,7 @@ export class Bare {
    */
   ready() {
     const ic = this.agt.cpu.IC;
+    if (this.keyboard) return this.ank.keys.length === 0 && !this.ank.code && Math.floor(ic / 2 ** (29 - IC_ANK)) % 2 === 1;
     return this.line.keys.length === 0 && !this.line.char && ic % 2 === 1 && Math.floor(ic / 2) % 2 === 1;
   }
 

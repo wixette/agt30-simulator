@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { dumpOf, readTape } from "../js/sim/amostape.js";
-import { readPack } from "../js/sim/bare.js";
+import { ANK_CHANNEL, IC_ANK, readPack } from "../js/sim/bare.js";
 import { boot } from "./boot.js";
 
 const ROOT = new URL("../", import.meta.url);
@@ -37,6 +37,67 @@ function start(id, from, agt = boot()) {
   const text = () => String.fromCharCode(...out).replace(/\r/g, "");
   return { agt, bare, run, text };
 }
+
+/**
+ * AMRMX booted from the pack, with what the Teletype prints and a clock to run it by.
+ * @param {{ keyboard?: boolean }} [opts]
+ */
+function bootAmrmx(opts) {
+  const agt = boot();
+  agt.bootPack(pack, opts);
+  const bare = /** @type {import("../js/sim/bare.js").Bare} */ (agt.bare);
+  /** @type {number[]} */
+  const out = [];
+  const printed = bare.line.printed;
+  bare.line.printed = (c) => {
+    out.push(c & 0o177);
+    printed(c);
+  };
+  let t = agt.now;
+  const run = (/** @type {number} */ ms) => {
+    for (const end = t + ms * 1000; t < end; ) agt.advanceTo((t += 10000));
+  };
+  return { agt, bare, run, text: () => String.fromCharCode(...out).replace(/\r/g, "") };
+}
+
+describe("AMRMX's console keyboard (R18)", () => {
+  it("with BR bit 14 set at its start AMRMX reads keyboard 1: ANKFG 1, channel 6 enabled, statements typed there", () => {
+    const { agt, bare, run, text } = bootAmrmx();
+    run(3000);
+    assert.equal(agt.core.read(0o76273), 1, "ANKFG: keyboard 1");
+    assert.equal(Math.floor(agt.cpu.IC / 2 ** (29 - IC_ANK)) % 2, 1, "IC bit 15: the keyboard enabled");
+    let served = 0;
+    const request = agt.cpu.request.bind(agt.cpu);
+    agt.cpu.request = (ch, w) => {
+      if (ch === ANK_CHANNEL) served++;
+      return request(ch, w);
+    };
+    agt.type("11/29/76\r");
+    run(3000);
+    agt.type("FOO!\r");
+    run(4000);
+    assert.equal(served, "11/29/76\rFOO!\r".length, "a channel 6 request for each key");
+    assert.equal(bare.ank.keys.length, 0, "every key taken");
+    assert.match(text(), /PROGRAM NOT IN MEMORY/, "AMRMX answers on the Teletype, its listing device");
+  });
+
+  it("a key's 7-bit code shows in S5[1-7] with IC bit 9 clear while it is held (ANKRR)", () => {
+    const { agt, bare } = bootAmrmx();
+    bare.ank.code = "A".charCodeAt(0);
+    assert.equal(Math.floor(agt.cpu.devices.switches(0) / 2 ** 22) & 0o177, 0o101);
+  });
+
+  it("with BR bit 14 clear AMRMX reads the Teletype, as the simulator's own monitor does", () => {
+    const { agt, run, text } = bootAmrmx({ keyboard: false });
+    run(3000);
+    assert.equal(agt.core.read(0o76273), 0, "ANKFG: no keyboard");
+    agt.type("11/29/76\r");
+    run(5000);
+    agt.type("FOO!\r");
+    run(5000);
+    assert.match(text(), /PROGRAM NOT IN MEMORY/);
+  });
+});
 
 describe("NCSU's games", () => {
   it("BROSE, restored from the games tape and called by AMRMX, draws its rose, pauses, and ends on PULSE 1", () => {
@@ -81,8 +142,8 @@ describe("NCSU's games", () => {
   });
 
   for (const id of /** @type {const} */ (["life", "spcwr", "qubic"])) {
-    it(`PULSE 1 in ${id} returns to AMRMX: the game is started at AMRMX's prompt, its abort routine in PULSE 1's pivot`, () => {
-      const { agt, run } = start(id, { date: "11/29/76" });
+    it(`PULSE 1 in ${id} returns to AMRMX, which then answers statements: the game is started at AMRMX's prompt, its abort routine in PULSE 1's pivot`, () => {
+      const { agt, run, text } = start(id, { date: "11/29/76" });
       run(6000);
       assert.equal(agt.core.read(0o77776), 0o0002074000, "JPSR 74000, AMRMX's abort, in the pivot");
       agt.setPulse1(true);
@@ -91,6 +152,11 @@ describe("NCSU's games", () => {
       run(2000);
       assert.equal(agt.cpu.stopped ?? null, null, "nothing unknown executed");
       assert.ok(agt.cpu.LC >= 0o70000, `AMRMX runs again (at ${agt.cpu.LC.toString(8)})`);
+      // and answers a statement: it looks the name up in the game's symbol table, which it reads
+      // from the pack (Bare.restore)
+      agt.type("FOO!\r");
+      run(5000);
+      assert.match(text(), /PROGRAM NOT IN MEMORY/);
     });
   }
 });
