@@ -9,6 +9,7 @@
 // three.js: meters, Y up, the operator looking along -Z (docs/conventions.md).
 
 import { PANEL_SIZE, panelLayout } from "../sim/panel.js";
+import { FACE_IN, GLASS_MARGIN_IN } from "../view/crt.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -253,13 +254,16 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       const body = box(g, p.box, p.at, p.material, `${p.name}.body`);
       details(p, g, body);
     } else if (p.plane && p.radius && p.picture) {
-      // the tube's face: a piece of a sphere, the picture filling the middle p.picture mm square
-      // (the canvas's edge, the dark face, is clamped beyond it)
+      // the tube's face: a piece of a sphere, the picture filling the middle p.picture mm square.
+      // The canvas holds the picture and a margin of dark glass round it, as the Screen's does
+      // (GLASS_MARGIN_IN), and its edge is clamped beyond: the beam reaches the picture's edge
+      // (AMRMX's text starts there, its prompt line just below the foot), and lit pixels on the
+      // canvas's own edge would be smeared across the glass
       const geo = new THREE.PlaneGeometry(p.plane[0] / 1000, p.plane[1] / 1000, 24, 24);
       const pos = geo.getAttribute("position");
       const uv = geo.getAttribute("uv");
       const R = p.radius / 1000;
-      const side = p.picture / 1000;
+      const side = (p.picture / 1000) * (1 + (2 * GLASS_MARGIN_IN) / FACE_IN);
       for (let i = 0; i < pos.count; i++) {
         const px = pos.getX(i);
         const py = pos.getY(i);

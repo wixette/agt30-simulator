@@ -70,7 +70,7 @@ export class Stage {
     this.view3dEl = /** @type {HTMLElement} */ (document.getElementById("view3d"));
     // the CRT views: the 3D face's texture, the Screen, the Tube's inset; one phosphor (R14)
     this.faceCanvas = document.createElement("canvas");
-    this.faceCrt = new CrtView(this.faceCanvas, { size: 512 });
+    this.faceCrt = new CrtView(this.faceCanvas, { size: 512, margin: GLASS_MARGIN_IN });
     this.screenCrt = new CrtView(/** @type {HTMLCanvasElement} */ (document.getElementById("crt")), { margin: GLASS_MARGIN_IN });
     this.insetCrt = new CrtView(/** @type {HTMLCanvasElement} */ (document.getElementById("inset-crt")), { size: 256, margin: GLASS_MARGIN_IN });
     this.setPhosphor(phosphorId);

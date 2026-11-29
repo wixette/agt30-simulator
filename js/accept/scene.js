@@ -4,6 +4,7 @@
 // (D7). Every clearance check runs over all pairs of parts, never a hand-picked list
 // (docs/conventions.md, Tests).
 
+import { FACE_IN, GLASS_MARGIN_IN } from "../view/crt.js";
 import * as THREE from "three";
 import params from "../../params/terminal.json" with { type: "json" };
 import { boxOf, buildTerminal, v3 } from "../scene/terminal3d.js";
@@ -148,8 +149,10 @@ export const SCENE_CHECKS = [
         const b = pts.reduce((m, q) => (q[k] > m[k] ? q : m));
         return (Math.abs(b.p[c] - a.p[c]) / (b[k] - a[k])) * 1000;
       };
-      ok(Math.abs(span("u", "x") - PICTURE_MM) < 1, `picture width ${span("u", "x").toFixed(1)} mm`);
-      ok(Math.abs(span("v", "y") - PICTURE_MM) < 1, `picture height ${span("v", "y").toFixed(1)} mm`);
+      // the texture holds the picture and the glass margin round it, as the Screen's does
+      const inPicture = FACE_IN / (FACE_IN + 2 * GLASS_MARGIN_IN);
+      ok(Math.abs(span("u", "x") * inPicture - PICTURE_MM) < 1, `picture width ${(span("u", "x") * inPicture).toFixed(1)} mm`);
+      ok(Math.abs(span("v", "y") * inPicture - PICTURE_MM) < 1, `picture height ${(span("v", "y") * inPicture).toFixed(1)} mm`);
       const g1 = def("console.scope").gds1;
       const seam = box("console.scope")[1] + g1.seam;
       const ys = pts.map((q) => -q.p.z * 1000);

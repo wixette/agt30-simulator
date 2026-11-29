@@ -286,7 +286,7 @@ A fourth dock tool, as the series' References: one column of links down the midd
 
 ### U17. Each way in has its way back: Unload *(v0.0.3)*
 
-A program is loaded from the Programs menu or from a card in the Program tab, and each path leads back the way it came: the menu, with a program loaded, ends with **Unload the program**; the card has **Unload** beside its title. Both do what Reboot does (core as at start, the display dark, the paper torn off) and the Program tab shows the list of programs again. The status line names the program unloaded.
+A program is loaded from the Programs menu or from a card in the Program tab, and each path leads back the way it came: the menu, with a program loaded, starts with **Unload the program** *(v0.0.7; until then it ended the menu, out of sight below the fold of a short window once the menu grew its groups)*; the card has **Unload** beside its title. Both do what Reboot does (core as at start, the display dark, the paper torn off) and the Program tab shows the list of programs again. The status line names the program unloaded.
 
 *Why a reboot:* loading a program types its statements into the monitor, which builds the picture in core; the real terminal had no command to forget them, and anything gentler would leave a picture on the screen with no program named for it. The default state is the one the page opens in.
 *Rejected:* a Back on the card that shows the list while the program goes on running: two states (a program running, the list shown) that look like one, and a list headed "Choose a program to run" while one runs.

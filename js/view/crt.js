@@ -17,7 +17,7 @@ const GLOW_SCALE = 3;
 const GLOW_STEP = 0.75;
 
 /** Inches of the picture (12 in square; BRO68, R16). */
-const FACE_IN = 12;
+export const FACE_IN = 12;
 /**
  * The glass shown around the picture in the Screen viewpoint and the Tube's inset, in, each side:
  * the picture's edge stays clear of the rounded corners, as on the scope, whose glass reaches
