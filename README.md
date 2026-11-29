@@ -29,6 +29,10 @@ The Adage Graphics Terminal, model 30 (1968), in your browser: a 30-bit processo
 
 The AGT-30 was a graphics terminal made by Adage, Inc. of Boston in 1968: a room of equipment for drawing and turning three-dimensional pictures in real time, decades before graphics cards. It worked very differently from a computer today. These are the ideas the simulator shows, with the nearest thing today; [docs/agt30-overview.md](docs/agt30-overview.md) explains the whole machine.
 
+![NCSU's AGT-30 console, about 1973–74: the scope under its "ADAGE GRAPHICS TERMINAL" nameplate, a figure of lines on its screen and notes taped to its frame, the dial box and the function switch box on the desk in front of it, the console keyboard at the bottom right](./images/readme/ncsu-agt30.jpg)
+
+*The real machine: the console of the AGT-30 at North Carolina State University's graphics lab, about 1973–74, the one the simulator models. Photograph: N. England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm), used with his permission.*
+
 | Then | What it was | The nearest thing today |
 |---|---|---|
 | **The vector CRT** (the scope) | A cathode-ray tube whose electron beam draws straight lines from point to point, like a pen, instead of sweeping out rows of pixels. There is no frame buffer: a line glows only for a moment after the beam passes. | An oscilloscope; a laser light show |
@@ -132,4 +136,4 @@ It is built with [three.js](https://threejs.org/), [Roboto Flex](https://github.
 
 ## License
 
-The code is under the [Apache License 2.0](LICENSE); the documents, data and pictures of our own under [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). three.js is MIT, Roboto Flex is under the SIL Open Font License 1.1, and Material Symbols is Apache-2.0. NCSU's system pack in `packs/` is historical software under no license of ours; [packs/NOTICE](packs/NOTICE) says where it came from. Each file's license is declared by [REUSE](https://reuse.software); see [docs/licensing.md](docs/licensing.md).
+The code is under the [Apache License 2.0](LICENSE); the documents, data and pictures of our own under [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). three.js is MIT, Roboto Flex is under the SIL Open Font License 1.1, and Material Symbols is Apache-2.0. NCSU's system pack in `packs/` is historical software under no license of ours; [packs/NOTICE](packs/NOTICE) says where it came from. The photograph of NCSU's console is N. England's, used with his permission ([LICENSES/LicenseRef-UsedWithPermission.txt](LICENSES/LicenseRef-UsedWithPermission.txt)). Each file's license is declared by [REUSE](https://reuse.software); see [docs/licensing.md](docs/licensing.md).

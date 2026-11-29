@@ -4,6 +4,7 @@ What changed in each release. Versions follow `package.json` and are tagged `vX.
 
 ## Unreleased
 
+- **The README shows the real machine**: N. England's photograph of NCSU's AGT-30 console, about 1973–74, the one the simulator models, used with his permission and credited to him and graphics-history.org.
 - **NCSU's system pack is in the repository** (`packs/`, with its NOTICE), copied unchanged from M. Howard's repository with his agreement, and credited as agreed with him: LIFE, Space War and AMRMX load from the simulator's own site, quickly, instead of from GitHub's raw files. It is historical software outside the repository's licenses ([docs/licensing.md](docs/licensing.md)).
 
 - **AMRMX takes the console keyboard**, as at NCSU, where the lab typed at the scope: it is booted for keyboard 1, shows the line being typed at the foot of the screen under its banner and the date, and prints its answers on the Teletype. Click the Screen viewpoint's picture and type there; the Programs menu types its dates and statements there too. AMRMX itself chooses between the keyboard and the Teletype from BR as it starts: RESET BR, BTSP and RUN on the panel start it with the Teletype, as an operator could. The keyboard is modeled as AMRMX reads it, a key's code in S5 and a request on channel 6 (R18). The picture keeps a thin margin of dark glass round the 12-inch face, so that the page's rounded corners no longer clip the line at the foot.

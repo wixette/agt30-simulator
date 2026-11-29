@@ -6,6 +6,7 @@ What we have learned from people who knew the machine, and what they have allowe
 
 - **2026-11-05.** We wrote to thank him for his history of the NCSU lab (NCSU) and to ask about his photographs. He replied that we may use any of the photographs, credited to him and graphics-history.org, and introduced us to M. Howard, who has manuals and software of the AGT.
 - **2026-11-10.** We sent the v0.0.1 pre-release.
+- **2026-11-29.** One of his photographs, the NCSU console (the site's "3D modeling & display"), copied into the repository for the README, under the permission of 2026-11-05 and credited as he asked.
 
 ## M. Howard (MH26)
 
