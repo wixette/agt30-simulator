@@ -321,6 +321,7 @@ export default {
   "status.ready": "Ready. Choose a program to run.",
   "status.typing": "{title}: typing its statements on the Teletype…",
   "status.loaded": "{title}: loaded.",
+  "status.unload.none": "No program is loaded, so there is nothing to unload.",
   "status.unloaded": "{title} was unloaded: the terminal was rebooted.",
   "status.reset": "The terminal was rebooted: no program is loaded.",
   "status.penOff": "The light pen works on the Screen viewpoint only.",

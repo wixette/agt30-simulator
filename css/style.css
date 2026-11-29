@@ -463,6 +463,8 @@ code, pre, .mono { font-family: var(--mono); }
 .menu button { position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 16px 0 12px; border: 0; background: none; text-align: left; cursor: pointer; }
 .menu button:focus-visible { outline: none; background: color-mix(in srgb, var(--md-on-surface) 12%, transparent); }
 .menu .check { width: 20px; }
+.menu button[aria-disabled="true"] { color: var(--md-outline); }
+.menu button[aria-disabled="true"] svg { opacity: 0.5; }
 .menu-divider { margin: 6px 0; border-top: 1px solid var(--md-outline-variant); }
 .menu-divider span { display: block; padding: 8px 16px 2px; font-size: 12px; color: var(--md-outline); }
 .menu-divider:first-child { margin-top: 0; border-top: 0; }

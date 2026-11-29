@@ -124,6 +124,7 @@ export function setTip(e, text) {
  * @property {boolean} [checked] shown with a check (a choice among several)
  * @property {IconName} [icon] shown before the label
  * @property {string | true} [divider] a line before the item, headed by the text if one is given
+ * @property {boolean} [disabled] grayed, in its place; chosen, its run says why (P2)
  */
 
 /** @type {{ box: HTMLElement; anchor: HTMLElement } | null} */
@@ -171,6 +172,7 @@ export function showMenu(anchor, items) {
     const mark = it.checked === undefined ? null : it.checked ? icon("check") : el("span", { class: "check" });
     const b = el("button", { role, tabindex: "-1" }, [mark, it.icon ? icon(it.icon) : null, el("span", { text: it.label })]);
     if (it.checked !== undefined) b.setAttribute("aria-checked", String(it.checked));
+    if (it.disabled) b.setAttribute("aria-disabled", "true");
     b.addEventListener("click", () => {
       closeMenu();
       giveBack();

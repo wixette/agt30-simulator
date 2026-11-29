@@ -253,11 +253,11 @@ async function start() {
     writeLink();
     say(was ? t("status.unloaded", { title: t(`program.${was.id}.title`) }) : t("status.reset"));
   };
-  // the menu ticks the program loaded; with one loaded, Unload comes first, the way back, in
-  // view however short the window (U17)
+  // the menu ticks the program loaded; Unload, the way back, comes first, in view however short
+  // the window, and stays there, grayed, with none loaded (U17)
   programsBtn.addEventListener("click", () =>
     showMenu(programsBtn, [
-      ...(program ? [{ label: t("bar.programs.unload"), icon: /** @type {const} */ ("eject"), run: reboot }] : []),
+      { label: t("bar.programs.unload"), icon: /** @type {const} */ ("eject"), disabled: !program, run: () => (program ? reboot() : say(t("status.unload.none"))) },
       // NCSU's software first, AMRMX at its head, then the simulator's own, each group headed
       ...manifest.programs.map((p, i, all) => ({
         label: t(`program.${p.id}.title`),
