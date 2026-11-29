@@ -16,7 +16,7 @@
 
 import { HybridArray } from "./array.js";
 import { Core, decode } from "./image.js";
-import { CLAMP_IN, depthIntensity, INCH_PER_FS, SHORT_US, shortStroke, vectorTime, zm } from "./vecgen.js";
+import { CLAMP_IN, depthIntensity, GRAPH_IN, INCH_PER_FS, SHORT_US, shortStroke, vectorTime, zm } from "./vecgen.js";
 import { bits, fromAngle, fromFrac, fromOnes15, hi, lo, M15, oct, toFrac } from "./words.js";
 
 /**
@@ -439,7 +439,7 @@ export class Dsply {
           let ok;
           if (kind === "graph") {
             this.lastInp = null;
-            ok = vector(fx * CLAMP_IN, fy * CLAMP_IN, 0, d, item, COST.tableVector);
+            ok = vector(fx * GRAPH_IN, fy * GRAPH_IN, 0, d, item, COST.tableVector);
           }
           else {
             const [X, Y, Z] = through(toFrac(fx), toFrac(fy), fz);

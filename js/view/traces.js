@@ -7,6 +7,7 @@
 // along as the beam draws on the scope. Its words come from the page (U11). On a narrow or short
 // canvas (a phone, P11) it packs down: each lane named by its letter beside it, the status one sentence.
 
+import { CLAMP_IN } from "../sim/vecgen.js";
 import { token } from "./theme.js";
 import { beamAt } from "./beam.js";
 import { framesPerSecond } from "../sim/frameclock.js";
@@ -53,8 +54,8 @@ export class TracesView {
     }
     const ink = token("--md-on-surface-variant", "#c1c7d0");
     const lanes = [
-      { key: "x", name: this.labels.x, color: token("--trace-x", "#9ecaff"), lo: -6, hi: 6 },
-      { key: "y", name: this.labels.y, color: token("--trace-y", "#ffb86b"), lo: -6, hi: 6 },
+      { key: "x", name: this.labels.x, color: token("--trace-x", "#9ecaff"), lo: -CLAMP_IN, hi: CLAMP_IN },
+      { key: "y", name: this.labels.y, color: token("--trace-y", "#ffb86b"), lo: -CLAMP_IN, hi: CLAMP_IN },
       { key: "z", name: this.labels.z, color: token("--phosphor", "#e6eeff"), lo: 0, hi: 1 },
     ];
     ctx.clearRect(0, 0, W, H);

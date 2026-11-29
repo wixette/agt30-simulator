@@ -19,8 +19,15 @@
 
 /** Inches per full-scale output (DSPLY p. 22: full scale spans a 20-inch square). */
 export const INCH_PER_FS = 10;
-/** The visible square is 12 x 12 in; the drive is clamped at its edge (AVG1 p. 1). */
-export const CLAMP_IN = 6;
+/**
+ * The visible square, 14 x 14 in, and the drive clamped at its edge (AVG1 p. 1). The Model 5's
+ * GDS1 shows 12 x 12 (SRM5); NCSU's 21-inch tube showed more: M. Howard remembers about 15 x 15,
+ * AMRMX's screen console reaches 6.03 in from the center, and the glass measured from the
+ * photographs is 365 mm across. 14 is ours (R16).
+ */
+export const CLAMP_IN = 7;
+/** How far a DSPLY graph table's full scale reaches, in: the edge of the 12-inch square it was given (ours). */
+export const GRAPH_IN = 6;
 /** The quality area, 10 x 10 in (GDS1). */
 export const QUALITY_IN = 5;
 /** The longest component one stroke can draw (AVG1 p. 1). */

@@ -5,6 +5,7 @@
 // resolution Screen viewpoint and the 3D scope face's texture, and finds where the light pen
 // points.
 
+import { CLAMP_IN } from "../sim/vecgen.js";
 import { gainFor, glowDeposit, light, PHOSPHORS } from "./phosphor.js";
 import { rgbOf, token } from "./theme.js";
 
@@ -16,8 +17,8 @@ import { rgbOf, token } from "./theme.js";
 const GLOW_SCALE = 3;
 const GLOW_STEP = 0.75;
 
-/** Inches of the visible face (12 in square). */
-const FACE_IN = 12;
+/** Inches of the visible face (14 in square; vecgen.js). */
+const FACE_IN = 2 * CLAMP_IN;
 
 export class CrtView {
   /**

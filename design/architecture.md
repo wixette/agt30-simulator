@@ -13,7 +13,7 @@ Related documents:
 
 ```
  core memory ──► DPR-2 (30-bit, 2 µs) ──x,y,z (15 bits)──► HYBRID ARRAY (4 × 3 MDACs) ──x',y',z'──► VECTOR GENERATOR ──► 21" CRT
- the image          runs DSPLY, walks the        coefficients loaded once      uniform spot speed,       12 × 12 in,
+ the image          runs DSPLY, walks the        coefficients loaded once      uniform spot speed,       14 × 14 in,
  (structured)       image every frame            per transform                 5–39 µs a vector          depth-cued
       ▲                                                                                                    │
       └── Teletype (AMOS), dials, function keys, light pen ◄─────────────────────────────────────────────────┘

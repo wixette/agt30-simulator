@@ -113,8 +113,9 @@ Sources are cited by key ([../research/bibliography.md](../research/bibliography
 ## The installation in 3D
 
 **R16. Sizes.**
-- *Sources:* only the scope's usable picture is documented (12 × 12 in, SRM5 GDS1).
+- *Sources:* only the scope's usable picture is documented, 12 × 12 in, for the Model 5's GDS1 (SRM5). M. Howard remembers NCSU's as about 15 × 15 in (MH26), and AMRMX's screen console reaches 6.03 in from the center, its prompt at the foot.
 - *We:* measured the scope's cabinet from photographs of NCSU's (NCSU) and checked it against Adage's brochures (BRO68, BRO69): 545 × 635 × 870 mm, ± 6 %. The face's curvature (radius 1 m) and the tube inside (640 mm long) are typical of a 21-inch tube of the period. The desk follows the 1969 brochure's photograph. The racks, the tape drives and the disk drives are estimates from NCSU's photographs and the common sizes of the period. Each part's card gives its confidence.
+  - *Since v0.0.7* the picture is 14 × 14 in: the largest square in the glass measured from the photographs (365 mm across), as near M. Howard's 15 as that allows, and room for AMRMX's console, whose prompt line fell just outside 12 in. Ours, until a document or a firmer memory settles it. DSPLY's graph tables still reach 6 in at full scale, as they did.
 
 **R17. The Teletype.**
 - *Sources:* Adage's 1969 brochure lists an ASR-33 as the AGT-30's standard Teletype (BRO69). The Model 5 manual shows the heavy-duty ASR-35 (SRM5 DPR3 Figure 3), and M. Howard remembers AGTs using the ASR-35, rarely the ASR-33 (MH26). The ASR-35's overall size is documented: 38.5 in high, 40 in wide and 24 in deep, without the paper (TTY35). The two models print alike: 72 columns, 10 characters a second, upper case.
