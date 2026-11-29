@@ -11,7 +11,7 @@ import { PACK_URL, TAPE_URL } from "./aboutData.js";
 import { dumpOf, readTape } from "../sim/amostape.js";
 import { Agt30, FAST_US_PER_CHAR } from "../sim/agt.js";
 import { tickUs } from "../sim/frameclock.js";
-import { readPrograms } from "../sim/programs.js";
+import { fromPack, readPrograms } from "../sim/programs.js";
 import { applyIcons, applyL10n, showMenu } from "../ui/components.js";
 import { num, t } from "../l10n/l10n.js";
 import { eyeWindowUs } from "../view/phosphor.js";
@@ -134,8 +134,11 @@ async function start() {
       }
     }
   };
-  /** @param {import("../sim/bare.js").GameId} [game] a game to start once booted */
-  const bootPack = async (game) => {
+  /**
+   * @param {import("../sim/bare.js").GameId} [game] a game to start once booted
+   * @param {boolean} [keyboard] AMRMX alone: started for the console keyboard (BR bit 14), else the Teletype
+   */
+  const bootPack = async (game, keyboard = true) => {
     try {
       if (!pack) pack = fetchPacked(PACK_URL, readPack);
       const words = await pack;
@@ -144,29 +147,29 @@ async function start() {
       const files = g?.tape ? await /** @type {Promise<import("../sim/amostape.js").TapeFile[]>} */ (tape) : [];
       const f = files.find((x) => x.name === g?.file && x.type === "DUMP");
       if (g?.tape && !f) throw new Error(`${g.file}?`);
-      if (!game) {
-        program = null;
-        drawCard();
-      }
       // AMRMX takes a year of its own time (DATE ERROR for 26): today, in 1976, the pack's year,
       // a leap year like any (ours)
       const d = new Date();
       const date = `${d.getMonth() + 1}/${d.getDate()}/76`;
       if (game) agt.startGame(game, words, { tape: f ? dumpOf(f) : undefined, date });
-      else agt.bootPack(words);
+      else agt.bootPack(words, { keyboard });
       proc?.render(true);
       panel?.render(true);
-      // Boot AMRMX goes to the Screen, where AMRMX asks the date; a game keeps the viewpoint, as the
+      // AMRMX alone goes to the Screen, where it asks the date; a game keeps the viewpoint, as the
       // simulator's own programs do (U19)
       if (!game) stage.go("screen");
-      say(game ? t(`status.game.${game}`) : t("status.pack.booted"));
+      say(game ? t(`status.game.${game}`) : keyboard ? t("status.pack.booted") : t("status.pack.booted.tty"));
     } catch (e) {
       pack = null;
       tape = null;
       say(t("status.pack.failed", { error: /** @type {Error} */ (e).message }));
     }
   };
-  panel = buildPanel(/** @type {HTMLElement} */ (document.getElementById("pane-panel")), machine, say, () => dock.panelShown(), () => void bootPack());
+  // the Panel tab's Boot AMRMX is the Programs menu's AMRMX, with the console keyboard
+  panel = buildPanel(/** @type {HTMLElement} */ (document.getElementById("pane-panel")), machine, say, () => dock.panelShown(), () => {
+    const p = manifest.programs.find((q) => q.monitor === "keyboard");
+    if (p) load(p);
+  });
 
   const programCard = /** @type {HTMLElement} */ (document.getElementById("pane-program"));
   // the Programs button names the program loaded, in every viewpoint, as the viewpoint menu
@@ -203,15 +206,16 @@ async function start() {
    * @param {Program} p
    */
   const load = (p) => {
-    if (p.game) {
-      // one of NCSU's games: the pack fetched if need be, AMRMX booted, the game started (U19)
+    if (fromPack(p)) {
+      // AMRMX, or one of NCSU's games under it: the pack fetched if need be, AMRMX booted, the
+      // game started (U19)
       agt.cancelTyping();
       program = p;
       drawCard();
       if (dock.isFolded()) dock.show("program");
       dock.mark("program");
       writeLink();
-      void bootPack(p.game);
+      void bootPack(p.game, p.monitor !== "teletype");
       return;
     }
     // the programs are the simulator's monitor's: back to it from the real one
@@ -248,7 +252,13 @@ async function start() {
   // the menu ticks the program loaded; with one loaded, Unload follows, the way back (U17)
   programsBtn.addEventListener("click", () =>
     showMenu(programsBtn, [
-      ...manifest.programs.map((p) => ({ label: t(`program.${p.id}.title`), checked: p === program, run: () => load(p) })),
+      // NCSU's software first, AMRMX at its head, then the simulator's own, each group headed
+      ...manifest.programs.map((p, i, all) => ({
+        label: t(`program.${p.id}.title`),
+        checked: p === program,
+        run: () => load(p),
+        divider: i === 0 || fromPack(all[i - 1]) !== fromPack(p) ? t(fromPack(p) ? "programs.group.ncsu" : "programs.group.ours") : undefined,
+      })),
       ...(program ? [{ label: t("bar.programs.unload"), icon: /** @type {const} */ ("eject"), divider: /** @type {const} */ (true), run: reboot }] : []),
     ]),
   );
@@ -274,7 +284,8 @@ async function start() {
     if (agt.typing !== wasBusy) {
       wasBusy = agt.typing;
       drawCard();
-      if (!wasBusy && program) say(t("status.loaded", { title: t(`program.${program.id}.title`) }));
+      // NCSU's software keeps the status bootPack gave, how to use it, once the date is typed
+      if (!wasBusy && program && !fromPack(program)) say(t("status.loaded", { title: t(`program.${program.id}.title`) }));
     }
     const p = agt.panel;
     fpsEl.textContent = !p.power ? t("status.powerOff") : !p.running ? t(`status.cpu.${p.mode}`) : agt.bare ? t("status.amrmx") : agt.image === null ? t("status.halted") : runner.scale < 1 ? t("status.slowed", { rate: agt.rate }) : t("status.fps", { fps: num(Math.round(agt.stats().fps)), rate: agt.rate });

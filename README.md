@@ -22,7 +22,7 @@ The Adage Graphics Terminal, model 30 (1968), in your browser: a 30-bit processo
 1. **Choose a program** from **Programs** in the top bar, for example *A cube turned by the dials*. The simulator types its statements on the Teletype, as an operator would have, and the picture appears on the scope.
 2. **Play with it:** turn the dials in the console strip under the picture (drag one round, or click its small arrows). Each program's card, in the **Program** tab below, says what to try.
 3. **Look closer:** the menu at the top left of the picture changes the viewpoint (Room, Console, Screen, Tube). Click any part of the installation for its card.
-4. **Play NCSU's own programs:** **LIFE**, **Space War**, **QUBIC** (4 × 4 × 4 tic-tac-toe) and **BROSE** (rose curves), at the foot of the Programs menu, run unchanged from the lab's 1976 system pack and games tape, which M. Howard recovered, under its monitor AMRMX. Their cards give the keys.
+4. **Run NCSU's own software:** at the top of the Programs menu, the lab's monitor **AMRMX**, typed to on the console keyboard as the lab did or on the Teletype, and **LIFE**, **Space War**, **QUBIC** (4 × 4 × 4 tic-tac-toe) and **BROSE** (rose curves), run unchanged under it from the lab's 1976 system pack and games tape, which M. Howard recovered. Their cards give the keys.
 5. **Start again:** **Unload** on the program's card, or at the foot of the Programs menu, takes the program out and reboots the terminal; **Reboot** in the top bar does the same at any time.
 
 ## The machine in a few minutes
@@ -60,7 +60,7 @@ The AGT-30 was a graphics terminal made by Adage, Inc. of Boston in 1968: a room
   - `V!` asks the monitor its version.
   - `LIST (, RVCD, RVCD+5)!` lists six words of memory in octal.
 - **Processor:** a look inside the processor as it runs: its registers, and memory read as instructions, as picture items or as plain words. A view the real AGT never had.
-- **Panel:** the operator's control panel, to run, halt and step the processor. **Boot AMRMX** there runs NCSU's monitor alone: type the date it asks for, for example `11/23/76`.
+- **Panel:** the operator's control panel, to run, halt and step the processor. **Boot AMRMX** there runs NCSU's monitor alone, as the Programs menu's AMRMX does: click the screen and type the date it asks for, for example `11/23/76`.
 - **References:** where to read more: the history of the NCSU lab, Adage's documents, the tapes of the NCSU lab, and the simulator's own research. About's References button opens it too.
 
 **Six programs of ours**, from the Programs menu:
@@ -70,7 +70,7 @@ The AGT-30 was a graphics terminal made by Adage, Inc. of Boston in 1968: a room
 - a town built from one house;
 - 1,000 random lines, the paper's measure of the array, which you can push until the picture no longer fits a frame.
 
-**Four of NCSU's**, from the lab's system pack and games tape: LIFE, Conway's game on a 128 × 128 board; Space War, two ships around a star; QUBIC, tic-tac-toe on a 4 × 4 × 4 board drawn in three dimensions, its moves typed on the Teletype; and BROSE, rose curves, typed as a statement of the monitor, `BROSE(7,500,3)!`.
+**NCSU's**, from the lab's system pack and games tape: its monitor AMRMX, twice, for the console keyboard and for the Teletype (the same binary, started with a different BR); LIFE, Conway's game on a 128 × 128 board; Space War, two ships around a star; QUBIC, tic-tac-toe on a 4 × 4 × 4 board drawn in three dimensions, its moves typed on the console keyboard; and BROSE, rose curves, typed as a statement of the monitor, `BROSE(7,500,3)!`.
 
 **A link** opens a viewpoint and a program: for example [`#view=screen&program=qubic`](https://wixette.github.io/agt30-simulator/#view=screen&program=qubic) or [`#program=space-war`](https://wixette.github.io/agt30-simulator/#program=space-war).
 

@@ -6,6 +6,7 @@
 
 import { el, icon, setTip } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
+import { fromPack } from "../sim/programs.js";
 
 /** @typedef {import("../sim/programs.js").Program} Program */
 
@@ -20,16 +21,27 @@ export function renderProgramCard(host, p, sources, ops) {
   if (!p) {
     // the empty state: what can be loaded, each a row that loads it, as the Programs menu does
     // (P2: an empty state may offer the choices that fill it)
-    const rows = ops.programs.map((q) =>
+    /** @param {Program} q */
+    const row = (q) =>
       el("li", {}, [
         (() => {
           const b = el("button", { class: "program-pick", type: "button" }, [el("strong", { text: t(`program.${q.id}.title`) }), el("span", { text: t(`program.${q.id}.short`) })]);
           b.addEventListener("click", () => ops.load(q));
           return b;
         })(),
+      ]);
+    // in the Programs menu's groups: NCSU's software, then the simulator's own
+    const ncsu = ops.programs.filter(fromPack);
+    const ours = ops.programs.filter((q) => !fromPack(q));
+    host.replaceChildren(
+      el("div", { class: "program-card picking" }, [
+        el("p", { class: "empty", text: t("program.none") }),
+        el("h3", { text: t("programs.group.ncsu") }),
+        el("ul", { class: "program-picks" }, ncsu.map(row)),
+        el("h3", { text: t("programs.group.ours") }),
+        el("ul", { class: "program-picks" }, ours.map(row)),
       ]),
     );
-    host.replaceChildren(el("div", { class: "program-card picking" }, [el("p", { class: "empty", text: t("program.none") }), el("ul", { class: "program-picks" }, rows)]));
     return;
   }
   const title = t(`program.${p.id}.title`);
@@ -63,7 +75,7 @@ export function renderProgramCard(host, p, sources, ops) {
   host.replaceChildren(
     el("div", { class: "program-card" }, [
       el("div", { class: "program-head" }, [el("h2", { text: title }), unload]),
-      el("p", { class: "rebuilds", text: p.game ? t("program.original", { source: p.source }) : t("program.rebuilds", { source: p.source }) }),
+      el("p", { class: "rebuilds", text: p.monitor ? t("program.original.monitor", { source: p.source }) : p.game ? t("program.original", { source: p.source }) : t("program.rebuilds", { source: p.source }) }),
       el("p", { text: t(`program.${p.id}.what`) }),
       el("h3", { text: t("program.use") }),
       el("p", { text: t(`program.${p.id}.use`) }),
@@ -71,8 +83,8 @@ export function renderProgramCard(host, p, sources, ops) {
       actions.length || toggles.length ? el("div", { class: "actions" }, [...toggles, ...actions]) : null,
       el("h3", { text: t("program.ours") }),
       ours,
-      p.game ? null : el("h3", { text: t("program.statements") }),
-      p.game ? null : el("pre", { text: statements }),
+      fromPack(p) ? null : el("h3", { text: t("program.statements") }),
+      fromPack(p) ? null : el("pre", { text: statements }),
       ...files,
     ]),
   );
