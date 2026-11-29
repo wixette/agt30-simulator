@@ -291,7 +291,7 @@ export default {
   "panel.say.alreadyOn": "The power is on.",
   "panel.say.btsp.on": "BTSP: bootstrap mode, PAUSE with IC bit 28 set. There is no bootstrap tape to read in this version; press BTSP again to leave.",
   "panel.say.btsp.off": "BTSP: bootstrap mode left. Press RUN to go on.",
-  "panel.say.btsp.booted": "BTSP: the bootstrap loaded AMRMX from the pack. Press RUN to enter it.",
+  "panel.say.btsp.booted": "BTSP: the bootstrap loaded AMRMX from the pack. Press RUN to enter it. AMRMX reads BR as it starts: with bit 14 set it takes statements from the console keyboard, with it clear from the Teletype (RESET BR clears it).",
   "panel.say.te": "TE lights when the Teletype interrupts twice before it is served. The simulator serves the Teletype at once, so it stays dark.",
   "panel.say.ic": "IC {bit} is now {v}.",
   "tty.rubout": "Rub out",
@@ -302,6 +302,7 @@ export default {
   "tty.clear.tip": "Tear off the paper; the machine is not disturbed",
   "tty.empty": "The monitor is ready: it asked the date, and it has been answered for you. Choose a program, or click here and type a statement, such as DSPLY (V.A)!",
   "tty.empty.amrmx": "AMRMX runs with the console keyboard: its statements are typed on the Screen viewpoint's picture and read at the foot of the screen. The Teletype prints its messages here.",
+  "tty.empty.amrmx.tty": "AMRMX runs with the Teletype, BR bit 14 having been clear when it started: click here and type its date, such as 11/23/76, then press Return; the Teletype prints your keys as you type, and AMRMX answers on the screen.",
   "tty.paper": "The Teletype's paper. Type here to send to the AMOS monitor.",
 
   // ---- the status line (P7) ----

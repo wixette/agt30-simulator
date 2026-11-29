@@ -169,7 +169,6 @@ export class Agt30 extends Terminal {
     // which AMRMX reads at its start (ANKFG); the lab typed there, not on the Teletype (MH26)
     this.cpu.BR = keyboard ? BR_KEYBOARD : 0;
     this.bare = new Bare(this, pack);
-    this.bare.keyboard = keyboard;
     this.panel.btsp = false;
     this.panel.mode = "run";
     this.panel.sync();

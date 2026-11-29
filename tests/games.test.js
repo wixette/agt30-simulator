@@ -99,6 +99,23 @@ describe("AMRMX's console keyboard (R18)", () => {
     assert.equal(Math.floor(agt.cpu.devices.switches(0) / 2 ** 22) & 0o177, 0o101);
   });
 
+  it("the operator chooses on the panel: RESET BR, BTSP and RUN boot AMRMX again, which then reads the Teletype", () => {
+    const { agt, bare, run, text } = bootAmrmx();
+    run(2000);
+    assert.equal(bare.keyboard, true);
+    agt.panel.resetBR();
+    assert.equal(agt.panel.bootstrap(), "booted");
+    agt.panel.run();
+    run(3000);
+    assert.equal(agt.core.read(0o76273), 0, "ANKFG: no keyboard");
+    assert.equal(bare.keyboard, false, "typing goes to the Teletype");
+    agt.type("11/29/76\r");
+    run(5000);
+    agt.type("FOO!\r");
+    run(5000);
+    assert.match(text(), /PROGRAM NOT IN MEMORY/);
+  });
+
   it("with BR bit 14 clear AMRMX reads the Teletype, as the simulator's own monitor does", () => {
     const { agt, run, text } = bootAmrmx({ keyboard: false });
     run(3000);

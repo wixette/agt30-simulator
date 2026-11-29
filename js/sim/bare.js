@@ -152,13 +152,12 @@ export class Bare {
   /**
    * The bootstrap: core cleared, the monitor loaded from the pack and entered at its start, BR as
    * the operator left it, the interrupts clear, the processor's clock on (R24). Clearing core is
-   * ours: the simulator's own monitor and programs were there, and AMRMX, given a program's core
-   * image, walks the core above it entry by entry to the end of its symbol table, a step of 1
-   * plus the low bits of each word; over words left behind it stepped past the end and never
-   * answered a statement again (after PULSE 1 in QUBIC).
+   * ours, so that nothing the simulator's own programs left lies under NCSU's. BR bit 14 chooses
+   * AMRMX's input, the console keyboard or the Teletype (step).
    */
   boot() {
     const cpu = this.agt.cpu;
+    this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
     this.agt.core.words.fill(0);
     loadMonitor(this.agt.core, this.pack);
     cpu.LC = MONITOR_START;
@@ -273,6 +272,9 @@ export class Bare {
     this.disk.poll();
     this.pollKeyboard();
     if (this.whenReady.length && this.ready()) /** @type {() => void} */ (this.whenReady.shift())();
+    // AMRMX reads BR as it starts, and takes its statements from keyboard 1 if bit 14 is set, else
+    // from the Teletype (ANKFG): typing follows what it will read
+    if (cpu.LC === MONITOR_START) this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
     cpu.stopped = null;
     return cpu.step();
   }
