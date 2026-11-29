@@ -437,7 +437,7 @@ export default {
   "part.tape.1": "7-track tape drive",
   "part.tape.1.what": "The second tape drive (NCSU).",
   "part.disk.0": "Disk drive",
-  "part.disk.0.what": "A removable-pack disk drive (DMS2), drawn as Adage's 1969 brochure shows one: the pack, brown oxide, in a round window, and behind the smoked panel a plate that shows where the heads are, moving as AMRMX reads (M. Howard). Its pack is NCSU's system pack while AMRMX runs. The plate's place and the sizes are ours.",
+  "part.disk.0.what": "A removable-pack disk drive (DMS2), drawn as Adage's 1969 brochure shows one: under a white hood, a lamp and buttons, the pack upright in a round bay, brown oxide (M. Howard), and a dark window where a plate shows the heads' position, moving sideways as AMRMX reads. Its pack is NCSU's system pack while AMRMX runs. The plate's place and the sizes are ours.",
   "part.disk.1": "Disk drive",
   "part.disk.1.what": "NCSU's second disk drive, as the first, empty here: no copy of its pack survives.",
   "part.console.scope.tube.funnel": "The funnel (glass)",
