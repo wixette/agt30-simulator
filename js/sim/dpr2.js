@@ -87,7 +87,9 @@ const OP_NAMES = new Map(Object.entries(OPS).map(([k, v]) => [v, k]));
  * The name of an instruction that is not a transfer, or undefined. Bits 2-5 hold a destination,
  * as in a transfer: the arithmetic unit's destinations, 15-17, select its operations (MPYU ...
  * ERAR), and the conditional transfers send their word there; for the other special
- * instructions the destination has no use and is ignored. NCSU's linking loader stores every
+ * instructions a destination below 15 has no use and is ignored. With 15-17 a word is the
+ * arithmetic unit's, and one that names none of its operations is unknown: what the processor
+ * made of it is not documented, so it stops there. NCSU's linking loader stores every
  * symbol as JPSR with destination 01 (bit 5), and FORTRAN's I/O routines execute such words as
  * calls (R1; research/amrmx.md).
  * @param {number} ins

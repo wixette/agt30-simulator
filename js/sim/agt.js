@@ -156,6 +156,8 @@ export class Agt30 extends Terminal {
    * Boots AMRMX from NCSU's system pack (U19, R24): the display and any program stop, the
    * simulator's monitor stands aside, and the processor runs the real one.
    * @param {Uint32Array} pack
+   * @param {{ keyboard?: boolean }} [opts] keyboard: BR bit 14 set, so that AMRMX reads the
+   * console keyboard (the default, as the lab started it); else BR clear, and it reads the Teletype
    */
   bootPack(pack, { keyboard = true } = {}) {
     this.stopProgram();
@@ -175,10 +177,10 @@ export class Agt30 extends Terminal {
   }
 
   /**
-   * Starts a game from the pack under AMRMX (U19, R24): AMRMX booted afresh, then the
-   * game's core image restored by our loader and entered; or, for a game run as a statement
-   * (BROSE), restored from the games tape and called by AMRMX, the date and the statement typed
-   * on the Teletype as the operator would.
+   * Starts a game from the pack under AMRMX (U19, R24): AMRMX booted afresh with the console
+   * keyboard, the date typed on it, then, once AMRMX has the date, the game's core image restored
+   * by our loader and entered; or, for a game run as a statement (BROSE), restored from the games
+   * tape and called by AMRMX, the statement typed on the keyboard as the operator would.
    * @param {import("./bare.js").GameId} id
    * @param {Uint32Array} pack
    * @param {{ tape?: { addr: number; words: ArrayLike<number> }[]; date?: string }} [from] the game's records from the tape; the date to answer AMRMX with, MO/DA/YR
@@ -333,7 +335,11 @@ export class Agt30 extends Terminal {
   /** Throws away what has not been sent yet. */
   cancelTyping() {
     this.sending = [];
-    if (this.bare) this.bare.line.keys = [];
+    // under AMRMX, the keys waiting for the Teletype's line and for the console keyboard
+    if (this.bare) {
+      this.bare.line.keys = [];
+      this.bare.ank.keys = [];
+    }
   }
 
   /** Whether the keyboard or the printer is still busy. */
@@ -408,8 +414,9 @@ export class Agt30 extends Terminal {
    * @param {number} limit us
    */
   untilStroke(limit) {
-    const n = this.segs.length;
-    while (this.now < limit && this.segs.length === n) this.advance(Math.min(limit, this.now + STROKE_STEP_US));
+    // the newest stroke, not the count: an advance that adds a stroke may drop an old one too
+    const last = this.segs.at(-1);
+    while (this.now < limit && this.segs.at(-1) === last) this.advance(Math.min(limit, this.now + STROKE_STEP_US));
   }
 
   /** @param {number} until */

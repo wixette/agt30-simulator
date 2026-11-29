@@ -105,6 +105,16 @@ describe("AMRMX's console keyboard (R18)", () => {
     assert.ok(agt.cpu.LC >= 0o70000, `AMRMX runs, not QUBIC (at ${agt.cpu.LC.toString(8)})`);
   });
 
+  it("in slowed time the clock runs on to AMRMX's next stroke and stops just after it (untilStroke)", () => {
+    const { agt, run } = bootAmrmx();
+    run(2000);
+    const last = agt.segs.at(-1);
+    const from = agt.now;
+    agt.untilStroke(from + 25000);
+    assert.notEqual(agt.segs.at(-1), last, "a new stroke");
+    assert.ok(agt.now < from + 25000, `stopped at it, ${agt.now - from} us on, not at the limit`);
+  });
+
   it("a key's 7-bit code shows in S5[1-7] with IC bit 9 clear while it is held (ANKRR)", () => {
     const { agt, bare } = bootAmrmx();
     bare.ank.code = "A".charCodeAt(0);
@@ -172,6 +182,24 @@ describe("NCSU's games", () => {
     agt.type("YES\r");
     run(8000);
     assert.match(text(), /MY MOVE IS \d\d\d/, "it answers with its own move");
+  });
+
+  it("with the console keyboard, a game is entered once AMRMX has the date and its Teletype line is quiet", () => {
+    const agt = boot();
+    agt.startGame("qubic", pack, { date: "11/29/76" });
+    const bare = /** @type {import("../js/sim/bare.js").Bare} */ (agt.bare);
+    /** @type {{ pivot: number; line: unknown }[]} */
+    const entered = [];
+    const startDump = bare.startDump.bind(bare);
+    bare.startDump = (s, e) => {
+      entered.push({ pivot: agt.core.read(0o77776), line: bare.line.char });
+      return startDump(s, e);
+    };
+    let t = agt.now;
+    for (const end = t + 3e6; t < end; ) agt.advanceTo((t += 10000));
+    assert.equal(entered.length, 1, "QUBIC entered once");
+    assert.equal(entered[0].pivot, 0o0002074000, "after AMRMX took the date: its abort in PULSE 1's pivot");
+    assert.equal(entered[0].line, null, "with nothing on the Teletype's line");
   });
 
   it("QUBIC after Space War, which leaves AMRMX's pivots overwritten, still runs: every game gets a fresh AMRMX", () => {

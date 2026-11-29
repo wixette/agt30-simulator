@@ -688,7 +688,7 @@ export const MODEL_CHECKS = [
   },
   {
     id: "CPU-15",
-    title: "A special instruction's bits 2-5 are a destination: ignored by the jumps and the others, used by the conditional transfers, and 15-17 select the arithmetic unit; JPSR with destination 01, as NCSU's loader stores a symbol, calls (QUBIC's I/O; R1)",
+    title: "A special instruction's bits 2-5 are a destination: ignored by the jumps and the others, used by the conditional transfers, and 15-17 select the arithmetic unit, whose multiply and divide take 'N; JPSR with destination 01, as NCSU's loader stores a symbol, calls (QUBIC's I/O; R1)",
     run(ctx) {
       const agt = ctx.boot();
       const cpu = agt.cpu;
@@ -709,6 +709,20 @@ export const MODEL_CHECKS = [
       cpu.step();
       equal(disassemble(0o1543412154), "MPYL'N 12154", "listed with its 'N");
       ok(cpu.AR >= 0o4000000000, `0.5 times the complement of 0.5 is negative (${oct(cpu.AR)})`);
+      // DIVL and DIVL'N, 16434: the same quotient, its sign turned by the complemented divisor
+      const quotient = (/** @type {number} */ upper) => {
+        agt.core.write(USER_AT, upper * 0o100000 + USER_AT + 0o20);
+        // the dividend 0.25 in AR's upper half, a 30-bit fraction
+        cpu.AR = 0o10000 * 0o100000;
+        cpu.LC = USER_AT;
+        cpu.step();
+        return cpu.AR & 0o77777;
+      };
+      const q = quotient(0o16420);
+      const qn = quotient(0o16434);
+      equal(disassemble(0o1643400000 + USER_AT + 0o20), `DIVL'N ${oct(USER_AT + 0o20, 5)}`, "DIVL'N listed with its 'N");
+      equal(oct(q, 5), "20000", "0.25 / 0.5 is 0.5");
+      equal(oct(qn, 5), oct(~q & 0o77777, 5), "with 'N, the quotient's complement");
     },
   },
   // ---- AVG1 and the array at register level (R22) ----

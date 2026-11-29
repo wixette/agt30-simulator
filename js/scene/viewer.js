@@ -59,7 +59,7 @@ const KEY_GRAB_PX = 10;
 /** How long a click on the part selected waits, ms, before it lets the part go: a double-click's
  * second click comes sooner, and keeps it. */
 const LET_GO_MS = 350;
-/** A pack's cylinders, the heads' plate travelling across them (PRM1, DSKIO p. 1). */
+/** A pack's cylinders, the heads' plate traveling across them (PRM1, DSKIO p. 1). */
 const DISK_CYLINDERS = 203;
 /** How far a function key goes down when pressed, meters (est). */
 const KEY_TRAVEL_M = 0.0035;
