@@ -239,6 +239,9 @@ export class Bare {
       const c = ch === "\r" ? 0o15 : ch.charCodeAt(0);
       // the console keyboard sends its 7 bits; the Teletype's line adds the eighth (R23)
       if (device === "keyboard") this.ank.keys.push(c & 0o177);
+      // the Teletype, half duplex, prints its own keys; with AMRMX reading the console keyboard
+      // nothing listens on its line, and they are lost (U20)
+      else if (this.keyboard) this.keyed(c);
       else this.line.key(c);
     }
   }

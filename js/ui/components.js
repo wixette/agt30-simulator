@@ -129,6 +129,12 @@ export function setTip(e, text) {
 /** @type {{ box: HTMLElement; anchor: HTMLElement } | null} */
 let openMenu = null;
 
+/** Whether the last input was a pointer's, not a key's: a menu opened so gives the focus back to
+ * where it was, not to its button (docs/ui-design.md, U20). */
+let viaPointer = false;
+document.addEventListener("pointerdown", () => (viaPointer = true), true);
+document.addEventListener("keydown", () => (viaPointer = false), true);
+
 /** Close the open menu, if any. */
 export function closeMenu() {
   if (!openMenu) return;
@@ -149,6 +155,16 @@ export function showMenu(anchor, items) {
   closeMenu();
   if (again) return;
   const box = el("div", { class: "menu", role: "menu" });
+  // where the focus goes when the menu closes: opened with the keyboard, back to its button, as
+  // the menu pattern has it; opened with a pointer, to where it was, so that a key typed next goes
+  // to the machine rather than opening the menu again (U20)
+  const before = document.activeElement;
+  const byPointer = viaPointer;
+  const giveBack = () => {
+    if (!byPointer) return anchor.focus();
+    if (before instanceof HTMLElement && before !== document.body && before !== anchor && before.isConnected) before.focus();
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
   const buttons = items.map((it) => {
     if (it.divider) box.appendChild(el("div", { class: "menu-divider", role: "separator" }, [typeof it.divider === "string" ? el("span", { text: it.divider }) : null]));
     const role = it.checked === undefined ? "menuitem" : "menuitemradio";
@@ -157,7 +173,7 @@ export function showMenu(anchor, items) {
     if (it.checked !== undefined) b.setAttribute("aria-checked", String(it.checked));
     b.addEventListener("click", () => {
       closeMenu();
-      anchor.focus();
+      giveBack();
       it.run();
     });
     box.appendChild(b);
@@ -187,7 +203,7 @@ export function showMenu(anchor, items) {
     } else if (e.key === "Escape" || e.key === "Tab") {
       e.preventDefault();
       closeMenu();
-      anchor.focus();
+      giveBack();
     }
   });
 }

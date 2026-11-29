@@ -10,7 +10,6 @@ import * as THREE from "three";
 import { el, icon, segmented, setTip, showMenu } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
 import { CrtView, GLASS_MARGIN_IN } from "../view/crt.js";
-import { keyToChar } from "./teletype.js";
 import { phosphorById } from "../view/phosphor.js";
 import { TracesView } from "../view/traces.js";
 import { beamState } from "../view/beam.js";
@@ -116,17 +115,6 @@ export class Stage {
     this.stage.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !document.querySelector("dialog[open], .menu")) this.up();
     });
-    // the Screen takes the keyboard as the console's own keyboard while AMRMX reads it (ANK2): the
-    // lab typed there and read its commands on the scope (MH26)
-    this.screenCrt.canvas.tabIndex = 0;
-    this.screenCrt.canvas.addEventListener("keydown", (e) => {
-      const agt = this.ops.machine();
-      if (!agt.bare?.keyboard) return;
-      const ch = keyToChar(e);
-      if (ch === null) return;
-      e.preventDefault();
-      agt.type(ch);
-    });
     new ResizeObserver(() => this.refit()).observe(this.stage);
     // the Screen's picture and the Tube's traces keep clear of the strip, however tall the strip is
     const strip = /** @type {HTMLElement} */ (document.getElementById("strip"));
@@ -138,11 +126,6 @@ export class Stage {
       // the traces moved with it, and the Tube's view is framed above them
       if (this.view === "tube") this.refit();
     }).observe(strip);
-  }
-
-  /** Gives the keyboard to the Screen's picture, the console keyboard's while AMRMX reads it. */
-  focusScreen() {
-    this.screenCrt.canvas.focus();
   }
 
   /**

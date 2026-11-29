@@ -12,6 +12,7 @@ import { dumpOf, readTape } from "../sim/amostape.js";
 import { Agt30, FAST_US_PER_CHAR } from "../sim/agt.js";
 import { tickUs } from "../sim/frameclock.js";
 import { fromPack, readPrograms } from "../sim/programs.js";
+import { wireKeys } from "./keys.js";
 import { applyIcons, applyL10n, showMenu } from "../ui/components.js";
 import { num, t } from "../l10n/l10n.js";
 import { eyeWindowUs } from "../view/phosphor.js";
@@ -101,8 +102,9 @@ async function start() {
     () => {
       if (!dock.ttyShown()) dock.mark("tty");
     },
-    say,
   );
+  // typing goes to the machine, to the device its monitor reads, wherever the focus is (U20)
+  const keys = wireKeys({ machine, paper: /** @type {HTMLElement} */ (document.getElementById("tty-paper")), say, status: /** @type {HTMLElement} */ (document.getElementById("keys")) });
   proc = buildProcessor(machine, say, () => dock.procShown());
   // ---- the real monitor (U19): NCSU's system pack, loaded once, when asked for ----
   /** @type {Promise<Uint32Array> | null} */
@@ -157,16 +159,10 @@ async function start() {
       panel?.render(true);
       say(game ? t(`status.game.${game}`) : keyboard ? t("status.pack.booted") : t("status.pack.booted.tty"));
       // AMRMX alone goes to the Screen, where it asks the date (a game keeps the viewpoint, as the
-      // simulator's own programs do, U19), and the keyboard goes where AMRMX reads: the Screen's
-      // picture, the console keyboard's, once it is shown, or the Teletype's paper, its tab opened
-      if (!game && keyboard) {
-        await stage.go("screen");
-        stage.focusScreen();
-      } else if (!game) {
-        void stage.go("screen");
-        dock.show("tty");
-        tty.focus();
-      }
+      // simulator's own programs do, U19); on the Teletype, its tab opens, to show the paper.
+      // Typing goes to the device AMRMX reads wherever the focus is (U20)
+      if (!game) void stage.go("screen");
+      if (!game && !keyboard) dock.show("tty");
     } catch (e) {
       pack = null;
       tape = null;
@@ -287,6 +283,7 @@ async function start() {
     strip.update();
     syncSwitches(programCard, agt);
     tty.render();
+    keys.render();
     proc?.render();
     panel?.render();
     if (agt.typing !== wasBusy) {

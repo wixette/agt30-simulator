@@ -34,10 +34,9 @@ export function keyToChar(e) {
  * Wires the Teletype pane.
  * @param {() => Agt30} machine
  * @param {() => void} onPrint called when something new is on the paper
- * @param {(msg: string) => void} say the status line
- * @returns {{ render: () => void; focus: () => void }}
+ * @returns {{ render: () => void }}
  */
-export function buildTeletype(machine, onPrint, say) {
+export function buildTeletype(machine, onPrint) {
   const paper = /** @type {HTMLElement} */ (document.getElementById("tty-paper"));
   const text = /** @type {HTMLElement} */ (document.getElementById("tty-text"));
   const empty = /** @type {HTMLElement} */ (document.getElementById("tty-empty"));
@@ -46,15 +45,6 @@ export function buildTeletype(machine, onPrint, say) {
   let shown = "";
   let column = -1;
 
-  paper.addEventListener("keydown", (e) => {
-    const ch = keyToChar(e);
-    if (ch === null) return;
-    e.preventDefault();
-    const agt = machine();
-    agt.typeTeletype(ch);
-    // AMRMX started with the console keyboard does not read the Teletype's line
-    if (agt.bare?.keyboard) say(t("status.tty.console"));
-  });
   /** @type {HTMLElement} */ (document.getElementById("tty-rubout")).addEventListener("click", () => {
     machine().typeTeletype(RUBOUT);
     paper.focus();
@@ -90,5 +80,5 @@ export function buildTeletype(machine, onPrint, say) {
     if (grew) onPrint();
   }
   render();
-  return { render, focus: () => paper.focus() };
+  return { render };
 }
