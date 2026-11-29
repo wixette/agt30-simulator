@@ -66,6 +66,16 @@ function dynamicKeys() {
   return keys;
 }
 
+describe("the status line (U11)", () => {
+  // one line of a desktop window: about 100 characters of the status bar's 13 px type fit beside
+  // its right-hand labels in a window 1,100 px wide
+  it("every message for the status line fits on one line, 100 characters but its placeholders", () => {
+    const keys = Object.keys(en).filter((k) => /^(status\.|panel\.say\.|proc\.following$|proc\.goto\.(done|none)$|app\.(loadFailed|noWebgl)$)/.test(k));
+    const long = keys.filter((k) => en[k].replace(/\{\w+\}/g, "").length > 100);
+    assert.deepEqual(long.map((k) => `${k}: ${en[k].length}`), []);
+  });
+});
+
 describe("messages (U11)", () => {
   const used = new Set([...staticKeys(), ...dynamicKeys()]);
   it("every key used has a message", () => assert.deepEqual([...used].filter((k) => !(k in en)), []));
