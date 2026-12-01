@@ -14,6 +14,9 @@ The keys used across the repository: in docs, code comments and the `source` fie
 | ADEPT, DSPLY, AMRMX | Sections of PRM1, with their own page numbers | as PRM1 |
 | SRM5 | *Adage Graphics Terminal Model 5 System Reference Manual*, July 1969. Sections cited by name: BGC2, DPR3, AVG1, GHA4, GDS1, FNS1, VCD1, JSB1, LPN1 | <http://www.bitsavers.org/pdf/adage/agt/Adage_Graphics_Terminal_Model_5_System_Reference_Manual_196907.pdf> |
 | GIM72 | *Adage Graphics Systems General Information Manual*, 1972 | <http://www.bitsavers.org/pdf/adage/agt/Adage_Graphics_Systems_General_Information_Manual_1972.pdf> |
+| DP1900 | Datapro, *ICL 1900 Series* management summary, 70C-533-01, February 1973: the 2821/1 Twin Exchangeable Disc Store | <https://www.bitsavers.org/pdf/datapro/datapro_reports_70s-90s/ICL/70C-533-01_7302_ICL_1900.pdf> |
+| CCS1900 | Computer Conservation Society, *The ICT/ICL 1900 Range*: the 1901A's twin exchangeable disc, made by DRI | <https://www.ourcomputerheritage.org/Maincomp/Ict/ccs-t3x2.pdf> |
+| SMG1901A | Science Museum Group, *I.C.L. 1901A computer system*, 1982-789; the magnetic disc unit is Pt4 (photograph and dimensions), the twin 18-inch discs Pt6 | <https://collection.sciencemuseumgroup.org.uk/objects/co62368/i-c-l-1901a-computer-system-comprising-eight-parts-and-three-paper-rolls> |
 | HT66 | T. G. Hagan, R. Treiber, "Hybrid analog/digital techniques for signal processing applications", *AFIPS Spring Joint Computer Conference* 1966, vol. 28, pp. 379–388 | ACM Digital Library |
 | DPR2BD | "Processor, DPR2 — Subsystem Programming Instructions": its block diagram, one page, scanned in MH25 (`doc/AGT_Architecture.pdf`); transcribed in [dpr2-block-diagram.md](dpr2-block-diagram.md) | MH25 |
 | DPR2SPI | *Digital Processor, DPR2: Subsystem Programming Instructions*, 11/68, some pages revised 1/69 (DPR2/SPI/A, /B). Cited by its printed page numbers. Read in [dpr2-manual.md](dpr2-manual.md) | MH25 (`doc/DPR2-SPI.zip`) |
