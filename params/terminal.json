@@ -167,17 +167,18 @@
       "box": [
         340,
         140,
-        6
+        30
       ],
-      "wedge": 6,
+      "wedge": 30,
       "at": [
         500,
         -325,
-        740
+        710
       ],
       "material": "panel",
       "confidence": "photo",
-      "face": "top"
+      "face": "top",
+      "sunk": true
     },
     {
       "name": "console.joystick",

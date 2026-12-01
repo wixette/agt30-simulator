@@ -108,14 +108,16 @@ export const SCENE_CHECKS = [
   },
   {
     id: "SCN-4",
-    title: "Every part stands on the floor or on the part it rests on: nothing floats",
+    title: "Every part stands on the floor or on the part it rests on, or is sunk into it level with its top: nothing floats",
     run() {
       for (const p of P.parts) {
         const b = boxOf(P, p.name);
         if (!b) continue;
         const under = RESTS_ON[p.name];
         const floor = under ? box(under)[5] : 0;
-        ok(Math.abs(b[2] - floor) <= SUPPORT_MM, `${p.name} at ${b[2]} mm, not ${floor}`);
+        // a part sunk into the one under it has its top, not its foot, level with that one's top
+        if (p.sunk) ok(Math.abs(b[5] - floor) <= SUPPORT_MM, `${p.name}'s top at ${b[5]} mm, not ${floor}`);
+        else ok(Math.abs(b[2] - floor) <= SUPPORT_MM, `${p.name} at ${b[2]} mm, not ${floor}`);
       }
     },
   },

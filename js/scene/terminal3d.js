@@ -26,6 +26,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
  * @property {number} [picture] a curved face: the side of the square the picture fills (mm)
  * @property {Gds1} [gds1] the scope's front, measured from NCSU's photographs (R16)
  * @property {number} [wedge] a box whose top slopes down to the front: its height at the front (box[2] is the back's)
+ * @property {boolean} [sunk] set into an opening in the top of the part it rests on, its own top level with that part's (the console keyboard in the desk)
  * @property {Desk} [desk] the console desk's frame
  * @property {string} [partOf] a piece of another part: picking it picks that part
  * @property {"front" | "top"} [face] the side its controls are on, which a close look shows (front unless given)
@@ -233,7 +234,24 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       // sides and back, and a pedestal under the scope; the knees and the pedals go in front of it
       const [w, d, h] = p.box;
       const k = p.desk;
-      box(g, [w, d, k.top], [x, y, z + h - k.top], "deskTop", `${p.name}.top`);
+      // the top, round the openings of the parts sunk into it (the console keyboard): a strip in
+      // front of and behind each, and the pieces either side
+      const holes = params.parts.filter((q) => q.sunk && q.box).map((q) => {
+        const [qw, qd] = /** @type {number[]} */ (q.box);
+        return { x0: q.at[0] - qw / 2, x1: q.at[0] + qw / 2, y0: q.at[1] - qd / 2, y1: q.at[1] + qd / 2 };
+      });
+      const tz = z + h - k.top;
+      if (holes.length === 0) box(g, [w, d, k.top], [x, y, tz], "deskTop", `${p.name}.top`);
+      else {
+        const hole = holes[0];
+        const [x0, x1, y0, y1] = [x - w / 2, x + w / 2, y - d / 2, y + d / 2];
+        /** a piece of the top between two x and two y @param {number} ax @param {number} bx @param {number} ay @param {number} by @param {string} n */
+        const piece = (ax, bx, ay, by, n) => box(g, [bx - ax, by - ay, k.top], [(ax + bx) / 2, (ay + by) / 2, tz], "deskTop", `${p.name}.top${n}`);
+        piece(x0, x1, hole.y1, y1, "");
+        piece(x0, x1, y0, hole.y0, ".front");
+        piece(x0, hole.x0, hole.y0, hole.y1, ".left");
+        piece(hole.x1, x1, hole.y0, hole.y1, ".right");
+      }
       box(g, [w, 3, k.top], [x, y - d / 2 - 1.5, z + h - k.top], "metal", `${p.name}.edge`);
       const under = h - k.top;
       for (const sx of [-1, 1]) {
@@ -462,22 +480,25 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     const [w, d, hb] = /** @type {number[]} */ (p.box);
     const hf = /** @type {number} */ (p.wedge);
     const [x, y, z] = p.at;
-    // the console keyboard: sunk into the table top at NCSU, its gray keys in a gray plate flush
-    // with the desk, no case above it (M. Howard; his photograph of 1978); the dial and switch
-    // boxes brown, as NCSU's photographs show them
+    // the console keyboard: sunk into the table top at NCSU, its gray keys in a gray plate level
+    // with the desk, its case below it in the desk's opening (M. Howard; his photograph of 1978);
+    // the dial and switch boxes brown, as NCSU's photographs show them
     const kb = p.name === "console.keyboard";
-    // the body: a box with its top front edge lowered
-    const geo = new THREE.BoxGeometry(w / 1000, hb / 1000, d / 1000);
+    // the body: a box with its top front edge lowered; a sunk part's stops under its plate, so
+    // that its top and the plate's are not one plane
+    const bh = p.sunk ? hb - 3 : hb;
+    const geo = new THREE.BoxGeometry(w / 1000, bh / 1000, d / 1000);
     const pos = geo.getAttribute("position");
-    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0 && pos.getZ(i) > 0) pos.setY(i, (hf - hb / 2) / 1000);
+    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0 && pos.getZ(i) > 0) pos.setY(i, (Math.min(hf, bh) - bh / 2) / 1000);
     geo.computeVertexNormals();
     const body = new THREE.Mesh(geo, mat(kb ? "kbPlate" : "boxBrown"));
-    body.position.copy(v3(x, y, z + hb / 2));
+    body.position.copy(v3(x, y, z + bh / 2));
     body.name = `${p.name}.body`;
     g.add(body);
     // the top: a frame of its own, tilted toward the operator
     const top = new THREE.Group();
-    top.position.copy(v3(x, y, z + (hf + hb) / 2));
+    // a sunk part's top plate and panel (3 mm) lie level with the surface it is sunk into
+    top.position.copy(v3(x, y, z + (hf + hb) / 2 - (p.sunk ? 3 : 0)));
     top.rotation.x = Math.atan2(hb - hf, d);
     top.name = `${p.name}.top`;
     g.add(top);
