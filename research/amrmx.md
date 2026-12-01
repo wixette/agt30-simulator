@@ -123,6 +123,16 @@ Until then our loader put a restored game's table in core only. AMRMX read secto
 
 AMRMX reads statements from the console keyboard (ANK2, channel 6, one of up to four on GAI1: [dpr2-block-diagram.md](dpr2-block-diagram.md)) or from the Teletype, as the operator set BR when starting it: it keeps BR's bits 13 and 14, its halves swapped, in ANKFG (76273), and 1 there means keyboard 1. With the keyboard it sets IC bit 15 to enable it, and takes each key through channel 6's pivot, 77742 (`JPSR 74353`): its routine reads the key's code from S5's bits 1–7 with IC bit 9 clear, as ANKRR, the keyboard read routine in the tripp library (January 1971), does (MH25). It shows the line being typed at the foot of the screen, under the banner and the date at the top, as M. Howard remembers the screen console (MH26), and still prints its answers and listings on the Teletype. Since v0.0.7 the simulator starts AMRMX so, BR bit 14 set, and the Screen viewpoint takes the keys (R18): the lab typed at the scope. Its first instructions (73401–73405) are `BRAR'F'H`, `MDBR'A 76622`, `BRMD 74765`, `MDAR'A 76670`, `ARMD 76273`: BR, halves swapped, into AR; BR masked to its low three bits (76622 holds 7), which are kept at 74765 (their use not yet found); AR masked to give ANKFG. So BR is cleared but for bits 27–29 as AMRMX starts, and stays so while it waits: its Teletype output routine passes each character through BR, a bit at a time to OPTY, and puts BR back after (74256–74267). *(Read on 2026-11-29.)*
 
+## QUBIC's thinking time (2026-12-01)
+
+M. Howard recalls QUBIC's second move taking about 30 seconds or less, and wondered whether something spins in the simulator; ours had taken 43 seconds. Measured:
+
+- **Where the time goes.** In that 43-second think (111, then 122), the processor ran 11.4 million instructions. 89% of its time was at base level in QUBIC's own code, nearly all in STRAT (7161–7750) and DOSUM (7751–10075), its strategy; 11% in the display's service on channel 11; under 1% in the clock's and the Teletype's. Nothing waits or spins: STRAT is integer code, loads, stores, adds, compares and conditional jumps, almost no multiplies.
+- **The times are the manual's.** An instruction that reads memory takes a 2 µs fetch and a 2 µs memory cycle, 4 µs, as the Model 5 manual's "ADD time of 4 µs including all memory references" has it (SRM5 DPR3); an immediate one 3 µs. The think averages 3.85 µs an instruction, about 260,000 a second.
+- **The time depends on the position.** QUBIC answers 111 at once with 444, then thinks, for the second move, 44 s after 122, 40 after 211, 38 after 333, 32 after 232, and 24 after 114 or 141. His 30 seconds or less is inside that range.
+
+So the simulator is taken to be right, unless QUBIC's authors, whom he has asked, remember otherwise.
+
 ## BROSE
 
 Read and run on 2026-11-29, from the games tape: the pack's copy ends where the dump does, the tape's is whole (34 records, core 120–34017 and the same blocks at 70730, 71422, 72422, 76326 and 73777 as QUBIC's).
