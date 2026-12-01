@@ -439,7 +439,7 @@ export default {
   "part.tape.1": "7-track tape drive",
   "part.tape.1.what": "The second tape drive (NCSU).",
   "part.disk.0": "Disk drive",
-  "part.disk.0.what": "A removable-pack disk drive (DMS2), drawn as Adage's 1969 brochure shows one: under a white hood, a lamp and buttons, the pack upright in a round bay, brown oxide (M. Howard), and a dark window where a plate shows the heads' position, moving sideways as AMRMX reads. Its pack is NCSU's system pack while AMRMX runs. The plate's place and the sizes are ours.",
+  "part.disk.0.what": "A removable-pack disk drive (DMS2), drawn as Adage's 1969 brochure and a photograph of the same drive in ICL's 1901A show one: under a white hood, a lamp and buttons, and a round bay at the front and the back on one shaft, each behind a clear cover with a spindle at its center. Drive 0's pack, at the front, is NCSU's system pack, two 14-inch discs in brown oxide (M. Howard), mounted while AMRMX runs; drive 1's, at the back, does not survive. A dark plate at each pack's edge moves in toward the hub with the heads as AMRMX reads. The disc's size is inferred; the plate's size and the back's panel are ours.",
   "part.console.scope.tube.funnel": "The funnel (glass)",
   "part.console.scope.tube.funnel.what": "The tube is one glass bottle with the air pumped out: the face, the funnel and the neck. Drawn as a typical 21-inch tube of the period; the GDS1's own is not documented.",
   "part.console.scope.tube.neck": "The neck (glass)",
