@@ -110,6 +110,9 @@ export const DEFAULT_PALETTE = {
   ttyDome: "#d6c07c",
   paper: "#efe8d2",
   packBrown: "#5b3a26",
+  kbPlate: "#9b9993",
+  kbWell: "#7d7b76",
+  kbKey: "#b4b2ac",
   tapeSide: "#4f6189",
   lampRed: "#a8342c",
   lampBlue: "#3f5fa8",
@@ -167,9 +170,6 @@ export const v3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
  * @property {THREE.Vector3} bend the deflection center, in the yoke
  * @property {(x: number, y: number) => THREE.Vector3} spot a point of the picture (inches from its center) on the glass
  */
-
-/** The console keyboard's light base, under its case, mm (BRO69). */
-const KB_BASE = 12;
 
 /**
  * Builds the installation.
@@ -461,21 +461,17 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
   function wedgeBox(p, g) {
     const [w, d, hb] = /** @type {number[]} */ (p.box);
     const hf = /** @type {number} */ (p.wedge);
-    const [x, y] = p.at;
-    let z = p.at[2];
-    // the console keyboard: a dark case on a light base, as the 1969 brochure's photograph shows
-    // it (BRO69); the dial and switch boxes brown, as NCSU's photographs show them
+    const [x, y, z] = p.at;
+    // the console keyboard: sunk into the table top at NCSU, its gray keys in a gray plate flush
+    // with the desk, no case above it (M. Howard; his photograph of 1978); the dial and switch
+    // boxes brown, as NCSU's photographs show them
     const kb = p.name === "console.keyboard";
-    if (kb) {
-      box(g, [w, d, KB_BASE], [x, y, z], "rackWhite", `${p.name}.base`);
-      z += KB_BASE;
-    }
     // the body: a box with its top front edge lowered
     const geo = new THREE.BoxGeometry(w / 1000, hb / 1000, d / 1000);
     const pos = geo.getAttribute("position");
     for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0 && pos.getZ(i) > 0) pos.setY(i, (hf - hb / 2) / 1000);
     geo.computeVertexNormals();
-    const body = new THREE.Mesh(geo, mat(kb ? "rackBlack" : "boxBrown"));
+    const body = new THREE.Mesh(geo, mat(kb ? "kbPlate" : "boxBrown"));
     body.position.copy(v3(x, y, z + hb / 2));
     body.name = `${p.name}.body`;
     g.add(body);
@@ -486,8 +482,8 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     top.name = `${p.name}.top`;
     g.add(top);
     const L = Math.hypot(d, hb - hf);
-    box(top, [w, L, 2], [0, 0, 0], kb ? "rackBlack" : "metal", `${p.name}.plate`);
-    box(top, [w - 14, L - 14, 1], [0, 0, 2], kb ? "rackPanel" : "boxTop", `${p.name}.panel`);
+    box(top, [w, L, 2], [0, 0, 0], kb ? "kbPlate" : "metal", `${p.name}.plate`);
+    box(top, [w - 14, L - 14, 1], [0, 0, 2], kb ? "kbWell" : "boxTop", `${p.name}.panel`);
     if (p.name === "console.fns") {
       const cols = [-45, -19, 7, 45];
       const pitch = (L - 50) / 4;
@@ -585,7 +581,7 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     CONSOLE_KEYS.forEach((k, i) => {
       const x0 = (i % n) * C;
       const y0 = Math.floor(i / n) * C;
-      ctx.fillStyle = k.fn ? "#6f6b64" : palette.ttyKey;
+      ctx.fillStyle = k.fn ? "#6f6b64" : palette.kbKey;
       ctx.fillRect(x0, y0, C, C);
       ctx.fillStyle = k.fn ? "#f2efe6" : "#26231f";
       ctx.save();

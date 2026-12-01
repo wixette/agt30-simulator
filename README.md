@@ -112,7 +112,7 @@ Much of the AGT is documented, but not all of it. Where the documents stop, the 
 - **R15.** Core at start holds the paper's pictures and the resident routines; 32K words, as NCSU's.
 - **R16.** Sizes: the scope measured from photographs, its picture 12 × 12 in as Adage documents it; the tape drives after photographs at Adage's plant, the disk drive after the 1969 brochure; the racks estimated, their fronts closed where nothing is documented.
 - **R17.** The Teletype is an ASR-35 at its documented size, shaped from photographs; the ASR-33 is kept as an option.
-- **R18.** The console's devices: shapes from photographs; the pedals as the period's foot switches; the console keyboard's case from the 1969 brochure, its layout ours. The keys and pedals reach the processor as Adage's own switch routines read them, and the console keyboard as AMRMX reads it, chosen by BR when AMRMX starts.
+- **R18.** The console's devices: shapes from photographs; the pedals as the period's foot switches; the console keyboard sunk into the desk, its keys gray, as at NCSU, its layout ours. The keys and pedals reach the processor as Adage's own switch routines read them, and the console keyboard as AMRMX reads it, chosen by BR when AMRMX starts.
 - **R19.** The cables are a diagram of the signal paths, not the real cabling.
 - **R20.** The cutaway and the visible beam are views the real AGT never had.
 - **R21.** The operator's panel works on the simulated machine; under the simulator's own monitor, which is JavaScript, PULSE 1's pivot leads to a trap; under AMRMX the panel acts on its code.

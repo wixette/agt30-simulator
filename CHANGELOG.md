@@ -2,6 +2,10 @@
 
 What changed in each release. Versions follow `package.json` and are tagged `vX.Y.Z` ([docs/development.md](docs/development.md), *Branches, versions and releases*). Versions 0.0.x are pre-releases. The decisions cited (D1, U8, R14, …) are in [docs/ui-design.md](docs/ui-design.md), [design/architecture.md](design/architecture.md) and [design/reconstructions.md](design/reconstructions.md).
 
+## Unreleased
+
+- **The console keyboard is sunk into the desk**, its keys gray, as M. Howard says it was at NCSU and his photograph of the lab in 1978 shows; v0.0.7 had drawn the dark sloped case of Adage's 1969 brochure.
+
 ## 0.0.7
 
 What M. Howard asked for in his reply: NCSU's monitor AMRMX as the lab used it, its banner at the top of the screen and its command line at the foot, typed to on the console keyboard, and PULSE 1 back to its prompt from a running game; QUBIC's full board; PULSE 1 on its own row; the disk drive of the 1969 brochure, its head plate moving. With them, two more of NCSU's programs, QUBIC and BROSE, run from the lab's pack and games tape, and the installation in 3D follows photographs of the period.

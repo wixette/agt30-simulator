@@ -417,7 +417,7 @@ export default {
   "part.console.dials": "Variable control dials (VCD1)",
   "part.console.dials.what": "Six dials, read through the array's input selector and converter (SRM5 VCD1; DPR2SPI p. 41). In the programs, dials 0-2 turn the pictures.",
   "part.console.keyboard": "Console keyboard (ANK2)",
-  "part.console.keyboard.what": "The keyboard the lab typed AMRMX's statements on: each key sends its 7-bit code to the processor on channel 6 (DPR2BD; MH26). NCSU's photographs and the 1969 brochure's show it in front of the scope, a dark sloped case with light keys. Its layout is ours, an ASCII keyboard of about 1970: upper case, bit-paired (SHIFT 1 is !, SHIFT P is @), the function keys darker. Press its keys here; SHIFT and CTRL hold for the next key. Typing on your own keyboard goes to it too, and its keys go down.",
+  "part.console.keyboard.what": "The keyboard the lab typed AMRMX's statements on: each key sends its 7-bit code to the processor on channel 6 (DPR2BD; MH26). At NCSU it was sunk into the table top in front of the scope, its keys gray (M. Howard, and his photograph of 1978); the 1969 brochure shows Adage's own as a dark sloped case. Its layout is ours, an ASCII keyboard of about 1970: upper case, bit-paired (SHIFT 1 is !, SHIFT P is @), the function keys darker. Press its keys here; SHIFT and CTRL hold for the next key. Typing on your own keyboard goes to it too, and its keys go down.",
   "part.console.joystick": "Joystick (JSB1)",
   "part.console.joystick.what": "A joystick, read like the dials (SRM5 JSB1).",
   "part.console.pen": "Light pen (LPN1)",
