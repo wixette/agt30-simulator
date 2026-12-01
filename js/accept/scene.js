@@ -15,8 +15,8 @@ import { equal, ok } from "./check.js";
 
 const P = /** @type {TerminalParams} */ (/** @type {unknown} */ (params));
 
-/** The triangle budget of the whole installation (low poly, so that a laptop draws it easily). */
-export const TRIANGLE_BUDGET = 30000;
+/** The triangle budget of the whole installation (low poly, so that a laptop draws it easily); raised from 30,000 in v0.0.8 for the disk drive's second bay and its mechanism. */
+export const TRIANGLE_BUDGET = 40000;
 /** Two parts closer than this overlap, mm: less is modeling noise. */
 const OVERLAP_MM = 1;
 /** A part stands on what is under it within this, mm. */

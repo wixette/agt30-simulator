@@ -291,6 +291,7 @@ export class Stage {
     this.view = v;
     this.stage.dataset.view = v;
     this.closeLook = null;
+    this.view3d?.setCutaway(null);
     // the link names the viewpoint chosen, whether or not the camera gets there undisturbed
     this.ops.onView(v);
     // a viewpoint is reached with nothing highlighted: the part it frames is looked at, not marked
@@ -382,6 +383,7 @@ export class Stage {
     this.openCard(name);
     this.closeLook = name;
     view.select(null);
+    view.setCutaway(name);
     this.renderCrumbs();
     // the free area changes (the card is counted); the flight moves the picture there
     view.setFreeForFlight(this.freeRect());

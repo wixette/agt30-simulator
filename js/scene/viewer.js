@@ -730,6 +730,17 @@ export class TerminalView {
   }
 
   /**
+   * A close look's cutaway: hides what a part marks to be taken away in a close look (the disk
+   * drive's dark panels and the frame behind them), or shows everything again.
+   * @param {string | null} name
+   */
+  setCutaway(name) {
+    this.built.root.traverse((o) => {
+      if (o.userData.cutaway) o.visible = o.userData.cutaway !== name;
+    });
+  }
+
+  /**
    * Highlights a part (or none).
    * @param {string | null} name
    */
@@ -854,7 +865,8 @@ export class TerminalView {
       if (disk?.busy) dv.busyUntil = now + 80;
       const travel = /** @type {number[] | undefined} */ (dv.heads?.userData.travel);
       if (dv.heads && travel) {
-        const goal = travel[0] + ((travel[1] - travel[0]) * Math.min(disk?.cylinder ?? 0, DISK_CYLINDERS - 1)) / (DISK_CYLINDERS - 1);
+        // parked outside the bay when no pack is on
+        const goal = !disk ? (travel[2] ?? travel[0]) : travel[0] + ((travel[1] - travel[0]) * Math.min(disk.cylinder, DISK_CYLINDERS - 1)) / (DISK_CYLINDERS - 1);
         dv.at += (goal - dv.at) * Math.min(1, dt * 14);
         dv.heads.position.x = dv.at / 1000;
       }

@@ -4,7 +4,7 @@ What changed in each release. Versions follow `package.json` and are tagged `vX.
 
 ## Unreleased
 
-- **The disk drive has a bay at the front and the back on one shaft**, as M. Howard describes it and photographs of the same drive in ICL's 1901A and of NCSU's in 1978 show: a light bowl behind a clear cover with a spindle and its four-lobed lock at the center; drive 0's pack of two 14-inch discs nearly filling it; drive 1's bay empty, its pack lost. One carriage moves the heads of both packs, a dark plate at each pack's edge moving in toward the hub as AMRMX reads; v0.0.7 moved a plate behind the dark window.
+- **The disk drive has a bay at the front and the back on one shaft**, as M. Howard describes it and photographs of the same drive in ICL's 1901A and of NCSU's in 1978 show: a light bowl behind a clear cover with a spindle and its four-lobed lock at the center, and, while AMRMX runs, a pack of two 14-inch discs in each, both on at once as the shaft required. One pancake motor moves one carriage with an arm into the middle of each pack; Look closer opens the dark panel over them to show them moving as AMRMX reads. v0.0.7 moved a plate behind the dark window.
 - **The console keyboard is sunk into the desk**, its keys gray, as M. Howard says it was at NCSU and his photograph of the lab in 1978 shows; v0.0.7 had drawn the dark sloped case of Adage's 1969 brochure.
 
 ## 0.0.7
