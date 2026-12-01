@@ -1482,7 +1482,8 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     prism([124, 1140], 165, 148, 165, 140, "rackWhite", `${p.name}.hood.top`);
     // its back, sloped: a thin prism along the back edge, open over the back bay as the front is
     // over the front one
-    for (const [n, xs] of /** @type {[string, number[]][]} */ ([["l", [124, 240]], ["r", [682, 1140]]])) {
+    // stopping a unit short of the black frame's faces beside the bay, so that no two faces coincide
+    for (const [n, xs] of /** @type {[string, number[]][]} */ ([["l", [124, 239]], ["r", [683, 1140]]])) {
       const back = new THREE.Shape();
       back.moveTo((-242 * S) / 1000, Z(508) / 1000);
       back.lineTo((-232 * S) / 1000, Z(508) / 1000);
