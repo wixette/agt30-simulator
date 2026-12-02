@@ -23,6 +23,9 @@ const OVERLAP_MM = 1;
 const SUPPORT_MM = 2;
 /** A cable's end lies within this of its part's box, mm. */
 const CABLE_END_MM = 30;
+/** A cable's radius, mm (terminal3d.js); two cables keep this much clear between them. */
+const CABLE_R_MM = 14;
+const CABLE_GAP_MM = 10;
 /** The usable picture: 12 x 12 in (SRM5 GDS1). */
 const PICTURE_MM = 304.8;
 
@@ -184,4 +187,60 @@ export const SCENE_CHECKS = [
       }
     },
   },
+  {
+    id: "SCN-8",
+    title: `No two cables touch: each runs in its own lane, ${CABLE_GAP_MM} mm clear of every other (R19)`,
+    run() {
+      /** each cable's straight runs, mm @type {[string, THREE.Vector3, THREE.Vector3][]} */
+      const runs = [];
+      for (const c of P.cables) {
+        const pts = /** @type {THREE.Vector3[]} */ (built().cables.get(c.name)?.userData.points ?? []).map((q) => q.clone().multiplyScalar(1000));
+        for (let i = 0; i + 1 < pts.length; i++) runs.push([c.name, pts[i], pts[i + 1]]);
+      }
+      for (let i = 0; i < runs.length; i++)
+        for (let j = i + 1; j < runs.length; j++) {
+          const [n, a0, a1] = runs[i];
+          const [m, b0, b1] = runs[j];
+          if (n === m) continue;
+          const d = segmentGap(a0, a1, b0, b1);
+          ok(d >= 2 * CABLE_R_MM + CABLE_GAP_MM, `${n} and ${m} ${d.toFixed(0)} mm apart`);
+        }
+    },
+  },
 ];
+
+/**
+ * The least distance between two segments (any units).
+ * @param {THREE.Vector3} p0 @param {THREE.Vector3} p1 @param {THREE.Vector3} q0 @param {THREE.Vector3} q1
+ */
+function segmentGap(p0, p1, q0, q1) {
+  const d1 = p1.clone().sub(p0);
+  const d2 = q1.clone().sub(q0);
+  const r = p0.clone().sub(q0);
+  const a = d1.dot(d1);
+  const e = d2.dot(d2);
+  const f = d2.dot(r);
+  const clamp = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
+  let s = 0;
+  let t = 0;
+  if (a < 1e-9 && e < 1e-9) return r.length();
+  if (a < 1e-9) t = clamp(f / e);
+  else {
+    const c = d1.dot(r);
+    if (e < 1e-9) s = clamp(-c / a);
+    else {
+      const b = d1.dot(d2);
+      const den = a * e - b * b;
+      s = den > 1e-9 ? clamp((b * f - c * e) / den) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) {
+        t = 0;
+        s = clamp(-c / a);
+      } else if (t > 1) {
+        t = 1;
+        s = clamp((b - c) / a);
+      }
+    }
+  }
+  return p0.clone().addScaledVector(d1, s).distanceTo(q0.clone().addScaledVector(d2, t));
+}

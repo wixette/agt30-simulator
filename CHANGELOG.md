@@ -7,6 +7,9 @@ What changed in each release. Versions follow `package.json` and are tagged `vX.
 - **The disk drive has a bay at the front and the back on one shaft**, as M. Howard describes it and photographs of the same drive in ICL's 1901A and of NCSU's in 1978 show: a light bowl behind a clear cover with a spindle and its four-lobed lock at the center, and, while AMRMX runs, a pack of two 14-inch discs in each, both on at once as the shaft required. A dark plate in front of each pack shows where the heads are, moving in toward the hub as AMRMX seeks; one positioner moves the heads of both packs, its box and its pancake seek motor where M. Howard's photograph shows them, the motor outside the drive's back face in front of the rest, and Look closer takes the opaque black panels away to show them. v0.0.7 moved a plate behind a dark window.
 - **The disk drive's controls are six square lamp-buttons between white bars and a red lamp**, in groups of one, three, one and one, as the brochure's photograph shows them read beside the ICL 1901A's; READY, the top one, lights while the packs are on. v0.0.7 had read the bars as buttons, a lamp and eight, and lit one during a transfer.
 - **A disk seek takes longer the farther it goes**, 30 to 145 ms, as on IBM's 2311 of the same 203 cylinders; it took 15 ms however far.
+- **No two cables touch**: each runs in a lane of its own on the floor; some shared a run, and two flickered where they lay side by side.
+- **The disk drive's spindles are near black**, only their locks light, as both photographs show.
+- **Loading AMRMX keeps the viewpoint**, as the games and the simulator's programs do: its keys go to the console keyboard from any viewpoint. It went to the Screen.
 - **The console keyboard is sunk into the desk**, its keys gray, as M. Howard says it was at NCSU and his photograph of the lab in 1978 shows; v0.0.7 had drawn the dark sloped case of Adage's 1969 brochure.
 
 ## 0.0.7

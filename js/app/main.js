@@ -158,10 +158,9 @@ async function start() {
       proc?.render(true);
       panel?.render(true);
       say(game ? t(`status.game.${game}`) : keyboard ? t("status.pack.booted") : t("status.pack.booted.tty"));
-      // AMRMX alone goes to the Screen, where it asks the date (a game keeps the viewpoint, as the
-      // simulator's own programs do, U19); on the Teletype, its tab opens, to show the paper.
-      // Typing goes to the device AMRMX reads wherever the focus is (U20)
-      if (!game) void stage.go("screen");
+      // AMRMX keeps the viewpoint, as the games and the simulator's own programs do (U19): typing
+      // goes to the device it reads wherever the focus is (U20), and its picture is on screen in
+      // every viewpoint (V4); on the Teletype, its tab opens, to show the paper
       if (!game && !keyboard) dock.show("tty");
     } catch (e) {
       pack = null;

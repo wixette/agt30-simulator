@@ -79,6 +79,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
  * @property {string} to
  * @property {"analog" | "digital"} kind
  * @property {{ from?: number[][]; to?: number[][] }} [lead] where the cable leaves or enters its part (params mm), before it drops to the floor: from the connector outward
+ * @property {{ fromX?: number; toX?: number; y?: number }} [lane] its own lane on the floor (params mm), so that no two cables touch: where it drops at either end (x, for an end without a lead) and the depth of its run across
  * @property {string} activity what it glows with (viewer.js): vectors, cpu, convert (the dials' samples), input (keys, pedals, PULSE 1, the console keyboard, S5 read), tty, disk, or none
  */
 
@@ -116,6 +117,7 @@ export const DEFAULT_PALETTE = {
   lockWhite: "#e6e4de",
   motorWhite: "#d6d4cc",
   buttonFace: "#8f8160",
+  spindleDark: "#262524",
   kbPlate: "#9b9993",
   kbWell: "#7d7b76",
   kbKey: "#b4b2ac",
@@ -1662,12 +1664,13 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       unit.add(bowl);
       face(new THREE.CircleGeometry(Rt / 1000, SEG), "bayBowl", side, yP + into * BAY_D, `${p.name}.bay.${k}.back`);
       face(new THREE.RingGeometry((BAY_R - 4) / 1000, (BAY_R + 8) / 1000, SEG), "tty35Dark", side, yP + side * 2, `${p.name}.bay.${k}.rim`);
-      // the spindle: a dark drum on the shaft from the bay's back, its face just in front of a
+      // the spindle: a dark drum on the shaft from the bay's back, near black as in both photographs
+      // (BRO69, SMG1901A), only its lock light, its face just in front of a
       // mounted pack's, the lock on it
       const yF = yP + into * PACK_IN;
       const yS = yF + side * 3;
       const spindleLen = BAY_D - PACK_IN - 3;
-      const spindle = new THREE.Mesh(new THREE.CylinderGeometry(SPINDLE_R / 1000, SPINDLE_R / 1000, spindleLen / 1000, 48), mat("tty35Dark"));
+      const spindle = new THREE.Mesh(new THREE.CylinderGeometry(SPINDLE_R / 1000, SPINDLE_R / 1000, spindleLen / 1000, 48), mat("spindleDark"));
       spindle.rotation.x = Math.PI / 2;
       spindle.position.copy(v3(cx, yS + (into * spindleLen) / 2, cz));
       spindle.name = `${p.name}.spindle.${k}`;
@@ -1781,7 +1784,7 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     motor.position.copy(v3(mx, yMotor, mz));
     motor.name = `${p.name}.motor`;
     unit.add(motor);
-    const motorFace = new THREE.Mesh(new THREE.CircleGeometry(MOTOR_FACE_R / 1000, 32), mat("tty35Dark"));
+    const motorFace = new THREE.Mesh(new THREE.CircleGeometry(MOTOR_FACE_R / 1000, 32), mat("spindleDark"));
     motorFace.rotation.y = Math.PI;
     motorFace.position.copy(v3(mx, yIn + MOTOR_T + 0.5, mz));
     motorFace.name = `${p.name}.motor.face`;
@@ -1829,7 +1832,7 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     const a = boxOf(params, c.from);
     const b = boxOf(params, c.to);
     if (!a || !b) continue;
-    const pts = route(a, b, c.lead);
+    const pts = route(a, b, c.lead, c.lane);
     const color = c.kind === "analog" ? palette.analog : palette.digital;
     const material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.05, roughness: 0.6 });
     const g = new THREE.Group();
@@ -1886,26 +1889,28 @@ export function boxOf(params, name) {
 /**
  * A cable's path between two boxes: from the side of one facing the other, down to the floor,
  * along it in right angles, and up into the other. A lead (params mm) replaces an end: the cable
- * leaves its connector along the lead's points and drops to the floor from the last one.
+ * leaves its connector along the lead's points and drops to the floor from the last one. A lane
+ * moves an end's drop across its part, and the run across to a depth of its own.
  * @param {number[]} a box: x0, y0, z0, x1, y1, z1
  * @param {number[]} b
  * @param {{ from?: number[][]; to?: number[][] }} [lead]
+ * @param {{ fromX?: number; toX?: number; y?: number }} [lane]
  * @returns {THREE.Vector3[]}
  */
-export function route(a, b, lead) {
+export function route(a, b, lead, lane) {
   const floor = 15;
   /** @param {number[]} p @param {number[]} q @returns {number[][]} the end's points, connector first */
-  const end = (p, q) => {
+  const end = (p, q, /** @type {number | undefined} */ lx) => {
     // leave at the side facing the other part, a little above the floor
-    const x = (p[0] + p[3]) / 2;
+    const x = lx ?? (p[0] + p[3]) / 2;
     const yy = Math.min(p[4], Math.max(p[1], (q[1] + q[4]) / 2));
     return [[x, yy, Math.min(p[5], p[2] + 300)]];
   };
-  const fa = lead?.from ?? end(a, b);
-  const fb = lead?.to ?? end(b, a);
+  const fa = lead?.from ?? end(a, b, lane?.fromX);
+  const fb = lead?.to ?? end(b, a, lane?.toX);
   const [ax, ay] = fa[fa.length - 1];
   const [bx, by] = fb[fb.length - 1];
-  const my = (ay + by) / 2;
+  const my = lane?.y ?? (ay + by) / 2;
   /** @type {number[][]} */
   const pts = [...fa, [ax, ay, floor], [ax, my, floor], [bx, my, floor], [bx, by, floor], ...[...fb].reverse()];
   return pts.map(([px, py, pz]) => v3(px, py, pz));

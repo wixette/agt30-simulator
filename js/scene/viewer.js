@@ -930,6 +930,7 @@ function palette() {
     lockWhite: token("--lock-white", "#e6e4de"),
     motorWhite: token("--motor-white", "#d6d4cc"),
     buttonFace: token("--button-face", "#8f8160"),
+    spindleDark: token("--spindle-dark", "#262524"),
     kbPlate: token("--kb-plate", "#9b9993"),
     kbWell: token("--kb-well", "#7d7b76"),
     kbKey: token("--kb-key", "#b4b2ac"),
