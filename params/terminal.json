@@ -167,17 +167,18 @@
       "box": [
         340,
         140,
-        48
+        30
       ],
-      "wedge": 20,
+      "wedge": 30,
       "at": [
         500,
-        -325,
-        740
+        -295,
+        710
       ],
       "material": "panel",
       "confidence": "photo",
-      "face": "top"
+      "face": "top",
+      "sunk": true
     },
     {
       "name": "console.joystick",
@@ -480,6 +481,10 @@
             900
           ]
         ]
+      },
+      "lane": {
+        "fromX": -220,
+        "y": 1240
       }
     },
     {
@@ -487,14 +492,22 @@
       "from": "rack.dpr2",
       "to": "rack.array",
       "kind": "digital",
-      "activity": "vectors"
+      "activity": "vectors",
+      "lane": {
+        "fromX": -1440,
+        "y": 1960
+      }
     },
     {
       "name": "cable.memory",
       "from": "rack.dpr2",
       "to": "rack.core",
       "kind": "digital",
-      "activity": "cpu"
+      "activity": "cpu",
+      "lane": {
+        "fromX": -1560,
+        "y": 1840
+      }
     },
     {
       "name": "cable.console.analog",
@@ -505,16 +518,20 @@
       "lead": {
         "from": [
           [
-            -150,
+            90,
             640,
             708
           ],
           [
-            -150,
+            90,
             730,
             708
           ]
         ]
+      },
+      "lane": {
+        "toX": -300,
+        "y": 1160
       }
     },
     {
@@ -526,16 +543,20 @@
       "lead": {
         "from": [
           [
-            90,
+            -150,
             640,
             708
           ],
           [
-            90,
+            -150,
             730,
             708
           ]
         ]
+      },
+      "lane": {
+        "toX": -1460,
+        "y": 1080
       }
     },
     {
@@ -543,21 +564,33 @@
       "from": "tty.asr35",
       "to": "rack.dpr2",
       "kind": "digital",
-      "activity": "tty"
+      "activity": "tty",
+      "lane": {
+        "toX": -1540,
+        "y": 1000
+      }
     },
     {
       "name": "cable.tape",
       "from": "tape.0",
       "to": "rack.io",
       "kind": "digital",
-      "activity": "none"
+      "activity": "none",
+      "lane": {
+        "fromX": 1110,
+        "y": 1860
+      }
     },
     {
       "name": "cable.tape2",
       "from": "tape.1",
       "to": "tape.0",
       "kind": "digital",
-      "activity": "none"
+      "activity": "none",
+      "lane": {
+        "toX": 1190,
+        "y": 1940
+      }
     },
     {
       "name": "cable.disk",

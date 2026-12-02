@@ -4,7 +4,7 @@
 
 The Adage Graphics Terminal, model 30 (1968), in your browser: a 30-bit processor that walked a structured picture every frame, a hybrid analog array that turned it in three dimensions in under 4 microseconds a point, and a refreshed vector CRT, with its console and its Teletype.
 
-> **A pre-release (v0.0.7).** The simulator is still changing. Its links (`#view=…&program=…`) may change before 1.0.0, and where the documents stop it reconstructs, as listed below. New in v0.0.7, after M. Howard's reply: NCSU's monitor AMRMX in the Programs menu, typed to on the console keyboard as the lab did, its banner at the top of the screen and the command line at the foot; PULSE 1 back to its prompt; QUBIC and BROSE, from the lab's pack and games tape; the console keyboard, the disk drive and the tape drives in 3D after photographs of the period ([CHANGELOG.md](CHANGELOG.md)).
+> **A pre-release (v0.0.8).** The simulator is still changing. Its links (`#view=…&program=…`) may change before 1.0.0, and where the documents stop it reconstructs, as listed below. New in v0.0.8, after M. Howard's reply: NCSU's disk drive rebuilt from photographs of it and of the same drive in ICL's 1901A, its two packs on one shaft, the heads' plate and seek motor (Look closer opens it) and its controls, its seeks as slow as the period's; the console keyboard sunk into the desk, as at NCSU ([CHANGELOG.md](CHANGELOG.md)).
 
 **[▶ Try it online](https://wixette.github.io/agt30-simulator/)**: nothing to install. Made for a desktop browser (recent Chrome, Edge, Safari or Firefox), and it works on a phone too.
 
@@ -110,15 +110,15 @@ Much of the AGT is documented, but not all of it. Where the documents stop, the 
 - **R13.** The tunnel's perspective routine is JavaScript, charged an estimated time.
 - **R14.** The phosphor: P7-like, a cool white flash fading to a long yellow-green afterglow, as M. Howard remembers it; the times are ours, and the GDS1's phosphor is not documented.
 - **R15.** Core at start holds the paper's pictures and the resident routines; 32K words, as NCSU's.
-- **R16.** Sizes: the scope measured from photographs, its picture 12 × 12 in as Adage documents it; the tape drives after photographs at Adage's plant, the disk drive after the 1969 brochure; the racks estimated, their fronts closed where nothing is documented.
+- **R16.** Sizes: the scope measured from photographs, its picture 12 × 12 in as Adage documents it; the tape drives after photographs at Adage's plant, the disk drive after the 1969 brochure, a photograph of the same drive in ICL's 1901A and M. Howard's of NCSU's, the disc's size inferred and its mechanism partly ours; the racks estimated, their fronts closed where nothing is documented.
 - **R17.** The Teletype is an ASR-35 at its documented size, shaped from photographs; the ASR-33 is kept as an option.
-- **R18.** The console's devices: shapes from photographs; the pedals as the period's foot switches; the console keyboard's case from the 1969 brochure, its layout ours. The keys and pedals reach the processor as Adage's own switch routines read them, and the console keyboard as AMRMX reads it, chosen by BR when AMRMX starts.
+- **R18.** The console's devices: shapes from photographs; the pedals as the period's foot switches; the console keyboard sunk into the desk, its keys gray, as at NCSU, its layout ours. The keys and pedals reach the processor as Adage's own switch routines read them, and the console keyboard as AMRMX reads it, chosen by BR when AMRMX starts.
 - **R19.** The cables are a diagram of the signal paths, not the real cabling.
 - **R20.** The cutaway and the visible beam are views the real AGT never had.
 - **R21.** The operator's panel works on the simulated machine; under the simulator's own monitor, which is JavaScript, PULSE 1's pivot leads to a trap; under AMRMX the panel acts on its code.
 - **R22.** AVG1 and the array at register level, for programs that drive the display themselves (AMRMX, LIFE, Space War, QUBIC, BROSE), with the three-dimensional mode QUBIC uses; which register number is which is ours, from what those programs do with them.
 - **R23.** The Teletype's line at bit level, for AMRMX: one interrupt a bit, OPTY sending BR[22], S4[14] receiving; the rate (110 baud) and the clock's timing are ours.
-- **R24.** The disk and the bootstrap: DMS2 as AMRMX drives it, from AMLD0's source; our bootstrap loads the monitor, and our loader restores the games, from the pack or the games tape, without NCSU's code for either; BROSE is then called by AMRMX itself; the disk's times are ours.
+- **R24.** The disk and the bootstrap: DMS2 as AMRMX drives it, from AMLD0's source; our bootstrap loads the monitor, and our loader restores the games, from the pack or the games tape, without NCSU's code for either; BROSE is then called by AMRMX itself; the disk's seek times shaped as IBM's 2311's, a drive of the same 203 cylinders.
 
 ## More
 

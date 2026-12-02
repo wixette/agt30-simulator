@@ -10,6 +10,7 @@ import { USER_AT } from "../sim/agt.js";
 import { HybridArray } from "../sim/array.js";
 import { ARRAY_RUN, Avg1, EOLPV, EOVPV, SELECTOR_REG } from "../sim/avg1.js";
 import { dumpRecords } from "../sim/bare.js";
+import { seekTime } from "../sim/dms2.js";
 import { assembleOp, CHANNEL, disassemble, Dpr2, onesAdd, OPS, PIPVT, rotl, TIME } from "../sim/dpr2.js";
 import { MAX_DEPTH, rotZYX, SR } from "../sim/dsply.js";
 import { framesPerSecond, tickUs } from "../sim/frameclock.js";
@@ -643,6 +644,17 @@ export const MODEL_CHECKS = [
       const r = dumpRecords(pack, 1);
       equal(r.map((x) => `${oct(x.addr, 5)}:${x.words.length}`).join(" "), "70730:2 00120:3 76326:1", "three records");
       equal(oct(r[1].words[0]), oct(0o4000120), "the entry word first");
+    },
+  },
+  {
+    id: "PCK-2",
+    title: "A seek takes longer the farther it goes, as IBM's 2311's on the same 203 cylinders: 30 ms to the next, about 85 ms over a third, 145 ms across all (IBM2311; R24)",
+    run() {
+      equal(seekTime(1), 30000, "to the next cylinder");
+      equal(seekTime(202), 145000, "across the pack");
+      near(seekTime(67), 85000, 5000, "over a third");
+      for (let n = 1; n < 202; n++) ok(seekTime(n + 1) > seekTime(n), `a seek of ${n + 1} is longer than one of ${n}`);
+      ok(seekTime(0) < seekTime(1), "a seek of none is quick");
     },
   },
   {

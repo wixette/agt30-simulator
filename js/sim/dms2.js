@@ -16,8 +16,11 @@
 // - an operation ends with a request on channel 3 through its pivot: 77723 a transfer's normal
 //   end, 77725 a seek's.
 //
-// Ours (R24): the times (a seek 15 ms, home 20 ms, a transfer 2 ms and 20 us a word); that 04000
-// and 05000 both write and 07000 checks and finds no fault. Writes go to this session's copy of
+// Ours (R24): the times. A seek takes longer the farther it goes, shaped as IBM's 2311's, a drive
+// of the same 203 cylinders on 14-inch discs (IBM2311): 30 ms to the next cylinder, 145 ms across
+// all 202, about 85 ms over a third of them (M. Howard: the drive "was not the fastest", its seeks
+// heard in a rhythm); a seek home takes as long as one from where the heads are. A transfer takes
+// 2 ms and 20 us a word. That 04000 and 05000 both write and 07000 checks and finds no fault. Writes go to this session's copy of
 // the pack, never back to its source.
 
 import { assembleOp } from "./dpr2.js";
@@ -41,8 +44,22 @@ export const SECTOR_WORDS = 104;
 export const CYLINDER_SECTORS = 16;
 /** The operations, in the command's upper half. */
 export const OP = { SEEK: 0o02000, HOME: 0o03000, WRITE: 0o04000, WRITE2: 0o05000, READ: 0o06000, CHECK: 0o07000 };
-/** Times, us (R24). */
-export const TIME = { seek: 15000, home: 20000, transfer: 2000, word: 20 };
+/** Times, us (R24): a seek's to the next cylinder and across all 202, a seek of none, a transfer's and a word's. */
+export const TIME = { seekNext: 30000, seekFull: 145000, seekNone: 1000, transfer: 2000, word: 20 };
+/** The last cylinder. */
+const LAST = 202;
+
+/**
+ * How long a seek of n cylinders takes, us: from 30 ms for one to 145 ms for all 202, rising
+ * steeply at first, as IBM's 2311's curve does (IBM2311, Figure 13).
+ * @param {number} n
+ * @returns {number}
+ */
+export function seekTime(n) {
+  if (n <= 0) return TIME.seekNone;
+  const f = Math.min(1, (n - 1) / (LAST - 1));
+  return Math.round(TIME.seekNext + (TIME.seekFull - TIME.seekNext) * f ** 0.7);
+}
 
 /** @param {number} w @param {number} b @returns {boolean} */
 const icBit = (w, b) => Math.floor(w / 2 ** (29 - b)) % 2 === 1;
@@ -89,13 +106,14 @@ export class Dms2 {
     let us = TIME.transfer;
     let pivot = END_PIVOT;
     if (op === OP.HOME) {
+      us = seekTime(this.cylinder);
       this.cylinder = 0;
-      us = TIME.home;
       pivot = SEEK_PIVOT;
     } else if (op === OP.SEEK) {
       const n = lo(cw) >> 4;
-      this.cylinder = Math.max(0, this.cylinder + (hi(cw) & 0o40000 ? -n : n));
-      us = TIME.seek;
+      const to = Math.max(0, this.cylinder + (hi(cw) & 0o40000 ? -n : n));
+      us = seekTime(Math.abs(to - this.cylinder));
+      this.cylinder = to;
       pivot = SEEK_PIVOT;
     } else if (op === OP.READ || op === OP.WRITE || op === OP.WRITE2) {
       const count = hi(tw) >> 2;

@@ -2,6 +2,23 @@
 
 What changed in each release. Versions follow `package.json` and are tagged `vX.Y.Z` ([docs/development.md](docs/development.md), *Branches, versions and releases*). Versions 0.0.x are pre-releases. The decisions cited (D1, U8, R14, …) are in [docs/ui-design.md](docs/ui-design.md), [design/architecture.md](design/architecture.md) and [design/reconstructions.md](design/reconstructions.md).
 
+## 0.0.8
+
+What M. Howard's reply of December 1 showed us: NCSU's disk drive rebuilt from his photographs of it, the 1969 brochure's and the same drive's in ICL's 1901A at the Science Museum, its two packs on one shaft, the heads' plate, the seek motor and the controls where they were, and its seeks as slow as the period's; the console keyboard sunk into the desk, as at NCSU. QUBIC's thinking time, which he had wondered at, and the display's refresh, were measured against the manual's speeds and kept.
+
+**The disk drive**
+- **The disk drive has a bay at the front and the back on one shaft**, as M. Howard describes it and photographs of the same drive in ICL's 1901A and of NCSU's in 1978 show: a light bowl behind a clear cover with a spindle and its four-lobed lock at the center, and, while AMRMX runs, a pack of two 14-inch discs in each, both on at once as the shaft required. A dark plate in front of each pack shows where the heads are, moving in toward the hub as AMRMX seeks; one positioner moves the heads of both packs, its box and its pancake seek motor where M. Howard's photograph shows them, the motor outside the drive's back face in front of the rest, and Look closer takes the opaque black panels away to show them. v0.0.7 moved a plate behind a dark window.
+- **The disk drive's controls are six square lamp-buttons between white bars and a red lamp**, in groups of one, three, one and one, as the brochure's photograph shows them read beside the ICL 1901A's; READY, the top one, lights while the packs are on. v0.0.7 had read the bars as buttons, a lamp and eight, and lit one during a transfer.
+- **The disk drive's spindles are near black**, only their locks light, as both photographs show.
+- **A disk seek takes longer the farther it goes**, 30 to 145 ms, as on IBM's 2311 of the same 203 cylinders; it took 15 ms however far.
+
+**The installation in 3D**
+- **The console keyboard is sunk into the desk**, its keys gray, as M. Howard says it was at NCSU and his photograph of the lab in 1978 shows; v0.0.7 had drawn the dark sloped case of Adage's 1969 brochure.
+- **No two cables touch**: each runs in a lane of its own on the floor; some shared a run, and two flickered where they lay side by side.
+
+**The page**
+- **Loading AMRMX keeps the viewpoint**, as the games and the simulator's programs do: its keys go to the console keyboard from any viewpoint. It went to the Screen.
+
 ## 0.0.7
 
 What M. Howard asked for in his reply: NCSU's monitor AMRMX as the lab used it, its banner at the top of the screen and its command line at the foot, typed to on the console keyboard, and PULSE 1 back to its prompt from a running game; QUBIC's full board; PULSE 1 on its own row; the disk drive of the 1969 brochure, its head plate moving. With them, two more of NCSU's programs, QUBIC and BROSE, run from the lab's pack and games tape, and the installation in 3D follows photographs of the period.

@@ -26,6 +26,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
  * @property {number} [picture] a curved face: the side of the square the picture fills (mm)
  * @property {Gds1} [gds1] the scope's front, measured from NCSU's photographs (R16)
  * @property {number} [wedge] a box whose top slopes down to the front: its height at the front (box[2] is the back's)
+ * @property {boolean} [sunk] set into an opening in the top of the part it rests on, its own top level with that part's (the console keyboard in the desk)
  * @property {Desk} [desk] the console desk's frame
  * @property {string} [partOf] a piece of another part: picking it picks that part
  * @property {"front" | "top"} [face] the side its controls are on, which a close look shows (front unless given)
@@ -78,6 +79,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
  * @property {string} to
  * @property {"analog" | "digital"} kind
  * @property {{ from?: number[][]; to?: number[][] }} [lead] where the cable leaves or enters its part (params mm), before it drops to the floor: from the connector outward
+ * @property {{ fromX?: number; toX?: number; y?: number }} [lane] its own lane on the floor (params mm), so that no two cables touch: where it drops at either end (x, for an end without a lead) and the depth of its run across
  * @property {string} activity what it glows with (viewer.js): vectors, cpu, convert (the dials' samples), input (keys, pedals, PULSE 1, the console keyboard, S5 read), tty, disk, or none
  */
 
@@ -110,6 +112,15 @@ export const DEFAULT_PALETTE = {
   ttyDome: "#d6c07c",
   paper: "#efe8d2",
   packBrown: "#5b3a26",
+  packHub: "#2e2a26",
+  bayBowl: "#d8d4c8",
+  lockWhite: "#e6e4de",
+  motorWhite: "#d6d4cc",
+  buttonFace: "#8f8160",
+  spindleDark: "#262524",
+  kbPlate: "#9b9993",
+  kbWell: "#7d7b76",
+  kbKey: "#b4b2ac",
   tapeSide: "#4f6189",
   lampRed: "#a8342c",
   lampBlue: "#3f5fa8",
@@ -135,6 +146,50 @@ export const DEFAULT_PALETTE = {
  * @returns {THREE.Vector3}
  */
 export const v3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
+
+// the disk drive's bays, pack and heads, mm (research/ncsu-tapes.md): the bay's opening, from
+// the brochure's and the 1901A's photographs; a pack of 14-inch discs, the period's size; the
+// spindle and its lock, the dark center of an empty bay; the pack's hub, a ring at 0.55 of its
+// width in the brochure's; the heads' travel, 203 cylinders at 100 to the inch; the head cover
+// plate, 55 mm tall as its tip shows in M. Howard's photograph; the seek motor and the box of the
+// positioner, measured from it against the bay's outer lip (the motor 0.35 of the lip across, its
+// center 1.42 of the lip's radius out and 0.27 below the shaft, in front of all else; the box from
+// the bay's rim to 1.9 radii out, its top 0.35 above the shaft); the back's window ends short of
+// the motor at the right (BACK_EDGE)
+const BAY_R = 184;
+const BAY_D = 90;
+const PANEL_T = 8;
+const PACK_R = 178;
+const PACK_T = 45;
+const PACK_IN = 15;
+const SPINDLE_R = 80;
+const HUB_R = 98;
+const LOCK_R = 42;
+const PLATE_W = 110;
+const PLATE_H = 55;
+/** The plate's tip from the shaft at cylinder 0, the outermost, and when parked with no pack on. */
+const HEADS_OUT = 166;
+const HEADS_PARK_R = 190;
+const HEADS_TRAVEL = 52;
+const MOTOR_R = 67;
+const MOTOR_FACE_R = 35;
+const MOTOR_T = 30;
+const MOTOR_OUT = 273;
+const MOTOR_DOWN = 52;
+/** The motor's drive shaft into the positioner's box. */
+const SHAFT_R = 8;
+const BOX_IN = BAY_R + 8;
+const BOX_OUT = 350;
+const BOX_UP = 64;
+const BOX_DOWN = 130;
+/** The positioner's box reaches this far toward each pack (our y, mm); the motor stands outside drive 1's face, its shaft into the box. */
+const BOX_HALF = 110;
+/** The block between the bays, behind each bay's back by 4 mm, so that the two do not flicker at a distance (units). */
+const BAY_BACK = 74;
+/** The window's right edge at the front and at the back (the drawing's units): the back's ends sooner, clear of the motor (ours). */
+const FRONT_EDGE = 674;
+const BACK_EDGE = 643;
+
 
 /**
  * The operator's control panel on the processor rack (figure 7; R21). Its meshes are named
@@ -167,9 +222,6 @@ export const v3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
  * @property {THREE.Vector3} bend the deflection center, in the yoke
  * @property {(x: number, y: number) => THREE.Vector3} spot a point of the picture (inches from its center) on the glass
  */
-
-/** The console keyboard's light base, under its case, mm (BRO69). */
-const KB_BASE = 12;
 
 /**
  * Builds the installation.
@@ -233,7 +285,24 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       // sides and back, and a pedestal under the scope; the knees and the pedals go in front of it
       const [w, d, h] = p.box;
       const k = p.desk;
-      box(g, [w, d, k.top], [x, y, z + h - k.top], "deskTop", `${p.name}.top`);
+      // the top, round the openings of the parts sunk into it (the console keyboard): a strip in
+      // front of and behind each, and the pieces either side
+      const holes = params.parts.filter((q) => q.sunk && q.box).map((q) => {
+        const [qw, qd] = /** @type {number[]} */ (q.box);
+        return { x0: q.at[0] - qw / 2, x1: q.at[0] + qw / 2, y0: q.at[1] - qd / 2, y1: q.at[1] + qd / 2 };
+      });
+      const tz = z + h - k.top;
+      if (holes.length === 0) box(g, [w, d, k.top], [x, y, tz], "deskTop", `${p.name}.top`);
+      else {
+        const hole = holes[0];
+        const [x0, x1, y0, y1] = [x - w / 2, x + w / 2, y - d / 2, y + d / 2];
+        /** a piece of the top between two x and two y @param {number} ax @param {number} bx @param {number} ay @param {number} by @param {string} n */
+        const piece = (ax, bx, ay, by, n) => box(g, [bx - ax, by - ay, k.top], [(ax + bx) / 2, (ay + by) / 2, tz], "deskTop", `${p.name}.top${n}`);
+        piece(x0, x1, hole.y1, y1, "");
+        piece(x0, x1, y0, hole.y0, ".front");
+        piece(x0, hole.x0, hole.y0, hole.y1, ".left");
+        piece(hole.x1, x1, hole.y0, hole.y1, ".right");
+      }
       box(g, [w, 3, k.top], [x, y - d / 2 - 1.5, z + h - k.top], "metal", `${p.name}.edge`);
       const under = h - k.top;
       for (const sx of [-1, 1]) {
@@ -461,33 +530,32 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
   function wedgeBox(p, g) {
     const [w, d, hb] = /** @type {number[]} */ (p.box);
     const hf = /** @type {number} */ (p.wedge);
-    const [x, y] = p.at;
-    let z = p.at[2];
-    // the console keyboard: a dark case on a light base, as the 1969 brochure's photograph shows
-    // it (BRO69); the dial and switch boxes brown, as NCSU's photographs show them
+    const [x, y, z] = p.at;
+    // the console keyboard: sunk into the table top at NCSU, its gray keys in a gray plate level
+    // with the desk, its case below it in the desk's opening (M. Howard; his photograph of 1978);
+    // the dial and switch boxes brown, as NCSU's photographs show them
     const kb = p.name === "console.keyboard";
-    if (kb) {
-      box(g, [w, d, KB_BASE], [x, y, z], "rackWhite", `${p.name}.base`);
-      z += KB_BASE;
-    }
-    // the body: a box with its top front edge lowered
-    const geo = new THREE.BoxGeometry(w / 1000, hb / 1000, d / 1000);
+    // the body: a box with its top front edge lowered; a sunk part's stops under its plate, so
+    // that its top and the plate's are not one plane
+    const bh = p.sunk ? hb - 3 : hb;
+    const geo = new THREE.BoxGeometry(w / 1000, bh / 1000, d / 1000);
     const pos = geo.getAttribute("position");
-    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0 && pos.getZ(i) > 0) pos.setY(i, (hf - hb / 2) / 1000);
+    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0 && pos.getZ(i) > 0) pos.setY(i, (Math.min(hf, bh) - bh / 2) / 1000);
     geo.computeVertexNormals();
-    const body = new THREE.Mesh(geo, mat(kb ? "rackBlack" : "boxBrown"));
-    body.position.copy(v3(x, y, z + hb / 2));
+    const body = new THREE.Mesh(geo, mat(kb ? "kbPlate" : "boxBrown"));
+    body.position.copy(v3(x, y, z + bh / 2));
     body.name = `${p.name}.body`;
     g.add(body);
     // the top: a frame of its own, tilted toward the operator
     const top = new THREE.Group();
-    top.position.copy(v3(x, y, z + (hf + hb) / 2));
+    // a sunk part's top plate and panel (3 mm) lie level with the surface it is sunk into
+    top.position.copy(v3(x, y, z + (hf + hb) / 2 - (p.sunk ? 3 : 0)));
     top.rotation.x = Math.atan2(hb - hf, d);
     top.name = `${p.name}.top`;
     g.add(top);
     const L = Math.hypot(d, hb - hf);
-    box(top, [w, L, 2], [0, 0, 0], kb ? "rackBlack" : "metal", `${p.name}.plate`);
-    box(top, [w - 14, L - 14, 1], [0, 0, 2], kb ? "rackPanel" : "boxTop", `${p.name}.panel`);
+    box(top, [w, L, 2], [0, 0, 0], kb ? "kbPlate" : "metal", `${p.name}.plate`);
+    box(top, [w - 14, L - 14, 1], [0, 0, 2], kb ? "kbWell" : "boxTop", `${p.name}.panel`);
     if (p.name === "console.fns") {
       const cols = [-45, -19, 7, 45];
       const pitch = (L - 50) / 4;
@@ -585,7 +653,7 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     CONSOLE_KEYS.forEach((k, i) => {
       const x0 = (i % n) * C;
       const y0 = Math.floor(i / n) * C;
-      ctx.fillStyle = k.fn ? "#6f6b64" : palette.ttyKey;
+      ctx.fillStyle = k.fn ? "#6f6b64" : palette.kbKey;
       ctx.fillRect(x0, y0, C, C);
       ctx.fillStyle = k.fn ? "#f2efe6" : "#26231f";
       ctx.save();
@@ -1372,15 +1440,21 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
    * proportions of a drawing of it made for the simulator from that photograph (U). A cabinet: a
    * white front between black side plates, which stand 100 units lower as its feet. On it a head
    * unit, its profile a trapezoid leaning in at front and back, under a white hood whose sloped
-   * front frames three openings: at the left, a black panel with a lamp and two groups of four
-   * buttons; in the middle, a vertical white panel with a round bay to the back and the pack
-   * upright in it, three quarters the bay's width, its face flush with the panel (brown oxide,
-   * MH26); at the right, a black panel with a dark window and Adage's name. Behind the window a
-   * plate with rounded corners shows where the heads are (MH26): it moves sideways with them,
-   * home at the right, toward the pack as they go in (viewer.js), as the carriage of a
-   * front-loading cartridge drive of the period ran beside the pack. Its place, the lamps (the
-   * square READY, the first button lit during a transfer) and the scale are ours: the drive as
-   * tall as the scope's top less 10 cm, after the photograph.
+   * front frames three openings: at the left, a black column of six square lamp-buttons between
+   * white bars and a red lamp, as the brochure's and the 1901A's show them; in the middle, a vertical white panel with a round bay; at the right, an opaque
+   * black panel held by two screws, with Adage's name. The back mirrors the middle and right
+   * openings: the two packs' bays on one shaft, drive 0's at the front and drive 1's at the back
+   * (PRM1, DSKIO; MH26), each a light bowl behind a clear cover with the spindle and its
+   * four-lobed lock at the center (the 1901A's photograph, SMG1901A). Drive 0's pack, two 14-inch
+   * discs, brown (MH26), shows while AMRMX runs, and drive 1's with it, both mounted at once
+   * (MH26), its contents lost. One positioner moves the heads of both packs (DSKIO's SEEK takes a
+   * unit): its box beside the bays, behind the black panels, the seek motor outside drive 1's face,
+   * in front of the rest, as M. Howard's photograph shows them; a dark head cover plate in front of each pack
+   * at drive 0's 3 o'clock (drive 1's 9 o'clock), showing where the heads are (MH26), moving in
+   * toward the hub with the cylinder (viewer.js). The disc's size is inferred
+   * (research/ncsu-tapes.md); the arms, the bays' depth, the back's panels, what the buttons but
+   * READY do, the buttons' depth and the scale are ours: the drive as tall as
+   * the scope's top less 10 cm, after the photograph.
    * @param {PartDef} p
    * @param {THREE.Group} g
    */
@@ -1430,148 +1504,298 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     // the head unit: the black inner frame under the hood, and the hood, white, over its top, back
     // and sides, its sides stopping 20 units above the cabinet
     prism([130, 240], 242, 528, 162, 148, "rackBlack", `${p.name}.frame.l`);
-    prism([682, 1134], 242, 528, 162, 148, "rackBlack", `${p.name}.frame.r`);
-    // behind the drive only, from the back of its bay (300 units behind the panel, at the slope's
-    // top line) to the back
-    const behind = new THREE.Shape();
-    behind.moveTo((-138 * S) / 1000, Z(528) / 1000);
-    behind.lineTo((-242 * S) / 1000, Z(528) / 1000);
-    behind.lineTo((-162 * S) / 1000, Z(148) / 1000);
-    behind.lineTo((-138 * S) / 1000, Z(148) / 1000);
-    behind.closePath();
-    const behindMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(behind, { depth: (442 * S) / 1000, bevelEnabled: false }), mat("rackBlack"));
-    behindMesh.rotation.y = -Math.PI / 2;
-    behindMesh.position.x = X(682) / 1000;
-    behindMesh.name = `${p.name}.frame.m`;
-    unit.add(behindMesh);
+    prism([682, 1134], 242, 528, 162, 148, "rackBlack", `${p.name}.frame.r`).userData.cutaway = p.name;
+    // at the back, between the window (ending sooner, clear of the motor) and the black frame: black,
+    // from the bay's panel out to the slope, as the frame's back half; taken away with the panels
+    {
+      const w = new THREE.Shape();
+      w.moveTo((-162 * S) / 1000, Z(148) / 1000);
+      w.lineTo((-242 * S) / 1000, Z(528) / 1000);
+      w.lineTo((-162 * S) / 1000, Z(528) / 1000);
+      w.closePath();
+      const wedge = new THREE.Mesh(new THREE.ExtrudeGeometry(w, { depth: ((682 - BACK_EDGE - 8) * S) / 1000, bevelEnabled: false }), mat("rackBlack"));
+      wedge.rotation.y = -Math.PI / 2;
+      wedge.position.x = X(682) / 1000;
+      wedge.name = `${p.name}.frame.back`;
+      wedge.userData.cutaway = p.name;
+      unit.add(wedge);
+    }
+    // between the two bays, round the shaft and its motor: black, the bays' backs on it
+    ubox([240, 682], [-BAY_BACK, BAY_BACK], [528, 148], "rackBlack", `${p.name}.frame.m`);
     prism([124, 132], 242, 508, 165, 140, "rackWhite", `${p.name}.hood.l`);
     prism([1132, 1140], 242, 508, 165, 140, "rackWhite", `${p.name}.hood.r`);
     prism([124, 1140], 165, 148, 165, 140, "rackWhite", `${p.name}.hood.top`);
-    // its back, sloped: a thin prism along the back edge
-    const back = new THREE.Shape();
-    back.moveTo((-242 * S) / 1000, Z(508) / 1000);
-    back.lineTo((-232 * S) / 1000, Z(508) / 1000);
-    back.lineTo((-157 * S) / 1000, Z(148) / 1000);
-    back.lineTo((-165 * S) / 1000, Z(140) / 1000);
-    back.closePath();
-    const backMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(back, { depth: (1016 * S) / 1000, bevelEnabled: false }), mat("rackWhite"));
-    backMesh.rotation.y = -Math.PI / 2;
-    backMesh.position.x = X(1140) / 1000;
-    backMesh.name = `${p.name}.hood.back`;
-    unit.add(backMesh);
+    // its back, sloped: a thin prism along the back edge, at the left only, as the front's: the back
+    // bay is open as the front's, and the dark panel at its right as at the front (below); stopping
+    // a unit short of the black frame's face beside the bay, so that no two faces coincide
+    for (const [n, xs] of /** @type {[string, number[]][]} */ ([["l", [124, 239]]])) {
+      const back = new THREE.Shape();
+      back.moveTo((-242 * S) / 1000, Z(508) / 1000);
+      back.lineTo((-232 * S) / 1000, Z(508) / 1000);
+      back.lineTo((-157 * S) / 1000, Z(148) / 1000);
+      back.lineTo((-165 * S) / 1000, Z(140) / 1000);
+      back.closePath();
+      const backMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(back, { depth: ((xs[1] - xs[0]) * S) / 1000, bevelEnabled: false }), mat("rackWhite"));
+      backMesh.rotation.y = -Math.PI / 2;
+      backMesh.position.x = X(xs[1]) / 1000;
+      backMesh.name = `${p.name}.hood.back.${n}`;
+      unit.add(backMesh);
+    }
     // the sloped front: the hood's bars between the openings, and the two black panels
     const lean = Math.atan2(80, 380);
     /** the front's depth (units, negative forward) at a height of the drawing @param {number} v */
     const frontAt = (v) => -(242 - ((528 - v) / 380) * 80);
-    /** a thin piece lying on the sloped front, across xs and between heights vs @param {number[]} xs @param {number[]} vs @param {number} out how far in front of the slope (units) @param {string | THREE.Material} m @param {string} name @param {number} [thick] */
-    const onSlope = (xs, vs, out, m, name, thick = 2) => {
+    /** a thin piece lying on the sloped front (or back), across xs and between heights vs @param {number[]} xs @param {number[]} vs @param {number} out how far out from the slope (units) @param {string | THREE.Material} m @param {string} name @param {number} [thick] @param {number} [side] -1 the front, +1 the back */
+    const onSlope = (xs, vs, out, m, name, thick = 2, side = -1) => {
       const h = ((vs[0] - vs[1]) * S) / Math.cos(lean);
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(((xs[1] - xs[0]) * S) / 1000, h / 1000, (thick * S) / 1000), typeof m === "string" ? mat(m) : m);
       const vm = (vs[0] + vs[1]) / 2;
-      const d = frontAt(vm) - out;
+      const d = -side * (frontAt(vm) - out);
       mesh.position.copy(v3((X(xs[0]) + X(xs[1])) / 2, Y(d), Z(vm)));
-      mesh.rotation.x = -lean;
+      mesh.rotation.x = side * lean;
       mesh.name = name;
       unit.add(mesh);
       return mesh;
     };
     for (const [n, xs] of /** @type {[string, number[]][]} */ ([["l", [124, 132]], ["a", [232, 240]], ["b", [682, 690]], ["r", [1132, 1140]]])) onSlope(xs, [528, 148], 1, "rackWhite", `${p.name}.hood.bar.${n}`, 4);
     onSlope([124, 1140], [148, 140], 1, "rackWhite", `${p.name}.hood.lip`, 4);
-    // the control panel: a lamp and two groups of four buttons
-    onSlope([162, 202], [224, 184], 2, "lampOff", `${p.name}.lamp.ready`, 3);
-    [264, 292, 321, 347, 394, 422, 451, 477].forEach((v, k) => onSlope([162, 202], [v + 8, v], 2, k === 0 ? "lampOff" : "metal", k === 0 ? `${p.name}.lamp.busy` : `${p.name}.button.${k}`, 3));
-    // the dark panel: its window, the heads' plate behind it, Adage's name below
-    const glass = new THREE.MeshStandardMaterial({ color: "#333333", transparent: true, opacity: 0.55, roughness: 0.2 });
-    const win = onSlope([730, 1092], [448, 188], 6, glass, `${p.name}.window`, 2);
-    win.userData.glass = true;
-    onSlope([987, 1067], [487, 467], 2, "metal", `${p.name}.logo`, 2);
-    // the plate, on its carriage behind the window, sliding across: built at home, at the right
-    const plateW = 60 * S;
-    const plateH = 190 * S;
-    const rr = 10 * S;
-    const shape = new THREE.Shape();
-    const [a, b] = [plateW / 2000, plateH / 2000];
-    const q = rr / 1000;
-    shape.moveTo(-a + q, -b);
-    shape.lineTo(a - q, -b);
-    shape.quadraticCurveTo(a, -b, a, -b + q);
-    shape.lineTo(a, b - q);
-    shape.quadraticCurveTo(a, b, a - q, b);
-    shape.lineTo(-a + q, b);
-    shape.quadraticCurveTo(-a, b, -a, b - q);
-    shape.lineTo(-a, -b + q);
-    shape.quadraticCurveTo(-a, -b, -a + q, -b);
-    const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: (2 * S) / 1000, bevelEnabled: false }), mat("ttyKey"));
-    const home = X(1092) - 30 * S - plateW / 2;
-    const vm = 318;
-    plate.position.copy(v3(home, Y(frontAt(vm) - 2), Z(vm)));
-    plate.rotation.x = -lean;
-    plate.name = `${p.name}.heads`;
-    // its travel, across: home at the right, the innermost cylinder at the left of the window
-    plate.userData.travel = [home, X(730) + 30 * S + plateW / 2];
-    unit.add(plate);
-    // the drive: a vertical white panel at the slope's top line, framed in gray, with a round bay
-    // to the back; the floor of the recess in front of it white
-    const panelD = -162;
+    for (const [n, xs] of /** @type {[string, number[]][]} */ ([["b", [BACK_EDGE + 8, BACK_EDGE + 15]], ["r", [1132, 1140]]])) onSlope(xs, [528, 148], 1, "rackWhite", `${p.name}.hood.back.bar.${n}`, 4, 1);
+    // the control column: six square lamp-buttons between white bars, in groups of one, three, one
+    // and one, a red lamp under the first, at the heights the brochure's photograph shows the bars
+    // (BRO69), the ICL 1901A's column the same but for the last button (SMG1901A). The first is
+    // READY, lit while the packs are up to speed (viewer.js); what the others do is ours, after M.
+    // Howard's list (MH26): START, STOP and one unknown, then each pack's write-protect, unlit
+    const bars = [[180, 209], [264, 292, 321, 349], [406, 434], [452, 481]];
+    const faces = ["lamp.ready", "button.start", "button.stop", "button.2", "button.protect.0", "button.protect.1"];
+    let nextFace = 0;
+    for (const group of bars) {
+      group.forEach((v, k) => {
+        onSlope([168, 196], [v + 2, v - 2], 5, "lockWhite", `${p.name}.bar.${v}`, 10);
+        if (k > 0) onSlope([169, 195], [v - 3, group[k - 1] + 3], 4, "buttonFace", `${p.name}.${faces[nextFace++]}`, 8);
+      });
+    }
+    {
+      // the error lamp, round, unlit (MH26's "an error light"; the 1901A's red lamp)
+      const v = 237;
+      const r = (4 * S) / 1000;
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(r, r, (3 * S) / 1000, 16), mat("lampRed"));
+      lamp.position.copy(v3(X(182), Y(frontAt(v) - 1.5), Z(v)));
+      lamp.rotation.x = Math.PI / 2 - lean;
+      lamp.name = `${p.name}.lamp.check`;
+      unit.add(lamp);
+    }
+    // the black panel over the heads' mechanism, opaque and held by two screws at its top, as the
+    // brochure's and the 1901A's (whose is gray, with vents) show; at the back too, by the same side
+    // (ours: no photograph shows the back). Adage's name under the front's. A close look takes the
+    // panels away, to show the motor and the carriage
+    for (const [side, n] of /** @type {[number, string][]} */ ([[-1, ""], [1, ".back"]]))
+      for (const [k, xs] of /** @type {[number, number[]][]} */ ([[0, [791, 801]], [1, [1043, 1053]]])) onSlope(xs, [178, 168], 1, "metal", `${p.name}.screw${n}.${k}`, 3, side).userData.cutaway = p.name;
+    onSlope([987, 1067], [487, 467], 2, "metal", `${p.name}.logo`, 2).userData.cutaway = p.name;
+    // the two packs' bays, on one shaft: drive 0's at the front, drive 1's at the back, each in a
+    // vertical white panel at the slope's top line, framed in gray, over a white recess floor
     const cx = X(461);
     const cz = Z(338);
-    const R = 163 * S;
-    const face = new THREE.Shape();
-    face.moveTo(X(248) / 1000, Z(520) / 1000);
-    face.lineTo(X(674) / 1000, Z(520) / 1000);
-    face.lineTo(X(674) / 1000, Z(156) / 1000);
-    face.lineTo(X(248) / 1000, Z(156) / 1000);
-    face.closePath();
-    const hole = new THREE.Path();
-    hole.absarc(cx / 1000, cz / 1000, R / 1000, 0, Math.PI * 2, true);
-    face.holes.push(hole);
-    // one count of segments for the hole, the bay and its rim, so that their edges meet
-    const SEG = 64;
-    const panel = new THREE.Mesh(new THREE.ExtrudeGeometry(face, { depth: (8 * S) / 1000, curveSegments: SEG, bevelEnabled: false }), mat("rackWhite"));
-    // the shape lies in x and up; extruded toward the front, its front face at the panel's plane
-    panel.position.z = (-Y(panelD) - 8 * S) / 1000;
-    panel.name = `${p.name}.drive.panel`;
-    unit.add(panel);
-    for (const [n, xs, vs] of /** @type {[string, number[], number[]][]} */ ([["t", [240, 682], [156, 148]], ["b", [240, 682], [528, 520]], ["l", [240, 248], [520, 156]], ["r", [674, 682], [520, 156]]])) ubox(xs, [panelD - 1, panelD + 7], vs, "metal", `${p.name}.drive.frame.${n}`);
-    ubox([240, 682], [frontAt(528), panelD], [528, 524], "rackWhite", `${p.name}.drive.floor`);
-    // the bay: a dark tube to the back, its rim gray
-    const tubeLen = 300 * S;
-    // a little inside the hole, so that the tube's wall and the hole's never coincide
-    const Rt = R - 2 * S;
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(Rt / 1000, Rt / 1000, tubeLen / 1000, SEG, 1, true), new THREE.MeshStandardMaterial({ color: "#1a1a1a", side: THREE.BackSide, roughness: 0.9 }));
-    tube.rotation.x = Math.PI / 2;
-    tube.position.copy(v3(cx, Y(panelD) + tubeLen / 2, cz));
-    tube.name = `${p.name}.bay`;
-    unit.add(tube);
-    const bayBack = new THREE.Mesh(new THREE.CircleGeometry(Rt / 1000, SEG), mat("rackBlack"));
-    bayBack.position.copy(v3(cx, Y(panelD) + tubeLen, cz));
-    bayBack.name = `${p.name}.bay.back`;
-    unit.add(bayBack);
-    // the rim overlaps the hole's edge and stands 2 mm proud of the panel, covering the seam
-    const rim = new THREE.Mesh(new THREE.RingGeometry((R - 4 * S) / 1000, (R + 8 * S) / 1000, SEG), mat("tty35Dark"));
-    rim.position.copy(v3(cx, Y(panelD) - 2, cz));
-    rim.name = `${p.name}.bay.rim`;
-    unit.add(rim);
-    // the pack, upright in the bay, three quarters its width, its face flush with the panel: the
-    // brown face, a gray edge, and the hub's cross
+    const SEG = 48;
+    const bowlMat = new THREE.MeshStandardMaterial({ color: palette.bayBowl, side: THREE.BackSide, roughness: 0.8 });
+    const coverMat = new THREE.MeshStandardMaterial({ color: "#ffffff", transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false });
+    /** a lock of four lobes, the spindle's, facing out of a bay @param {number} side -1 the front, +1 the back */
+    const lock = (side) => {
+      const sh = new THREE.Shape();
+      const [lo, li, w] = [LOCK_R / 1000, (0.45 * LOCK_R) / 1000, (0.42 * LOCK_R) / 1000];
+      // four rounded lobes on a round center: the outline traced lobe by lobe
+      for (let k = 0; k < 4; k++) {
+        const t = (k * Math.PI) / 2;
+        const c = Math.cos(t);
+        const n = Math.sin(t);
+        const pt = (/** @type {number} */ a, /** @type {number} */ b) => [a * c - b * n, a * n + b * c];
+        const [x0, y0] = pt(li, -w / 2);
+        if (k === 0) sh.moveTo(x0, y0);
+        else sh.lineTo(x0, y0);
+        const [x1, y1] = pt(lo - w / 2, -w / 2);
+        sh.lineTo(x1, y1);
+        const [xc, yc] = pt(lo - w / 2, 0);
+        sh.absarc(xc, yc, w / 2, t - Math.PI / 2, t + Math.PI / 2, false);
+        const [x2, y2] = pt(li, w / 2);
+        sh.lineTo(x2, y2);
+      }
+      sh.closePath();
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 4 / 1000, curveSegments: 12, bevelEnabled: false }), mat("lockWhite"));
+      if (side > 0) m.rotation.y = Math.PI;
+      return m;
+    };
+    /** a disc's face (a ring or a circle) facing out of a bay @param {THREE.BufferGeometry} geo @param {string | THREE.Material} m @param {number} side @param {number} y @param {string} name */
+    const face = (geo, m, side, y, name) => {
+      const mesh = new THREE.Mesh(geo, typeof m === "string" ? mat(m) : m);
+      if (side > 0) mesh.rotation.y = Math.PI;
+      mesh.position.copy(v3(cx, y, cz));
+      mesh.name = name;
+      unit.add(mesh);
+      return mesh;
+    };
+    for (const [side, k] of /** @type {[number, number][]} */ ([[-1, 0], [1, 1]])) {
+      // the panel's outer face, and the way into the cabinet from it
+      const yP = side * Y(162);
+      const into = -side;
+      const e = side < 0 ? FRONT_EDGE : BACK_EDGE;
+      const panel = new THREE.Shape();
+      panel.moveTo(X(248) / 1000, Z(520) / 1000);
+      panel.lineTo(X(e) / 1000, Z(520) / 1000);
+      panel.lineTo(X(e) / 1000, Z(156) / 1000);
+      panel.lineTo(X(248) / 1000, Z(156) / 1000);
+      panel.closePath();
+      const hole = new THREE.Path();
+      hole.absarc(cx / 1000, cz / 1000, BAY_R / 1000, 0, Math.PI * 2, true);
+      panel.holes.push(hole);
+      const pm = new THREE.Mesh(new THREE.ExtrudeGeometry(panel, { depth: PANEL_T / 1000, curveSegments: SEG, bevelEnabled: false }), mat("rackWhite"));
+      // the shape lies in x and up, extruded along three.js's z (our -y): its outer face at yP
+      pm.position.z = side < 0 ? -(yP + PANEL_T) / 1000 : -yP / 1000;
+      pm.name = `${p.name}.drive.panel.${k}`;
+      unit.add(pm);
+      const pd = side * 162;
+      for (const [n, xs, vs] of /** @type {[string, number[], number[]][]} */ ([["t", [240, e + 8], [156, 148]], ["b", [240, e + 8], [528, 520]], ["l", [240, 248], [520, 156]], ["r", [e, e + 8], [520, 156]]])) ubox(xs, side < 0 ? [pd - 1, pd + 7] : [pd - 7, pd + 1], vs, "metal", `${p.name}.drive.frame.${k}.${n}`);
+      ubox([240, e + 8], side < 0 ? [frontAt(528), pd] : [pd, -frontAt(528)], [528, 524], "rackWhite", `${p.name}.drive.floor.${k}`);
+      // the bay: a light bowl into the cabinet, its back on the block between the bays, its rim gray
+      // (the 1901A's and NCSU's photographs, empty; SMG1901A, MH26)
+      const Rt = BAY_R - 2;
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(Rt / 1000, Rt / 1000, BAY_D / 1000, SEG, 1, true), bowlMat);
+      bowl.rotation.x = Math.PI / 2;
+      bowl.position.copy(v3(cx, yP + (into * BAY_D) / 2, cz));
+      bowl.name = `${p.name}.bay.${k}`;
+      unit.add(bowl);
+      face(new THREE.CircleGeometry(Rt / 1000, SEG), "bayBowl", side, yP + into * BAY_D, `${p.name}.bay.${k}.back`);
+      face(new THREE.RingGeometry((BAY_R - 4) / 1000, (BAY_R + 8) / 1000, SEG), "tty35Dark", side, yP + side * 2, `${p.name}.bay.${k}.rim`);
+      // the spindle: a dark drum on the shaft from the bay's back, near black as in both photographs
+      // (BRO69, SMG1901A), only its lock light, its face just in front of a
+      // mounted pack's, the lock on it
+      const yF = yP + into * PACK_IN;
+      const yS = yF + side * 3;
+      const spindleLen = BAY_D - PACK_IN - 3;
+      const spindle = new THREE.Mesh(new THREE.CylinderGeometry(SPINDLE_R / 1000, SPINDLE_R / 1000, spindleLen / 1000, 48), mat("spindleDark"));
+      spindle.rotation.x = Math.PI / 2;
+      spindle.position.copy(v3(cx, yS + (into * spindleLen) / 2, cz));
+      spindle.name = `${p.name}.spindle.${k}`;
+      unit.add(spindle);
+      const lk = lock(side);
+      // extruded from the spindle's face outward (turned round at the back)
+      lk.position.copy(v3(cx, yS, cz));
+      lk.name = `${p.name}.spindle.${k}.lock`;
+      unit.add(lk);
+      // the clear plexiglas cover over the panel's opening (MH26)
+      const cover = new THREE.Mesh(new THREE.PlaneGeometry(((e - 248) * S) / 1000, ((520 - 156) * S) / 1000), coverMat);
+      if (side > 0) cover.rotation.y = Math.PI;
+      cover.position.copy(v3((X(248) + X(e)) / 2, yP + side * 4, (Z(520) + Z(156)) / 2));
+      cover.name = `${p.name}.cover.${k}`;
+      cover.userData.glass = true;
+      unit.add(cover);
+    }
+    // the two packs, mounted while AMRMX runs, both at once, as the shaft required (MH26): drive 0's
+    // NCSU's system pack, drive 1's one whose contents do not survive; each two 14-inch discs,
+    // their outer faces brown oxide (MH26), on a dark hub round the spindle (BRO69)
     const pack = new THREE.Group();
     pack.name = `${p.name}.pack`;
     unit.add(pack);
-    const r = 0.75 * R;
-    const thick = 90 * S;
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(r / 1000, r / 1000, thick / 1000, 48), [mat("tty35Dark"), mat("packBrown"), mat("packBrown")]);
-    disc.rotation.x = Math.PI / 2;
-    disc.position.copy(v3(cx, Y(panelD) + thick / 2, cz));
-    disc.name = `${p.name}.pack.face`;
-    pack.add(disc);
-    for (const [n, w, h] of /** @type {[number, number, number][]} */ ([[0, 0.5 * r, 0.12 * r], [1, 0.12 * r, 0.5 * r]])) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(w / 1000, h / 1000, (4 * S) / 1000), mat("metal"));
-      bar.position.copy(v3(cx, Y(panelD) - 2 * S, cz));
-      bar.name = `${p.name}.pack.hub.${n}`;
-      pack.add(bar);
+    for (const [side, k] of /** @type {[number, number][]} */ ([[-1, 0], [1, 1]])) {
+      const yF = side * Y(162) - side * PACK_IN;
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(PACK_R / 1000, PACK_R / 1000, PACK_T / 1000, SEG), [mat("tty35Dark"), mat("packBrown"), mat("packBrown")]);
+      disc.rotation.x = Math.PI / 2;
+      disc.position.copy(v3(cx, yF - (side * PACK_T) / 2, cz));
+      disc.name = `${p.name}.pack.${k}`;
+      pack.add(disc);
+      const hub = new THREE.Mesh(new THREE.RingGeometry(SPINDLE_R / 1000, HUB_R / 1000, 48), mat("packHub"));
+      if (side > 0) hub.rotation.y = Math.PI;
+      hub.position.copy(v3(cx, yF + side, cz));
+      hub.name = `${p.name}.pack.${k}.hub`;
+      pack.add(hub);
     }
+    // the heads (research/ncsu-tapes.md): one positioner for both packs, as DSKIO's SEEK takes a
+    // unit and M. Howard speaks of one seek motor. Its box stands beside the bays at drive 0's 3
+    // o'clock (drive 1's 9 o'clock), from the bays' rim outward, reaching toward both packs; the
+    // pancake motor (MH26) outside drive 1's face, in front of all the rest, below the shaft, its
+    // axis along the shaft's, as his photograph of drive 1's side shows them. The carriage in the box carries an
+    // arm into each pack at its middle, between its two discs, a head for each inner surface (chosen
+    // electrically, not moved: DSKIO's track bit), and a dark cover plate with rounded corners in
+    // front of each pack, behind the clear cover, which shows where the heads are (MH26). They move
+    // in toward the hub with the cylinder, 52 mm over the 203 cylinders (100 to the inch, as IBM's
+    // 2311; IBM2311), and with no pack on park outside the bay, the plate clear of a pack being
+    // mounted (viewer.js). Built at cylinder 0. The box's and the motor's places and sizes are
+    // measured from the photograph; how the motor drives the carriage is not known and not drawn
+    const heads = new THREE.Group();
+    heads.name = `${p.name}.heads`;
+    const home = cx + HEADS_OUT;
+    heads.position.x = home / 1000;
+    heads.userData.travel = [home, home - HEADS_TRAVEL, cx + HEADS_PARK_R];
+    unit.add(heads);
+    // the plate's outline, from its tip (x = 0) outward
+    const [b, q] = [PLATE_H / 2000, 10 / 1000];
+    const [x0, x1] = [0, PLATE_W / 1000];
+    const shape = new THREE.Shape();
+    shape.moveTo(x0 + q, -b);
+    shape.lineTo(x1, -b);
+    shape.lineTo(x1, b);
+    shape.lineTo(x0 + q, b);
+    shape.quadraticCurveTo(x0, b, x0, b - q);
+    shape.lineTo(x0, -b + q);
+    shape.quadraticCurveTo(x0, -b, x0 + q, -b);
+    /** a box of the carriage, from x0 to x1 out from the plate's tip, y0 to y1 (our y), z0 to z1 up @param {number[]} xs @param {number[]} ys @param {number[]} zs @param {string} m @param {string} name */
+    const part = (xs, ys, zs, m, name) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry((xs[1] - xs[0]) / 1000, (zs[1] - zs[0]) / 1000, (ys[1] - ys[0]) / 1000), mat(m));
+      mesh.position.copy(v3((xs[0] + xs[1]) / 2, (ys[0] + ys[1]) / 2, (zs[0] + zs[1]) / 2));
+      mesh.name = name;
+      heads.add(mesh);
+      return mesh;
+    };
+    // the carriage, from 100 to 140 mm out from the plate's tip: inside the box at every cylinder
+    // and parked
+    const [cIn, cOut] = [100, 140];
+    for (const [side, k] of /** @type {[number, number][]} */ ([[-1, 0], [1, 1]])) {
+      const yP = side * Y(162);
+      // the plate, 3 mm thick, between the panel's back and the pack's face
+      const yPlate = yP - side * (PANEL_T + 3);
+      const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 3 / 1000, bevelEnabled: false }), mat("rackBlack"));
+      plate.position.set(0, cz / 1000, (-yPlate - 1.5) / 1000);
+      plate.name = `${p.name}.heads.plate.${k}`;
+      heads.add(plate);
+      // the arm: from the box, out to the pack's middle in depth, then in between its discs, the
+      // heads at its tip
+      const yMid = yP - side * (PACK_IN + PACK_T / 2);
+      const yEdge = side * BOX_HALF;
+      part([cIn, cIn + 20], side < 0 ? [yMid - 1.5, yEdge] : [yEdge, yMid + 1.5], [cz - 10, cz + 10], "metal", `${p.name}.heads.strut.${k}`);
+      part([4, cIn], [yMid - 1.5, yMid + 1.5], [cz - 10, cz + 10], "metal", `${p.name}.heads.arm.${k}`);
+      part([0, 8], [yMid - 4, yMid + 4], [cz - 6, cz + 6], "tty35Dark", `${p.name}.heads.tip.${k}`);
+    }
+    // the carriage inside the box, seen when the box is: a block on the arms' struts
+    part([cIn, cOut], [-BOX_HALF + 2, BOX_HALF - 2], [cz - 25, cz + 25], "metal", `${p.name}.heads.carriage`);
+    // the positioner's box, fixed, dark: its walls, open toward the bays for the arms, so that the
+    // carriage inside shows when the panels are taken away
+    const bw = 4;
+    const [bx0, bx1, bz0, bz1] = [cx + BOX_IN, cx + BOX_OUT, cz - BOX_DOWN, cz + BOX_UP];
+    box(unit, [bx1 - bx0, 2 * BOX_HALF, bw], [(bx0 + bx1) / 2, 0, bz1 - bw], "rackBlack", `${p.name}.positioner.top`);
+    box(unit, [bx1 - bx0, 2 * BOX_HALF, bw], [(bx0 + bx1) / 2, 0, bz0], "rackBlack", `${p.name}.positioner.bottom`);
+    box(unit, [bw, 2 * BOX_HALF, bz1 - bz0 - 2 * bw], [bx1 - bw / 2, 0, bz0 + bw], "rackBlack", `${p.name}.positioner.side`);
+    for (const [side, n] of /** @type {[number, string][]} */ ([[-1, "front"], [1, "back"]])) box(unit, [bx1 - bx0, bw, bz1 - bz0 - 2 * bw], [(bx0 + bx1) / 2, side * (BOX_HALF + bw / 2), bz0 + bw], "rackBlack", `${p.name}.positioner.${n}`);
+    // the seek motor: a flat drum, a light housing round a dark face, outside drive 1's face, in
+    // front of the plate, the arm and the box, as the photograph shows nothing before it; its shaft
+    // into the box, where it drives the carriage (how, a cam and a solenoid (MH26), not drawn)
+    const yIn = Y(162) + 2;
+    const yMotor = yIn + MOTOR_T / 2;
+    const [mx, mz] = [cx + MOTOR_OUT, cz - MOTOR_DOWN];
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(MOTOR_R / 1000, MOTOR_R / 1000, MOTOR_T / 1000, 40), mat("motorWhite"));
+    motor.rotation.x = Math.PI / 2;
+    motor.position.copy(v3(mx, yMotor, mz));
+    motor.name = `${p.name}.motor`;
+    unit.add(motor);
+    const motorFace = new THREE.Mesh(new THREE.CircleGeometry(MOTOR_FACE_R / 1000, 32), mat("spindleDark"));
+    motorFace.rotation.y = Math.PI;
+    motorFace.position.copy(v3(mx, yIn + MOTOR_T + 0.5, mz));
+    motorFace.name = `${p.name}.motor.face`;
+    unit.add(motorFace);
+    const yBox = BOX_HALF + bw;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(SHAFT_R / 1000, SHAFT_R / 1000, (yIn - yBox) / 1000, 16), mat("metal"));
+    shaft.rotation.x = Math.PI / 2;
+    shaft.position.copy(v3(mx, (yIn + yBox) / 2, mz));
+    shaft.name = `${p.name}.motor.shaft`;
+    unit.add(shaft);
   }
-
 
 
   /**
@@ -1608,7 +1832,7 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     const a = boxOf(params, c.from);
     const b = boxOf(params, c.to);
     if (!a || !b) continue;
-    const pts = route(a, b, c.lead);
+    const pts = route(a, b, c.lead, c.lane);
     const color = c.kind === "analog" ? palette.analog : palette.digital;
     const material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.05, roughness: 0.6 });
     const g = new THREE.Group();
@@ -1665,26 +1889,28 @@ export function boxOf(params, name) {
 /**
  * A cable's path between two boxes: from the side of one facing the other, down to the floor,
  * along it in right angles, and up into the other. A lead (params mm) replaces an end: the cable
- * leaves its connector along the lead's points and drops to the floor from the last one.
+ * leaves its connector along the lead's points and drops to the floor from the last one. A lane
+ * moves an end's drop across its part, and the run across to a depth of its own.
  * @param {number[]} a box: x0, y0, z0, x1, y1, z1
  * @param {number[]} b
  * @param {{ from?: number[][]; to?: number[][] }} [lead]
+ * @param {{ fromX?: number; toX?: number; y?: number }} [lane]
  * @returns {THREE.Vector3[]}
  */
-export function route(a, b, lead) {
+export function route(a, b, lead, lane) {
   const floor = 15;
   /** @param {number[]} p @param {number[]} q @returns {number[][]} the end's points, connector first */
-  const end = (p, q) => {
+  const end = (p, q, /** @type {number | undefined} */ lx) => {
     // leave at the side facing the other part, a little above the floor
-    const x = (p[0] + p[3]) / 2;
+    const x = lx ?? (p[0] + p[3]) / 2;
     const yy = Math.min(p[4], Math.max(p[1], (q[1] + q[4]) / 2));
     return [[x, yy, Math.min(p[5], p[2] + 300)]];
   };
-  const fa = lead?.from ?? end(a, b);
-  const fb = lead?.to ?? end(b, a);
+  const fa = lead?.from ?? end(a, b, lane?.fromX);
+  const fb = lead?.to ?? end(b, a, lane?.toX);
   const [ax, ay] = fa[fa.length - 1];
   const [bx, by] = fb[fb.length - 1];
-  const my = (ay + by) / 2;
+  const my = lane?.y ?? (ay + by) / 2;
   /** @type {number[][]} */
   const pts = [...fa, [ax, ay, floor], [ax, my, floor], [bx, my, floor], [bx, by, floor], ...[...fb].reverse()];
   return pts.map(([px, py, pz]) => v3(px, py, pz));
