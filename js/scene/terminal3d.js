@@ -150,9 +150,10 @@ export const v3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
 // spindle and its lock, the dark center of an empty bay; the pack's hub, a ring at 0.55 of its
 // width in the brochure's; the heads' travel, 203 cylinders at 100 to the inch; the head cover
 // plate, 55 mm tall as its tip shows in M. Howard's photograph; the seek motor and the box of the
-// positioner, measured from it against the bay (the motor 0.43 of the bay across, its center 1.48
-// of the bay's radius out and 0.35 below the shaft; the box from the bay's rim to 1.9 radii out,
-// its top 0.35 above the shaft)
+// positioner, measured from it against the bay's outer lip (the motor 0.35 of the lip across, its
+// center 1.42 of the lip's radius out and 0.27 below the shaft, in front of all else; the box from
+// the bay's rim to 1.9 radii out, its top 0.35 above the shaft); the back's window ends short of
+// the motor at the right (BACK_EDGE)
 const BAY_R = 184;
 const BAY_D = 90;
 const PANEL_T = 8;
@@ -168,19 +169,24 @@ const PLATE_H = 55;
 const HEADS_OUT = 166;
 const HEADS_PARK_R = 190;
 const HEADS_TRAVEL = 52;
-const MOTOR_R = 80;
-const MOTOR_FACE_R = 37;
-const MOTOR_T = 45;
-const MOTOR_OUT = 272;
-const MOTOR_DOWN = 64;
+const MOTOR_R = 67;
+const MOTOR_FACE_R = 35;
+const MOTOR_T = 30;
+const MOTOR_OUT = 273;
+const MOTOR_DOWN = 52;
+/** The motor's drive shaft into the positioner's box. */
+const SHAFT_R = 8;
 const BOX_IN = BAY_R + 8;
 const BOX_OUT = 350;
 const BOX_UP = 64;
 const BOX_DOWN = 130;
-/** The positioner's box reaches this far toward each pack (our y, mm); the motor stands behind it toward drive 1's face. */
+/** The positioner's box reaches this far toward each pack (our y, mm); the motor stands outside drive 1's face, its shaft into the box. */
 const BOX_HALF = 110;
 /** The block between the bays, behind each bay's back by 4 mm, so that the two do not flicker at a distance (units). */
 const BAY_BACK = 74;
+/** The window's right edge at the front and at the back (the drawing's units): the back's ends sooner, clear of the motor (ours). */
+const FRONT_EDGE = 674;
+const BACK_EDGE = 643;
 
 
 /**
@@ -1440,8 +1446,8 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
    * four-lobed lock at the center (the 1901A's photograph, SMG1901A). Drive 0's pack, two 14-inch
    * discs, brown (MH26), shows while AMRMX runs, and drive 1's with it, both mounted at once
    * (MH26), its contents lost. One positioner moves the heads of both packs (DSKIO's SEEK takes a
-   * unit): its box beside the bays, behind the black panels, the seek motor before it toward drive
-   * 1's face, as M. Howard's photograph shows them; a dark head cover plate in front of each pack
+   * unit): its box beside the bays, behind the black panels, the seek motor outside drive 1's face,
+   * in front of the rest, as M. Howard's photograph shows them; a dark head cover plate in front of each pack
    * at drive 0's 3 o'clock (drive 1's 9 o'clock), showing where the heads are (MH26), moving in
    * toward the hub with the cylinder (viewer.js). The disc's size is inferred
    * (research/ncsu-tapes.md); the arms, the bays' depth, the back's panels, what the buttons but
@@ -1497,6 +1503,21 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     // and sides, its sides stopping 20 units above the cabinet
     prism([130, 240], 242, 528, 162, 148, "rackBlack", `${p.name}.frame.l`);
     prism([682, 1134], 242, 528, 162, 148, "rackBlack", `${p.name}.frame.r`).userData.cutaway = p.name;
+    // at the back, between the window (ending sooner, clear of the motor) and the black frame: black,
+    // from the bay's panel out to the slope, as the frame's back half; taken away with the panels
+    {
+      const w = new THREE.Shape();
+      w.moveTo((-162 * S) / 1000, Z(148) / 1000);
+      w.lineTo((-242 * S) / 1000, Z(528) / 1000);
+      w.lineTo((-162 * S) / 1000, Z(528) / 1000);
+      w.closePath();
+      const wedge = new THREE.Mesh(new THREE.ExtrudeGeometry(w, { depth: ((682 - BACK_EDGE - 8) * S) / 1000, bevelEnabled: false }), mat("rackBlack"));
+      wedge.rotation.y = -Math.PI / 2;
+      wedge.position.x = X(682) / 1000;
+      wedge.name = `${p.name}.frame.back`;
+      wedge.userData.cutaway = p.name;
+      unit.add(wedge);
+    }
     // between the two bays, round the shaft and its motor: black, the bays' backs on it
     ubox([240, 682], [-BAY_BACK, BAY_BACK], [528, 148], "rackBlack", `${p.name}.frame.m`);
     prism([124, 132], 242, 508, 165, 140, "rackWhite", `${p.name}.hood.l`);
@@ -1536,7 +1557,7 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     };
     for (const [n, xs] of /** @type {[string, number[]][]} */ ([["l", [124, 132]], ["a", [232, 240]], ["b", [682, 690]], ["r", [1132, 1140]]])) onSlope(xs, [528, 148], 1, "rackWhite", `${p.name}.hood.bar.${n}`, 4);
     onSlope([124, 1140], [148, 140], 1, "rackWhite", `${p.name}.hood.lip`, 4);
-    for (const [n, xs] of /** @type {[string, number[]][]} */ ([["b", [683, 690]], ["r", [1132, 1140]]])) onSlope(xs, [528, 148], 1, "rackWhite", `${p.name}.hood.back.bar.${n}`, 4, 1);
+    for (const [n, xs] of /** @type {[string, number[]][]} */ ([["b", [BACK_EDGE + 8, BACK_EDGE + 15]], ["r", [1132, 1140]]])) onSlope(xs, [528, 148], 1, "rackWhite", `${p.name}.hood.back.bar.${n}`, 4, 1);
     // the control column: six square lamp-buttons between white bars, in groups of one, three, one
     // and one, a red lamp under the first, at the heights the brochure's photograph shows the bars
     // (BRO69), the ICL 1901A's column the same but for the last button (SMG1901A). The first is
@@ -1613,10 +1634,11 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       // the panel's outer face, and the way into the cabinet from it
       const yP = side * Y(162);
       const into = -side;
+      const e = side < 0 ? FRONT_EDGE : BACK_EDGE;
       const panel = new THREE.Shape();
       panel.moveTo(X(248) / 1000, Z(520) / 1000);
-      panel.lineTo(X(674) / 1000, Z(520) / 1000);
-      panel.lineTo(X(674) / 1000, Z(156) / 1000);
+      panel.lineTo(X(e) / 1000, Z(520) / 1000);
+      panel.lineTo(X(e) / 1000, Z(156) / 1000);
       panel.lineTo(X(248) / 1000, Z(156) / 1000);
       panel.closePath();
       const hole = new THREE.Path();
@@ -1628,8 +1650,8 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       pm.name = `${p.name}.drive.panel.${k}`;
       unit.add(pm);
       const pd = side * 162;
-      for (const [n, xs, vs] of /** @type {[string, number[], number[]][]} */ ([["t", [240, 682], [156, 148]], ["b", [240, 682], [528, 520]], ["l", [240, 248], [520, 156]], ["r", [674, 682], [520, 156]]])) ubox(xs, side < 0 ? [pd - 1, pd + 7] : [pd - 7, pd + 1], vs, "metal", `${p.name}.drive.frame.${k}.${n}`);
-      ubox([240, 682], side < 0 ? [frontAt(528), pd] : [pd, -frontAt(528)], [528, 524], "rackWhite", `${p.name}.drive.floor.${k}`);
+      for (const [n, xs, vs] of /** @type {[string, number[], number[]][]} */ ([["t", [240, e + 8], [156, 148]], ["b", [240, e + 8], [528, 520]], ["l", [240, 248], [520, 156]], ["r", [e, e + 8], [520, 156]]])) ubox(xs, side < 0 ? [pd - 1, pd + 7] : [pd - 7, pd + 1], vs, "metal", `${p.name}.drive.frame.${k}.${n}`);
+      ubox([240, e + 8], side < 0 ? [frontAt(528), pd] : [pd, -frontAt(528)], [528, 524], "rackWhite", `${p.name}.drive.floor.${k}`);
       // the bay: a light bowl into the cabinet, its back on the block between the bays, its rim gray
       // (the 1901A's and NCSU's photographs, empty; SMG1901A, MH26)
       const Rt = BAY_R - 2;
@@ -1656,9 +1678,9 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       lk.name = `${p.name}.spindle.${k}.lock`;
       unit.add(lk);
       // the clear plexiglas cover over the panel's opening (MH26)
-      const cover = new THREE.Mesh(new THREE.PlaneGeometry(((674 - 248) * S) / 1000, ((520 - 156) * S) / 1000), coverMat);
+      const cover = new THREE.Mesh(new THREE.PlaneGeometry(((e - 248) * S) / 1000, ((520 - 156) * S) / 1000), coverMat);
       if (side > 0) cover.rotation.y = Math.PI;
-      cover.position.copy(v3((X(248) + X(674)) / 2, yP + side * 4, (Z(520) + Z(156)) / 2));
+      cover.position.copy(v3((X(248) + X(e)) / 2, yP + side * 4, (Z(520) + Z(156)) / 2));
       cover.name = `${p.name}.cover.${k}`;
       cover.userData.glass = true;
       unit.add(cover);
@@ -1685,8 +1707,8 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     // the heads (research/ncsu-tapes.md): one positioner for both packs, as DSKIO's SEEK takes a
     // unit and M. Howard speaks of one seek motor. Its box stands beside the bays at drive 0's 3
     // o'clock (drive 1's 9 o'clock), from the bays' rim outward, reaching toward both packs; the
-    // pancake motor (MH26) before it toward drive 1's face, below the shaft, its axis along the
-    // shaft's, as his photograph of drive 1's side shows them. The carriage in the box carries an
+    // pancake motor (MH26) outside drive 1's face, in front of all the rest, below the shaft, its
+    // axis along the shaft's, as his photograph of drive 1's side shows them. The carriage in the box carries an
     // arm into each pack at its middle, between its two discs, a head for each inner surface (chosen
     // electrically, not moved: DSKIO's track bit), and a dark cover plate with rounded corners in
     // front of each pack, behind the clear cover, which shows where the heads are (MH26). They move
@@ -1748,18 +1770,28 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     box(unit, [bx1 - bx0, 2 * BOX_HALF, bw], [(bx0 + bx1) / 2, 0, bz0], "rackBlack", `${p.name}.positioner.bottom`);
     box(unit, [bw, 2 * BOX_HALF, bz1 - bz0 - 2 * bw], [bx1 - bw / 2, 0, bz0 + bw], "rackBlack", `${p.name}.positioner.side`);
     for (const [side, n] of /** @type {[number, string][]} */ ([[-1, "front"], [1, "back"]])) box(unit, [bx1 - bx0, bw, bz1 - bz0 - 2 * bw], [(bx0 + bx1) / 2, side * (BOX_HALF + bw / 2), bz0 + bw], "rackBlack", `${p.name}.positioner.${n}`);
-    // the seek motor: a flat drum, a light housing round a dark face, toward drive 1's face
-    const yMotor = Y(162) - PANEL_T - 4 - MOTOR_T / 2;
+    // the seek motor: a flat drum, a light housing round a dark face, outside drive 1's face, in
+    // front of the plate, the arm and the box, as the photograph shows nothing before it; its shaft
+    // into the box, where it drives the carriage (how, a cam and a solenoid (MH26), not drawn)
+    const yIn = Y(162) + 2;
+    const yMotor = yIn + MOTOR_T / 2;
+    const [mx, mz] = [cx + MOTOR_OUT, cz - MOTOR_DOWN];
     const motor = new THREE.Mesh(new THREE.CylinderGeometry(MOTOR_R / 1000, MOTOR_R / 1000, MOTOR_T / 1000, 40), mat("motorWhite"));
     motor.rotation.x = Math.PI / 2;
-    motor.position.copy(v3(cx + MOTOR_OUT, yMotor, cz - MOTOR_DOWN));
+    motor.position.copy(v3(mx, yMotor, mz));
     motor.name = `${p.name}.motor`;
     unit.add(motor);
     const motorFace = new THREE.Mesh(new THREE.CircleGeometry(MOTOR_FACE_R / 1000, 32), mat("tty35Dark"));
     motorFace.rotation.y = Math.PI;
-    motorFace.position.copy(v3(cx + MOTOR_OUT, yMotor + MOTOR_T / 2 + 0.5, cz - MOTOR_DOWN));
+    motorFace.position.copy(v3(mx, yIn + MOTOR_T + 0.5, mz));
     motorFace.name = `${p.name}.motor.face`;
     unit.add(motorFace);
+    const yBox = BOX_HALF + bw;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(SHAFT_R / 1000, SHAFT_R / 1000, (yIn - yBox) / 1000, 16), mat("metal"));
+    shaft.rotation.x = Math.PI / 2;
+    shaft.position.copy(v3(mx, (yIn + yBox) / 2, mz));
+    shaft.name = `${p.name}.motor.shaft`;
+    unit.add(shaft);
   }
 
 
