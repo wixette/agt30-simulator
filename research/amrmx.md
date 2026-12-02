@@ -135,7 +135,18 @@ M. Howard recalls QUBIC's second move taking about 30 seconds or less, and wonde
 - **The times are the manual's.** An instruction that reads memory takes a 2 µs fetch and a 2 µs memory cycle, 4 µs, as the Model 5 manual's "ADD time of 4 µs including all memory references" has it (SRM5 DPR3); an immediate one 3 µs. The think averages 3.85 µs an instruction, about 260,000 a second.
 - **The time depends on the position.** QUBIC answers 111 at once with 444, then thinks, for the second move, 44 s after 122, 40 after 211, 38 after 333, 32 after 232, and 24 after 114 or 141. His 30 seconds or less is inside that range.
 
+- **The page keeps the machine's time** *(2026-12-02)*. In the page, in the Room viewpoint with the 3D view drawing, QUBIC's answer to 122 after 111 took 43.6 s of the machine's time and 43.6 s by the wall clock: the reader waits what the machine took.
+
 So the simulator is taken to be right, unless QUBIC's authors, whom he has asked, remember otherwise.
+
+## The refresh rate (2026-12-02)
+
+M. Howard recalls that much text flickered a lot: once started, the display did not stop until everything was drawn, sometimes about once a second (2026-12-01). Measured in the simulator, AMRMX's own display handler drawing its screen console on the console keyboard, with the vector times of R22:
+
+- **The frame period** is 24 ms with the banner alone (about 660 strokes), 33 ms with the date under it (790), and 39 ms with 60 characters typed at the prompt (1,090): each character of the console's size costs about 100 µs, five strokes.
+- **So a screen of text** of 1,000 characters would refresh in about 130 ms, 7–8 times a second; of 3,000, a dense screen, in about 330 ms, 3 times a second. At these rates the face flickers strongly (R14): each stroke flashes once every several of the eye's 33 ms windows and its afterglow (τ = 150 ms) fades between. Once a second would take about 10,000 characters, or a picture of some 50,000 strokes.
+
+Our timing is taken to be right: his flicker is reproduced for a full screen of text, and his once a second fits a large picture better than text. Not changed on a recollection.
 
 ## BROSE
 
