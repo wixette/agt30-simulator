@@ -97,6 +97,9 @@ Not yet asked:
 - **The drive's maker.** Do "DRI" or ICL's "2821" Twin Exchangeable Disc Store ring a bell, and does the Science Museum's ICL 1901A disc unit (SMG1901A, Pt4) look like NCSU's drive? It matches the brochure's in shape and size; [ncsu-tapes.md](ncsu-tapes.md). *(Added 2026-12-01.)*
 - **The packs and the bays.** Did a pack nearly fill its round bay, a 14-inch disc? Was the brown disc behind the window the pack, and the four-lobed cross what locked it on the spindle? Were the striped stacks in front of the drive in the 1978 photograph tape reels? *(Added 2026-12-01.)*
 - **The head cover plate.** Did it move with the heads, in toward the hub and back? And what did the label "SLOT SIDE OUT" by the window mean? *(Added 2026-12-01.)*
+- **The seek mechanism.** One seek motor for the drive, moving the heads of both packs, or one for each pack? In the 1978 photograph the motor is at drive 1's side; was there one at drive 0's too? *(Added 2026-12-02.)*
+- **The head cover plate's place.** Did the plate ride in front of the pack, where it could be seen through the plexiglas cover, with the heads between the discs behind it? *(Added 2026-12-02.)*
+- **The drive's buttons.** On which side of NCSU's drive was the row of five or six buttons (spin up and down, a write-protect for each pack, the error light)? *(Added 2026-12-02; from the call of 2026-11-19.)*
 - **Depth cueing in QUBIC (R22).** Were QUBIC's far levels dimmer than the near ones? QUBIC loads the array's registers 21 and 22 (0.324 and 0.75), which change nothing in the simulator; if the far levels were dimmer, they may be the depth cue's settings. *(Added 2026-11-29.)*
 - **QUBIC and the light pen.** Was QUBIC ever played with the light pen? Its display package records pen hits, but its own code reads moves from the Teletype. *(Added 2026-11-29.)*
 - **QUBIC's dials.** Dial 3 sizes the board and 0–2 turn it; did dials 4 and 5 do anything? And D10 bit 14, which QUBIC sets and keeps?

@@ -855,7 +855,7 @@ export class TerminalView {
       /** @type {THREE.MeshStandardMaterial} */ (k.material).color.copy(down ? this.amber : k.userData.restColor);
     }
     // the disk drive: NCSU's pack in it while AMRMX runs, its heads' plate following the cylinder
-    // the heads are on (a seek of 15 ms eased over a few frames, to be seen), READY lit, the busy
+    // the heads are on (eased over a few frames, as a seek of 30 to 145 ms takes them), READY lit, the busy
     // lamp during a transfer
     const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
@@ -930,6 +930,7 @@ function palette() {
     packHub: token("--pack-hub", "#2e2a26"),
     bayBowl: token("--bay-bowl", "#d8d4c8"),
     lockWhite: token("--lock-white", "#e6e4de"),
+    motorWhite: token("--motor-white", "#d6d4cc"),
     kbPlate: token("--kb-plate", "#9b9993"),
     kbWell: token("--kb-well", "#7d7b76"),
     kbKey: token("--kb-key", "#b4b2ac"),

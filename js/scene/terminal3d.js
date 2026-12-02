@@ -114,6 +114,7 @@ export const DEFAULT_PALETTE = {
   packHub: "#2e2a26",
   bayBowl: "#d8d4c8",
   lockWhite: "#e6e4de",
+  motorWhite: "#d6d4cc",
   kbPlate: "#9b9993",
   kbWell: "#7d7b76",
   kbKey: "#b4b2ac",
@@ -146,7 +147,11 @@ export const v3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
 // the disk drive's bays, pack and heads, mm (research/ncsu-tapes.md): the bay's opening, from
 // the brochure's and the 1901A's photographs; a pack of 14-inch discs, the period's size; the
 // spindle and its lock, the dark center of an empty bay; the pack's hub, a ring at 0.55 of its
-// width in the brochure's; the heads' travel, 203 cylinders at 100 to the inch
+// width in the brochure's; the heads' travel, 203 cylinders at 100 to the inch; the head cover
+// plate, 55 mm tall as its tip shows in M. Howard's photograph; the seek motor and the box of the
+// positioner, measured from it against the bay (the motor 0.43 of the bay across, its center 1.48
+// of the bay's radius out and 0.35 below the shaft; the box from the bay's rim to 1.9 radii out,
+// its top 0.35 above the shaft)
 const BAY_R = 184;
 const BAY_D = 90;
 const PANEL_T = 8;
@@ -157,12 +162,22 @@ const SPINDLE_R = 80;
 const HUB_R = 98;
 const LOCK_R = 42;
 const PLATE_W = 110;
-const PLATE_H = 40;
-const HEADS_OUT = 160;
+const PLATE_H = 55;
+/** The plate's tip from the shaft at cylinder 0, the outermost, and when parked with no pack on. */
+const HEADS_OUT = 166;
+const HEADS_PARK_R = 190;
 const HEADS_TRAVEL = 52;
-const HEADS_PARK = 45;
-const MOTOR_R = 75;
-const MOTOR_T = 50;
+const MOTOR_R = 80;
+const MOTOR_FACE_R = 37;
+const MOTOR_T = 45;
+const MOTOR_OUT = 272;
+const MOTOR_DOWN = 64;
+const BOX_IN = BAY_R + 8;
+const BOX_OUT = 350;
+const BOX_UP = 64;
+const BOX_DOWN = 130;
+/** The positioner's box reaches this far toward each pack (our y, mm); the motor stands behind it toward drive 1's face. */
+const BOX_HALF = 110;
 /** The block between the bays reaches from the back of one to the back of the other (units). */
 const BAY_BACK = 78;
 
@@ -1417,17 +1432,20 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
    * white front between black side plates, which stand 100 units lower as its feet. On it a head
    * unit, its profile a trapezoid leaning in at front and back, under a white hood whose sloped
    * front frames three openings: at the left, a black panel with a lamp and two groups of four
-   * buttons; in the middle, a vertical white panel with a round bay; at the right, a black panel
-   * with a dark window and Adage's name. The back mirrors the middle opening: the two packs' bays
-   * on one shaft, drive 0's at the front and drive 1's at the back (PRM1, DSKIO; MH26), each a
-   * light bowl behind a clear cover with the spindle and its four-lobed lock at the center (the
-   * 1901A's photograph, SMG1901A). Drive 0's pack, two 14-inch discs, brown (MH26), shows while
-   * AMRMX runs, and drive 1's with it, both mounted at once (MH26), its contents lost. One carriage carries the heads of both packs, a dark
-   * plate at each pack's edge coming in at drive 0's 3 o'clock, toward the hub with the cylinder
-   * (viewer.js). The disc's size is inferred (research/ncsu-tapes.md); the plates, the bays'
-   * depth, the back's panel, the lamps (the square READY, the first button lit during a
-   * transfer) and the scale are ours: the drive as tall as the scope's top less 10 cm, after the
-   * photograph.
+   * buttons; in the middle, a vertical white panel with a round bay; at the right, an opaque
+   * black panel held by two screws, with Adage's name. The back mirrors the middle and right
+   * openings: the two packs' bays on one shaft, drive 0's at the front and drive 1's at the back
+   * (PRM1, DSKIO; MH26), each a light bowl behind a clear cover with the spindle and its
+   * four-lobed lock at the center (the 1901A's photograph, SMG1901A). Drive 0's pack, two 14-inch
+   * discs, brown (MH26), shows while AMRMX runs, and drive 1's with it, both mounted at once
+   * (MH26), its contents lost. One positioner moves the heads of both packs (DSKIO's SEEK takes a
+   * unit): its box beside the bays, behind the black panels, the seek motor before it toward drive
+   * 1's face, as M. Howard's photograph shows them; a dark head cover plate in front of each pack
+   * at drive 0's 3 o'clock (drive 1's 9 o'clock), showing where the heads are (MH26), moving in
+   * toward the hub with the cylinder (viewer.js). The disc's size is inferred
+   * (research/ncsu-tapes.md); the arms, the bays' depth, the back's panels, the lamps (the square
+   * READY, the first button lit during a transfer) and the scale are ours: the drive as tall as
+   * the scope's top less 10 cm, after the photograph.
    * @param {PartDef} p
    * @param {THREE.Group} g
    */
@@ -1521,15 +1539,12 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     // the control panel: a lamp and two groups of four buttons
     onSlope([162, 202], [224, 184], 2, "lampOff", `${p.name}.lamp.ready`, 3);
     [264, 292, 321, 347, 394, 422, 451, 477].forEach((v, k) => onSlope([162, 202], [v + 8, v], 2, k === 0 ? "lampOff" : "metal", k === 0 ? `${p.name}.lamp.busy` : `${p.name}.button.${k}`, 3));
-    // the dark panel over the heads' motor, at the front and the back alike (ours: the mechanism is
-    // at the same side for both packs): a dark window, Adage's name under the front's. A close look
-    // takes them and the black frame behind them away, to show the motor and the carriage
-    const glass = new THREE.MeshStandardMaterial({ color: "#333333", transparent: true, opacity: 0.55, roughness: 0.2 });
-    for (const [side, n] of /** @type {[number, string][]} */ ([[-1, ""], [1, ".back"]])) {
-      const win = onSlope([730, 1092], [448, 188], 6, glass, `${p.name}.window${n}`, 2, side);
-      win.userData.glass = true;
-      win.userData.cutaway = p.name;
-    }
+    // the black panel over the heads' mechanism, opaque and held by two screws at its top, as the
+    // brochure's and the 1901A's (whose is gray, with vents) show; at the back too, by the same side
+    // (ours: no photograph shows the back). Adage's name under the front's. A close look takes the
+    // panels away, to show the motor and the carriage
+    for (const [side, n] of /** @type {[number, string][]} */ ([[-1, ""], [1, ".back"]]))
+      for (const [k, xs] of /** @type {[number, number[]][]} */ ([[0, [791, 801]], [1, [1043, 1053]]])) onSlope(xs, [178, 168], 1, "metal", `${p.name}.screw${n}.${k}`, 3, side).userData.cutaway = p.name;
     onSlope([987, 1067], [487, 467], 2, "metal", `${p.name}.logo`, 2).userData.cutaway = p.name;
     // the two packs' bays, on one shaft: drive 0's at the front, drive 1's at the back, each in a
     // vertical white panel at the slope's top line, framed in gray, over a white recess floor
@@ -1645,59 +1660,84 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       hub.name = `${p.name}.pack.${k}.hub`;
       pack.add(hub);
     }
-    // the heads: one carriage for both packs, as DSKIO's SEEK takes a unit, driven by one pancake
-    // motor (MH26) between the packs at drive 0's 3 o'clock (drive 1's 9 o'clock). From it an arm
-    // goes into each pack at the pack's middle, between its two discs, with a head for each inner
-    // surface, chosen electrically, not moved (DSKIO's track bit); over each arm a dark cover plate
-    // with rounded corners (MH26). The carriage moves in toward the hub with the cylinder, 52 mm
-    // over the 203 cylinders (100 to the inch, as IBM's 2311; IBM2311), and parks outside the bay
-    // when no pack is on (viewer.js). Built at cylinder 0, the outermost; the motor's place by M.
-    // Howard's photograph, the carriage, the rack and every size ours
+    // the heads (research/ncsu-tapes.md): one positioner for both packs, as DSKIO's SEEK takes a
+    // unit and M. Howard speaks of one seek motor. Its box stands beside the bays at drive 0's 3
+    // o'clock (drive 1's 9 o'clock), from the bays' rim outward, reaching toward both packs; the
+    // pancake motor (MH26) before it toward drive 1's face, below the shaft, its axis along the
+    // shaft's, as his photograph of drive 1's side shows them. The carriage in the box carries an
+    // arm into each pack at its middle, between its two discs, a head for each inner surface (chosen
+    // electrically, not moved: DSKIO's track bit), and a dark cover plate with rounded corners in
+    // front of each pack, behind the clear cover, which shows where the heads are (MH26). They move
+    // in toward the hub with the cylinder, 52 mm over the 203 cylinders (100 to the inch, as IBM's
+    // 2311; IBM2311), and with no pack on park outside the bay, the plate clear of a pack being
+    // mounted (viewer.js). Built at cylinder 0. The box's and the motor's places and sizes are
+    // measured from the photograph; how the motor drives the carriage is not known and not drawn
     const heads = new THREE.Group();
     heads.name = `${p.name}.heads`;
-    const home = cx + HEADS_OUT + PLATE_W / 2;
+    const home = cx + HEADS_OUT;
     heads.position.x = home / 1000;
-    heads.userData.travel = [home, home - HEADS_TRAVEL, home + HEADS_PARK];
+    heads.userData.travel = [home, home - HEADS_TRAVEL, cx + HEADS_PARK_R];
     unit.add(heads);
-    const [a, b, q] = [PLATE_W / 2000, PLATE_H / 2000, 8 / 1000];
+    // the plate's outline, from its tip (x = 0) outward
+    const [b, q] = [PLATE_H / 2000, 10 / 1000];
+    const [x0, x1] = [0, PLATE_W / 1000];
     const shape = new THREE.Shape();
-    shape.moveTo(-a + q, -b);
-    shape.lineTo(a - q, -b);
-    shape.quadraticCurveTo(a, -b, a, -b + q);
-    shape.lineTo(a, b - q);
-    shape.quadraticCurveTo(a, b, a - q, b);
-    shape.lineTo(-a + q, b);
-    shape.quadraticCurveTo(-a, b, -a, b - q);
-    shape.lineTo(-a, -b + q);
-    shape.quadraticCurveTo(-a, -b, -a + q, -b);
-    /** a box of the carriage, centered at x (from the plates' middle), our y and height @param {number[]} size @param {number[]} at @param {string} m @param {string} name */
-    const part = (size, at, m, name) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0] / 1000, size[2] / 1000, size[1] / 1000), mat(m));
-      mesh.position.copy(v3(at[0], at[1], at[2]));
+    shape.moveTo(x0 + q, -b);
+    shape.lineTo(x1, -b);
+    shape.lineTo(x1, b);
+    shape.lineTo(x0 + q, b);
+    shape.quadraticCurveTo(x0, b, x0, b - q);
+    shape.lineTo(x0, -b + q);
+    shape.quadraticCurveTo(x0, -b, x0 + q, -b);
+    /** a box of the carriage, from x0 to x1 out from the plate's tip, y0 to y1 (our y), z0 to z1 up @param {number[]} xs @param {number[]} ys @param {number[]} zs @param {string} m @param {string} name */
+    const part = (xs, ys, zs, m, name) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry((xs[1] - xs[0]) / 1000, (zs[1] - zs[0]) / 1000, (ys[1] - ys[0]) / 1000), mat(m));
+      mesh.position.copy(v3((xs[0] + xs[1]) / 2, (ys[0] + ys[1]) / 2, (zs[0] + zs[1]) / 2));
       mesh.name = name;
       heads.add(mesh);
       return mesh;
     };
-    const mid = Y(162) - PACK_IN - PACK_T / 2;
+    // the carriage, from 100 to 140 mm out from the plate's tip: inside the box at every cylinder
+    // and parked
+    const [cIn, cOut] = [100, 140];
     for (const [side, k] of /** @type {[number, number][]} */ ([[-1, 0], [1, 1]])) {
-      // the plate over the arm, at the pack's middle, 6 mm thick
-      const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 6 / 1000, bevelEnabled: false }), mat("rackBlack"));
-      plate.position.set(0, cz / 1000, (-side * mid - 3) / 1000);
+      const yP = side * Y(162);
+      // the plate, 3 mm thick, between the panel's back and the pack's face
+      const yPlate = yP - side * (PANEL_T + 3);
+      const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 3 / 1000, bevelEnabled: false }), mat("rackBlack"));
+      plate.position.set(0, cz / 1000, (-yPlate - 1.5) / 1000);
       plate.name = `${p.name}.heads.plate.${k}`;
       heads.add(plate);
-      // the heads, at the arm's tip
-      part([12, 10, 14], [-PLATE_W / 2 + 6, side * mid, cz], "metal", `${p.name}.heads.tip.${k}`);
+      // the arm: from the box, out to the pack's middle in depth, then in between its discs, the
+      // heads at its tip
+      const yMid = yP - side * (PACK_IN + PACK_T / 2);
+      const yEdge = side * BOX_HALF;
+      part([cIn, cIn + 20], side < 0 ? [yMid - 1.5, yEdge] : [yEdge, yMid + 1.5], [cz - 10, cz + 10], "metal", `${p.name}.heads.strut.${k}`);
+      part([4, cIn], [yMid - 1.5, yMid + 1.5], [cz - 10, cz + 10], "metal", `${p.name}.heads.arm.${k}`);
+      part([0, 8], [yMid - 4, yMid + 4], [cz - 6, cz + 6], "tty35Dark", `${p.name}.heads.tip.${k}`);
     }
-    // the carriage joining the two arms, outside the bays, and its rack to the motor
-    part([30, 2 * mid + 20, 50], [PLATE_W / 2 + 15, 0, cz], "tty35Dark", `${p.name}.heads.carriage`);
-    part([110, 12, 12], [PLATE_W / 2 + 30 + 55, 0, cz - MOTOR_R - 8], "metal", `${p.name}.heads.rack`);
-    // the motor: a flat drum, its axis along the shaft's, between the packs, over the rack
-    const motorX = home + PLATE_W / 2 + 30 + 60;
-    const motor = new THREE.Mesh(new THREE.CylinderGeometry(MOTOR_R / 1000, MOTOR_R / 1000, MOTOR_T / 1000, 40), [mat("tty35Dark"), mat("metal"), mat("metal")]);
+    // the carriage inside the box, seen when the box is: a block on the arms' struts
+    part([cIn, cOut], [-BOX_HALF + 2, BOX_HALF - 2], [cz - 25, cz + 25], "metal", `${p.name}.heads.carriage`);
+    // the positioner's box, fixed, dark: its walls, open toward the bays for the arms, so that the
+    // carriage inside shows when the panels are taken away
+    const bw = 4;
+    const [bx0, bx1, bz0, bz1] = [cx + BOX_IN, cx + BOX_OUT, cz - BOX_DOWN, cz + BOX_UP];
+    box(unit, [bx1 - bx0, 2 * BOX_HALF, bw], [(bx0 + bx1) / 2, 0, bz1 - bw], "rackBlack", `${p.name}.positioner.top`);
+    box(unit, [bx1 - bx0, 2 * BOX_HALF, bw], [(bx0 + bx1) / 2, 0, bz0], "rackBlack", `${p.name}.positioner.bottom`);
+    box(unit, [bw, 2 * BOX_HALF, bz1 - bz0 - 2 * bw], [bx1 - bw / 2, 0, bz0 + bw], "rackBlack", `${p.name}.positioner.side`);
+    for (const [side, n] of /** @type {[number, string][]} */ ([[-1, "front"], [1, "back"]])) box(unit, [bx1 - bx0, bw, bz1 - bz0 - 2 * bw], [(bx0 + bx1) / 2, side * (BOX_HALF + bw / 2), bz0 + bw], "rackBlack", `${p.name}.positioner.${n}`);
+    // the seek motor: a flat drum, a light housing round a dark face, toward drive 1's face
+    const yMotor = Y(162) - PANEL_T - 4 - MOTOR_T / 2;
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(MOTOR_R / 1000, MOTOR_R / 1000, MOTOR_T / 1000, 40), mat("motorWhite"));
     motor.rotation.x = Math.PI / 2;
-    motor.position.copy(v3(motorX, 0, cz));
+    motor.position.copy(v3(cx + MOTOR_OUT, yMotor, cz - MOTOR_DOWN));
     motor.name = `${p.name}.motor`;
     unit.add(motor);
+    const motorFace = new THREE.Mesh(new THREE.CircleGeometry(MOTOR_FACE_R / 1000, 32), mat("tty35Dark"));
+    motorFace.rotation.y = Math.PI;
+    motorFace.position.copy(v3(cx + MOTOR_OUT, yMotor + MOTOR_T / 2 + 0.5, cz - MOTOR_DOWN));
+    motorFace.name = `${p.name}.motor.face`;
+    unit.add(motorFace);
   }
 
 
