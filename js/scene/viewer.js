@@ -291,8 +291,8 @@ export class TerminalView {
         this.consoleKeys.push(o);
       }
     });
-    /** The disk drives: each one's heads' plate, where it is drawn now, its pack and its lamps,
-     * READY and busy (R24; BRO69, MH26). */
+    /** The disk drives: each one's heads' plate, where it is drawn now, its pack and its READY
+     * button-lamp (R16; BRO69, MH26). */
     this.drives = ["disk.0"].map((name) => {
       const root = this.built.root;
       const own = (/** @type {string} */ n) => {
@@ -303,7 +303,7 @@ export class TerminalView {
         return { mesh: m, off: /** @type {THREE.MeshStandardMaterial} */ (m.material).color.clone() };
       };
       const heads = root.getObjectByName(`${name}.heads`) ?? null;
-      return { heads, at: heads?.userData.travel?.[0] ?? 0, pack: root.getObjectByName(`${name}.pack`) ?? null, ready: own(`${name}.lamp.ready`), busy: own(`${name}.lamp.busy`), busyUntil: 0 };
+      return { heads, at: heads?.userData.travel?.[0] ?? 0, pack: root.getObjectByName(`${name}.pack`) ?? null, ready: own(`${name}.lamp.ready`) };
     });
     this.lampOn = new THREE.Color(token("--lamp-on", "#ffd36b"));
     /** @type {Record<string, { n: number; at: number }>} the counts the cables' traffic is read from */
@@ -855,14 +855,13 @@ export class TerminalView {
       /** @type {THREE.MeshStandardMaterial} */ (k.material).color.copy(down ? this.amber : k.userData.restColor);
     }
     // the disk drive: NCSU's pack in it while AMRMX runs, its heads' plate following the cylinder
-    // the heads are on (eased over a few frames, as a seek of 30 to 145 ms takes them), READY lit, the busy
-    // lamp during a transfer
+    // the heads are on (eased over a few frames, as a seek of 30 to 145 ms takes them), READY lit while the
+    // packs are on
     const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.drives.forEach((dv, n) => {
       const disk = n === 0 ? agt.bare?.disk ?? null : null;
       if (dv.pack) dv.pack.visible = disk !== null;
-      if (disk?.busy) dv.busyUntil = now + 80;
       const travel = /** @type {number[] | undefined} */ (dv.heads?.userData.travel);
       if (dv.heads && travel) {
         // parked outside the bay when no pack is on
@@ -871,7 +870,6 @@ export class TerminalView {
         dv.heads.position.x = dv.at / 1000;
       }
       if (dv.ready) /** @type {THREE.MeshStandardMaterial} */ (dv.ready.mesh.material).color.copy(disk ? this.lampOn : dv.ready.off);
-      if (dv.busy) /** @type {THREE.MeshStandardMaterial} */ (dv.busy.mesh.material).color.copy(dv.busyUntil > now ? this.lampOn : dv.busy.off);
     });
     // a pedal held down, on the floor or in the strip, is down there too, its treadle amber
     this.treadles.forEach((p, n) => {
@@ -931,6 +929,7 @@ function palette() {
     bayBowl: token("--bay-bowl", "#d8d4c8"),
     lockWhite: token("--lock-white", "#e6e4de"),
     motorWhite: token("--motor-white", "#d6d4cc"),
+    buttonFace: token("--button-face", "#8f8160"),
     kbPlate: token("--kb-plate", "#9b9993"),
     kbWell: token("--kb-well", "#7d7b76"),
     kbKey: token("--kb-key", "#b4b2ac"),

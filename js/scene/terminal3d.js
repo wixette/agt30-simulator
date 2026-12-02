@@ -115,6 +115,7 @@ export const DEFAULT_PALETTE = {
   bayBowl: "#d8d4c8",
   lockWhite: "#e6e4de",
   motorWhite: "#d6d4cc",
+  buttonFace: "#8f8160",
   kbPlate: "#9b9993",
   kbWell: "#7d7b76",
   kbKey: "#b4b2ac",
@@ -1431,8 +1432,8 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
    * proportions of a drawing of it made for the simulator from that photograph (U). A cabinet: a
    * white front between black side plates, which stand 100 units lower as its feet. On it a head
    * unit, its profile a trapezoid leaning in at front and back, under a white hood whose sloped
-   * front frames three openings: at the left, a black panel with a lamp and two groups of four
-   * buttons; in the middle, a vertical white panel with a round bay; at the right, an opaque
+   * front frames three openings: at the left, a black column of six square lamp-buttons between
+   * white bars and a red lamp, as the brochure's and the 1901A's show them; in the middle, a vertical white panel with a round bay; at the right, an opaque
    * black panel held by two screws, with Adage's name. The back mirrors the middle and right
    * openings: the two packs' bays on one shaft, drive 0's at the front and drive 1's at the back
    * (PRM1, DSKIO; MH26), each a light bowl behind a clear cover with the spindle and its
@@ -1443,8 +1444,8 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
    * 1's face, as M. Howard's photograph shows them; a dark head cover plate in front of each pack
    * at drive 0's 3 o'clock (drive 1's 9 o'clock), showing where the heads are (MH26), moving in
    * toward the hub with the cylinder (viewer.js). The disc's size is inferred
-   * (research/ncsu-tapes.md); the arms, the bays' depth, the back's panels, the lamps (the square
-   * READY, the first button lit during a transfer) and the scale are ours: the drive as tall as
+   * (research/ncsu-tapes.md); the arms, the bays' depth, the back's panels, what the buttons but
+   * READY do, the buttons' depth and the scale are ours: the drive as tall as
    * the scope's top less 10 cm, after the photograph.
    * @param {PartDef} p
    * @param {THREE.Group} g
@@ -1536,9 +1537,30 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     for (const [n, xs] of /** @type {[string, number[]][]} */ ([["l", [124, 132]], ["a", [232, 240]], ["b", [682, 690]], ["r", [1132, 1140]]])) onSlope(xs, [528, 148], 1, "rackWhite", `${p.name}.hood.bar.${n}`, 4);
     onSlope([124, 1140], [148, 140], 1, "rackWhite", `${p.name}.hood.lip`, 4);
     for (const [n, xs] of /** @type {[string, number[]][]} */ ([["b", [683, 690]], ["r", [1132, 1140]]])) onSlope(xs, [528, 148], 1, "rackWhite", `${p.name}.hood.back.bar.${n}`, 4, 1);
-    // the control panel: a lamp and two groups of four buttons
-    onSlope([162, 202], [224, 184], 2, "lampOff", `${p.name}.lamp.ready`, 3);
-    [264, 292, 321, 347, 394, 422, 451, 477].forEach((v, k) => onSlope([162, 202], [v + 8, v], 2, k === 0 ? "lampOff" : "metal", k === 0 ? `${p.name}.lamp.busy` : `${p.name}.button.${k}`, 3));
+    // the control column: six square lamp-buttons between white bars, in groups of one, three, one
+    // and one, a red lamp under the first, at the heights the brochure's photograph shows the bars
+    // (BRO69), the ICL 1901A's column the same but for the last button (SMG1901A). The first is
+    // READY, lit while the packs are up to speed (viewer.js); what the others do is ours, after M.
+    // Howard's list (MH26): START, STOP and one unknown, then each pack's write-protect, unlit
+    const bars = [[180, 209], [264, 292, 321, 349], [406, 434], [452, 481]];
+    const faces = ["lamp.ready", "button.start", "button.stop", "button.2", "button.protect.0", "button.protect.1"];
+    let nextFace = 0;
+    for (const group of bars) {
+      group.forEach((v, k) => {
+        onSlope([168, 196], [v + 2, v - 2], 5, "lockWhite", `${p.name}.bar.${v}`, 10);
+        if (k > 0) onSlope([169, 195], [v - 3, group[k - 1] + 3], 4, "buttonFace", `${p.name}.${faces[nextFace++]}`, 8);
+      });
+    }
+    {
+      // the error lamp, round, unlit (MH26's "an error light"; the 1901A's red lamp)
+      const v = 237;
+      const r = (4 * S) / 1000;
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(r, r, (3 * S) / 1000, 16), mat("lampRed"));
+      lamp.position.copy(v3(X(182), Y(frontAt(v) - 1.5), Z(v)));
+      lamp.rotation.x = Math.PI / 2 - lean;
+      lamp.name = `${p.name}.lamp.check`;
+      unit.add(lamp);
+    }
     // the black panel over the heads' mechanism, opaque and held by two screws at its top, as the
     // brochure's and the 1901A's (whose is gray, with vents) show; at the back too, by the same side
     // (ours: no photograph shows the back). Adage's name under the front's. A close look takes the
