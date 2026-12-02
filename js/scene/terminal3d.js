@@ -179,8 +179,8 @@ const BOX_UP = 64;
 const BOX_DOWN = 130;
 /** The positioner's box reaches this far toward each pack (our y, mm); the motor stands behind it toward drive 1's face. */
 const BOX_HALF = 110;
-/** The block between the bays reaches from the back of one to the back of the other (units). */
-const BAY_BACK = 78;
+/** The block between the bays, behind each bay's back by 4 mm, so that the two do not flicker at a distance (units). */
+const BAY_BACK = 74;
 
 
 /**
