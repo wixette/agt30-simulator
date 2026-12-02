@@ -66,6 +66,7 @@ What we have learned from people who knew the machine, and what they have allowe
   - **The console keyboard.** At NCSU it was sunk into the table top, its keys gray, in front of the scope (the 1978 photograph).
   - **QUBIC.** As he recalls, its second move took about 30 seconds or less; something seems to spin in the simulator. He has asked the two people who know QUBIC best. 3DTTT and TTT3D were probably the names of its two halves, the computation in FORTRAN IV and the display in assembler. He has early marked-up listings of its first version, which ran on the Ambilog 200.
   - **Listings.** He has the editor, the assembler, FORTRAN II (the Ambilog's) and FORTRAN IV on paper, no monitor listings, and has ordered a document scanner to start extracting the assembler's, compiler's and editor's source. ADAGE_SLS is in his GitHub repository (MH25).
+- **2026-12-02.** We sent v0.0.8, answering his points of 2026-12-01 in his numbering: R and the loaders tried (no R in AMRMX's table; LODE, LD1 and LAG on a volume the dump lacks), so our loader stays, and his ADPET found; BROSE noted; the drive rebuilt from his photographs, the brochure and the ICL 1901A's (two bays on one shaft, the plexiglas covers, the head cover plate at 3 o'clock moving with each seek, the pancake motor beside drive 1's bay, seeks of 30 to 145 ms); the refresh measured (a dense screen of text about three times a second, flickering; once a second would take a much bigger picture); the keyboard sunk, its keys gray; QUBIC's second move 24 to 44 s at the manual's speeds, the browser keeping that pace, his experts' answer awaited. We thanked him for the SLS and said that, of the listings he will scan, FORTRAN IV would help most. Five pictures: the drive's front, its controls, its back opened, the console desk, and the Science Museum's photograph of the 1901A's disc unit (SMG1901A, reference only). Four questions, most important first (below).
 
 ## Open questions
 
@@ -92,14 +93,20 @@ Asked on 2026-11-29, with v0.0.7, in this order, the rest held back as settled b
 6. How long QUBIC took to answer a move (*QUBIC's thinking time*).
 The 12-inch picture was explained, not asked.
 
+Asked on 2026-12-02, with v0.0.8, in this order, the rest held back as before:
+1. Whether NCSU's drive had the brochure's column of six buttons at the front left, grouped 1, 3, 1, 1, with a red lamp under the top one, the top one READY and the last two the write-protects (*The drive's buttons*).
+2. One seek motor for both packs' heads, or one for each pack (*The seek mechanism*).
+3. Whether the 1901A's disc unit looks like NCSU's drive (*The drive's maker*).
+4. Whether a pack nearly filled the white bowl, as 14-inch discs would (*The packs and the bays*).
+
 Not yet asked:
 
-- **The drive's maker.** Do "DRI" or ICL's "2821" Twin Exchangeable Disc Store ring a bell, and does the Science Museum's ICL 1901A disc unit (SMG1901A, Pt4) look like NCSU's drive? It matches the brochure's in shape and size; [ncsu-tapes.md](ncsu-tapes.md). *(Added 2026-12-01.)*
-- **The packs and the bays.** Did a pack nearly fill its round bay, a 14-inch disc? Was the brown disc behind the window the pack, and the four-lobed cross what locked it on the spindle? Were the striped stacks in front of the drive in the 1978 photograph tape reels? *(Added 2026-12-01.)*
+- **The drive's maker.** Do "DRI" or ICL's "2821" Twin Exchangeable Disc Store ring a bell, and does the Science Museum's ICL 1901A disc unit (SMG1901A, Pt4) look like NCSU's drive? It matches the brochure's in shape and size; [ncsu-tapes.md](ncsu-tapes.md). *(Added 2026-12-01.)* *(Asked 2026-12-02.)*
+- **The packs and the bays.** Did a pack nearly fill its round bay, a 14-inch disc? Was the brown disc behind the window the pack, and the four-lobed cross what locked it on the spindle? Were the striped stacks in front of the drive in the 1978 photograph tape reels? *(Added 2026-12-01.)* *(Asked 2026-12-02.)*
 - **The head cover plate.** Did it move with the heads, in toward the hub and back? And what did the label "SLOT SIDE OUT" by the window mean? *(Added 2026-12-01.)*
-- **The seek mechanism.** One seek motor for the drive, moving the heads of both packs, or one for each pack? In the 1978 photograph the motor is at drive 1's side; was there one at drive 0's too? *(Added 2026-12-02.)*
+- **The seek mechanism.** One seek motor for the drive, moving the heads of both packs, or one for each pack? In the 1978 photograph the motor is at drive 1's side; was there one at drive 0's too? *(Added 2026-12-02.)* *(Asked 2026-12-02.)*
 - **The head cover plate's place.** Did the plate ride in front of the pack, where it could be seen through the plexiglas cover, with the heads between the discs behind it? *(Added 2026-12-02.)*
-- **The drive's buttons.** The brochure's drive has six square lamp-buttons in a column at the front left, in groups of one, three, one and one, a red lamp under the first ([ncsu-tapes.md](ncsu-tapes.md)). Was NCSU's panel like that, or a row on the drive's side? And which button did what: is the top one READY, the last two the packs' write-protects? *(Added 2026-12-02; from the call of 2026-11-19; reworded 2026-12-02.)*
+- **The drive's buttons.** The brochure's drive has six square lamp-buttons in a column at the front left, in groups of one, three, one and one, a red lamp under the first ([ncsu-tapes.md](ncsu-tapes.md)). Was NCSU's panel like that, or a row on the drive's side? And which button did what: is the top one READY, the last two the packs' write-protects? *(Added 2026-12-02; from the call of 2026-11-19; reworded 2026-12-02.)* *(Asked 2026-12-02.)*
 - **Depth cueing in QUBIC (R22).** Were QUBIC's far levels dimmer than the near ones? QUBIC loads the array's registers 21 and 22 (0.324 and 0.75), which change nothing in the simulator; if the far levels were dimmer, they may be the depth cue's settings. *(Added 2026-11-29.)*
 - **QUBIC and the light pen.** Was QUBIC ever played with the light pen? Its display package records pen hits, but its own code reads moves from the Teletype. *(Added 2026-11-29.)*
 - **QUBIC's dials.** Dial 3 sizes the board and 0–2 turn it; did dials 4 and 5 do anything? And D10 bit 14, which QUBIC sets and keeps?
