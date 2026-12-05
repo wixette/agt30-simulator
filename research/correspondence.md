@@ -7,6 +7,11 @@ What we have learned from people who knew the machine, and what they have allowe
 - **2026-11-05.** We wrote to thank him for his history of the NCSU lab (NCSU) and to ask about his photographs. He replied that we may use any of the photographs, credited to him and graphics-history.org, and introduced us to M. Howard, who has manuals and software of the AGT.
 - **2026-11-10.** We sent the v0.0.1 pre-release.
 - **2026-11-29.** One of his photographs, the NCSU console (the site's "3D modeling & display"), copied into the repository for the README, under the permission of 2026-11-05 and credited as he asked.
+- **2026-12-05.** He wrote that he had updated his page (NCSU): its AGT-30 section now links to the simulator's repository and to M. Howard's (MH25); a new Games section shows the three pictures we had sent M. Howard (Space War, QUBIC, LIFE), each marked as from the simulator; and M. Howard's photograph of himself at the machine in 1978 is on it. What the page says, as it bears on the simulator:
+  - **QUBIC.** D. Ogden wrote a 4 × 4 × 4 tic-tac-toe for an AI class, with a 3D display routine for the AGT-30, so that the lab saw the board in three dimensions while her classmates played on text-only time-sharing terminals; he sets it beside our QUBIC. With M. Howard's account (3DTTT and TTT3D its two halves, the computation in FORTRAN and the display in assembler), QUBIC is very probably hers. 3DTTT's source on the games tape names no author.
+  - **LIFE.** "I think Dave Wooten wrote this one": a recollection, not confirmed.
+  - **Space War.** The dials set gravity, thrust and the like; the button box turned the ships and fired; the foot pedals thrust. *(Checked 2026-12-05: the keys and pedals are as we read them ([amrmx.md](amrmx.md)), but the Space War on the pack (SPCWR) takes no dial sample from its load on, through a restart and every setting key, the six dials moved; gravity is switched off by key 10. His dials may be another version's, or a memory of another game's.)*
+  - **The disks.** "Some removable hard disks too (maybe 256K bytes/disk?)", and two disk drives among the installation. A DMS2 pack holds 337,792 words of 30 bits (PRM1, DSKIO), about 1.27 MB in 8-bit bytes; the two drives are drives 0 and 1 of the one Adage unit (MH26).
 
 ## M. Howard (MH26)
 
@@ -125,5 +130,5 @@ Not yet asked:
 - **The function keys.** How do sixteen keys fit S5[0–14]? *(Settled from the tripp library's own routines, not sent: IC bit 9 selects FNS 1–15, or the pedals and FNS 16; [amrmx.md](amrmx.md).)* And in ADCR's binary, what is the pair marked 00 (DTRR)?
 - **The display (R2).** Was the display list walked by a DPR-2 program (DSPLY, as we read PRM1), or mostly by hardware?
 - **The array (R5).** Does our model, x' = PS [D + SC (R x)], match what he knows? How was it calibrated?
-- **Software.** Is 3DTTT D. Ogden's game, and where is `$TTT3D`? Who wrote the other games, and how were they played? *(2026-12-01: 3DTTT and TTT3D were probably QUBIC's two halves.)*
+- **Software.** Is 3DTTT D. Ogden's game, and where is `$TTT3D`? Who wrote the other games, and how were they played? *(2026-12-01: 3DTTT and TTT3D were probably QUBIC's two halves.)* *(2026-12-05, from N. England's page: the 4 × 4 × 4 game was D. Ogden's, for an AI class, so QUBIC very probably; LIFE perhaps D. Wooten's.)*
 - **Credit.** Who else should be credited (the Computer History Museum; readtape; the program authors by name, once known)? *(2026-11-28: acknowledge the programmers of whom there is no record.)*
