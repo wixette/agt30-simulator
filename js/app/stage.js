@@ -35,6 +35,11 @@ const VIEW_ICONS = /** @type {const} */ ({ room: "home", console: "desk", screen
 /** The viewpoints that own their time (V5): they start at 1/100,000 and put time back to real when left. */
 const OWN_TIME = /** @type {readonly View[]} */ (["tube", "array"]);
 /** The viewpoints whose 2D surface replaces the 3D view at the end of the flight (V3, V8). */
+/** The array rack's head panel and a tall panel, m (params/terminal.json, rack.array's front). */
+const RACK_HEAD_M = 0.15;
+const RACK_PANEL_M = 0.42;
+/** How much of the neighbors the Array's flight ends on, each side, as a part of the rack's width. */
+const RACK_MARGIN = 0.18;
 const SURFACE = /** @type {readonly View[]} */ (["screen", "array"]);
 /** The time a Tube visit starts in (the table in Part 2). */
 export const TUBE_SCALE = 0.00001;
@@ -307,8 +312,18 @@ export class Stage {
       return view.frame(box, new THREE.Vector3(0, 0.3, 1));
     }
     if (v === "array") {
-      // the array's rack, square on: the flight ends at the rack the drawing is the inside of
-      return view.frame(this.boxOfParts(["rack.array"]), new THREE.Vector3(0, 0.15, 1));
+      // into the array's rack, square on. The array filled the rack (CCT21c), but the rack is tall
+      // and narrow: framed whole, the flight ended on all four racks. So it ends close on the
+      // rack's upper front, its head panel and first tall panel, the rack filling most of the
+      // width, its top edge and its neighbors' edges in view so that it is plainly the one;
+      // the card and a double-click still take the whole rack (V1).
+      const r = this.boxOfParts(["rack.array"]);
+      const w = r.max.x - r.min.x;
+      const band = new THREE.Box3(
+        new THREE.Vector3(r.min.x - w * RACK_MARGIN, r.max.y - RACK_HEAD_M - RACK_PANEL_M, r.max.z),
+        new THREE.Vector3(r.max.x + w * RACK_MARGIN, r.max.y + 0.05, r.max.z),
+      );
+      return view.frame(band, new THREE.Vector3(0, 0.15, 1));
     }
     if (v === "panel") {
       // the operator's control panel on the processor rack, square on, from where the operator stands

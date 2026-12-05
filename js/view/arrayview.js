@@ -394,34 +394,54 @@ export class ArrayView {
   }
 
   /**
-   * The thin lines that follow one point across the panes, in slowed time: from its ring in In
-   * to its codes at X, Y and Z, and from x′ and y′ to its ring in Out (spec §4).
+   * The thin lines that follow one point across the panes, in slowed time (spec §4): from its
+   * ring in In to its three codes above X, Y and Z, along a line over them; and from x′, y′ and
+   * z′ to a bar right of them, and on to its ring in Out.
    * @param {boolean} show
    */
   paintLinks(show) {
     const o = this.overlay.getBoundingClientRect();
     const a = this.inRing.getBoundingClientRect();
-    const b = this.labels.get("in.0")?.getBoundingClientRect();
-    const c = this.labels.get("out.0")?.getBoundingClientRect();
     const d = this.outRing.getBoundingClientRect();
-    // nothing to join where a pane is out of sight or stacked (a phone: the panes in a column)
-    const side = !!b && !!c && a.right < b.left && c.right < d.left;
-    const ok = show && side && !this.inRing.hidden && !this.outRing.hidden;
-    if (!ok || !b || !c) {
+    const ins = [0, 1, 2].map((j) => this.labels.get(`in.${j}`)?.getBoundingClientRect());
+    const outs = [0, 1, 2].map((j) => this.labels.get(`out.${j}`)?.getBoundingClientRect());
+    const ok =
+      show &&
+      !this.inRing.hidden &&
+      !this.outRing.hidden &&
+      ins.every((r) => r && r.width > 0) &&
+      outs.every((r) => r && r.width > 0) &&
+      // nothing to join where the panes are stacked (a phone) or the drawing is out of sight
+      a.right < /** @type {DOMRect} */ (ins[0]).left &&
+      Math.max(...outs.map((r) => /** @type {DOMRect} */ (r).right)) < d.left;
+    if (!ok) {
       this.linkIn.setAttribute("d", "");
       this.linkOut.setAttribute("d", "");
       return;
     }
-    const mid = (/** @type {DOMRect} */ r) => [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top];
-    const [x0, y0] = mid(a);
-    const [x3, y3] = mid(d);
-    // to the left of the x code, at its height; from just right of x′'s value
-    const x1 = b.left - o.left - 4;
-    const y1 = b.top + b.height / 2 - o.top;
-    const x2 = c.right - o.left + 4;
-    const y2 = c.top + c.height / 2 - o.top;
-    this.linkIn.setAttribute("d", `M${x0 + 10} ${y0}C${(x0 + x1) / 2} ${y0} ${(x0 + x1) / 2} ${y1} ${x1} ${y1}`);
-    this.linkOut.setAttribute("d", `M${x2} ${y2}C${(x2 + x3) / 2} ${y2} ${(x2 + x3) / 2} ${y3} ${x3 - 10} ${y3}`);
+    const X = (/** @type {number} */ x) => x - o.left;
+    const Y = (/** @type {number} */ y) => y - o.top;
+    const ax = X(a.left + a.width / 2);
+    const ay = Y(a.top + a.height / 2);
+    const dx = X(d.left + d.width / 2);
+    const dy = Y(d.top + d.height / 2);
+    // in: a line just over the codes, a drop to each
+    const r = /** @type {DOMRect[]} */ (ins);
+    const top = Y(Math.min(...r.map((q) => q.top))) - 8;
+    // reaching that line at the drawing's left edge, clear of its boxes
+    const x0 = X(this.fig.getBoundingClientRect().left);
+    let pin = `M${ax + 10} ${ay}C${(ax + x0) / 2} ${ay} ${(ax + x0) / 2} ${top} ${x0} ${top}H${X(r[2].left + r[2].width / 2)}`;
+    for (const q of r) pin += `M${X(q.left + q.width / 2)} ${top}V${Y(q.top) - 1}`;
+    // out: from each output's value to a bar, and from the bar's middle to the ring
+    const s = /** @type {DOMRect[]} */ (outs);
+    const bar = X(Math.max(...s.map((q) => q.right))) + 10;
+    const ys = s.map((q) => Y(q.top + q.height / 2));
+    let pout = "";
+    for (let k = 0; k < 3; k++) pout += `M${X(s[k].right) + 3} ${ys[k]}H${bar}`;
+    const mid = (ys[0] + ys[2]) / 2;
+    pout += `M${bar} ${ys[0]}V${ys[2]}M${bar} ${mid}C${(bar + dx) / 2} ${mid} ${(bar + dx) / 2} ${dy} ${dx - 10} ${dy}`;
+    this.linkIn.setAttribute("d", pin);
+    this.linkOut.setAttribute("d", pout);
   }
 
   /**

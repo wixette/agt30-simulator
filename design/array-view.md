@@ -94,7 +94,7 @@ The view reads left to right, the way the signal flows: the point as stored, the
 
 ### Following one point (the link between the panes)
 
-At 1/1,000 and slower, a thin line joins the ring in In to the X, Y and Z boxes, and the outputs x′, y′ to the ring in Out. At real time the rings and lines are hidden (they would flicker); the panes show the whole picture and the drawing shows the coefficients only.
+At 1/1,000 and slower, a thin line joins the ring in In to the X, Y and Z boxes, and the outputs x′, y′ to the ring in Out. *(build, after the first manual check)* The line from In fans out to all three codes, x, y and z, along a line over them, and x′, y′ and z′ gather on a bar into Out's ring: the point is all three. The lines are drawn over the panes, so that they leave the rings themselves. At real time the rings and lines are hidden (they would flicker); the panes show the whole picture and the drawing shows the coefficients only.
 
 ## 5. The MDAC close-up
 

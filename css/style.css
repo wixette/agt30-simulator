@@ -139,7 +139,7 @@ code, pre, .mono { font-family: var(--mono); }
 #array-overlay { position: absolute; inset: 0; z-index: 2; overflow-y: auto; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 100px 16px var(--strip-space, 168px); background: #0d0f12; }
 .array-time { gap: 8px; }
 .array-time .btn { height: 30px; }
-.array-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; align-items: center; min-height: 0; }
+.array-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; align-items: start; align-content: start; min-height: 0; margin-top: 36px; }
 .array-pane { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
 .array-pane h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--md-on-surface); }
 .array-pane .hint { margin: 0; font-size: 12px; line-height: 1.4; color: var(--md-on-surface-variant); }
@@ -179,7 +179,9 @@ code, pre, .mono { font-family: var(--mono); }
 .mdac-svg .bitcell:hover rect, .mdac-svg .bitcell:focus-visible rect { stroke: var(--md-primary); stroke-width: 2.2; }
 .array-svg .mdac { cursor: pointer; }
 .array-pane .notes { margin: 0; font-size: 13px; line-height: 1.45; color: var(--md-on-surface); }
-#array-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+/* the close-up's sum changes with every point for X, Y and Z: a fixed height keeps what follows still */
+#array-mdac-sum { min-height: calc(13px * 1.45 * 6); }
+#array-links { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 #array-links path { fill: none; stroke: var(--md-primary); stroke-width: 1.2; stroke-opacity: 0.55; stroke-dasharray: 4 4; }
 .array-svg { display: block; width: 100%; height: auto; font-family: var(--mono, ui-monospace, Menlo, monospace); }
 .array-svg .wire { fill: none; stroke: var(--analog); stroke-width: 2; transition: stroke-opacity 0.15s; }
