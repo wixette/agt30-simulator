@@ -40,6 +40,8 @@ const RACK_HEAD_M = 0.15;
 const RACK_PANEL_M = 0.42;
 /** How much of the neighbors the Array's flight ends on, each side, as a part of the rack's width. */
 const RACK_MARGIN = 0.18;
+/** Where the Array's Explain choice is kept (U21). */
+const EXPLAIN_KEY = "agt30.arrayExplain";
 const SURFACE = /** @type {readonly View[]} */ (["screen", "array"]);
 /** The time a Tube visit starts in (the table in Part 2). */
 export const TUBE_SCALE = 0.00001;
@@ -100,8 +102,8 @@ export class Stage {
       this.arrayEl,
       {
         title: t("array.fig.title"),
-        inTitle: t("array.in"),
-        outTitle: t("array.out"),
+        inTitle: t("array.in.long"),
+        outTitle: t("array.out.long"),
         none: t("array.none"),
         bypass: t("array.bypass"),
         full: t("array.full"),
@@ -109,11 +111,14 @@ export class Stage {
         boxTip: (name, code, value, what) => t("array.box", { name, code, value, what }),
         note: (key, params) => t(`array.note.${key}`, params),
         notesLead: t("array.notes"),
+        short: (key, params) => t(`array.short.${key}`, params),
         mdac: {
           title: (name) => t("array.mdac.title", { name }),
+          titleLong: (name) => t("array.mdac.title.long", { name }),
           reg: (name) => t("array.mdac.reg", { name }),
           bit: (bit, w, on) => t(on ? "array.mdac.bit.on" : "array.mdac.bit.off", { bit, w }),
-          sum: (p) => t("array.mdac.sum", p),
+          eq: (p) => t("array.mdac.eq", p),
+          more: (p) => t("array.mdac.more", p),
           step: (v) => t("array.mdac.step", { v }),
           copy: (copy, reg) => t("array.mdac.copy", { copy, reg }),
           follows: t("array.mdac.follows"),
@@ -552,6 +557,39 @@ export class Stage {
       ],
       (id) => this.setTime(Number(id)),
     );
+    // Explain: the view's explanations and sources, off by default, remembered (U21)
+    const explain = /** @type {HTMLElement} */ (document.getElementById("array-explain"));
+    const setExplain = (/** @type {boolean} */ on) => {
+      this.arrayEl.classList.toggle("explain", on);
+      explain.setAttribute("aria-pressed", String(on));
+      try {
+        localStorage.setItem(EXPLAIN_KEY, on ? "1" : "0");
+      } catch {
+        // storage refused: the choice lasts the visit
+      }
+    };
+    let stored = null;
+    try {
+      stored = localStorage.getItem(EXPLAIN_KEY);
+    } catch {
+      // as above
+    }
+    setExplain(stored === "1");
+    explain.addEventListener("click", () => setExplain(!this.arrayEl.classList.contains("explain")));
+    /** @type {HTMLElement} */ (document.getElementById("array-refs")).addEventListener("click", () => document.getElementById("tab-refs")?.click());
+    // on a phone, one pane at a time (U21)
+    const pick = segmented(
+      /** @type {HTMLElement} */ (document.getElementById("array-pick")),
+      t("array.pick"),
+      [
+        { id: "in", label: t("array.in") },
+        { id: "fig", label: t("array.fig") },
+        { id: "out", label: t("array.out") },
+      ],
+      (id) => (this.arrayEl.dataset.pane = id),
+    );
+    pick("fig");
+    this.arrayEl.dataset.pane = "fig";
     /** @type {HTMLElement} */ (document.getElementById("array-step")).addEventListener("click", () => {
       this.time = { scale: this.time.scale, paused: true };
       this.markTime(null);

@@ -65,13 +65,15 @@ function subscript(t, pre, sub) {
 /**
  * The close-up's messages.
  * @typedef {object} MdacTexts
- * @property {(name: string) => string} title
+ * @property {(name: string) => string} title short, Explain off
+ * @property {(name: string) => string} titleLong
  * @property {(name: string) => string} reg the register's caption
- * @property {(bit: number, w: string, on: boolean) => string} bit a bit's accessible name
- * @property {(p: Record<string, string>) => string} sum the line under the drawing
- * @property {(v: string) => string} step the note for a negative code
+ * @property {(bit: number, w: string, on: boolean) => string} bit a bit's accessible name and tooltip
+ * @property {(p: Record<string, string>) => string} eq the equation under the drawing
+ * @property {(p: Record<string, string>) => string} more what Explain adds to it
+ * @property {(v: string) => string} step the note for a negative code, behind its info button
  * @property {(copy: string, reg: string) => string} copy the copy differs from the register
- * @property {string} follows the copy is the register's
+ * @property {string} follows how to flip a bit, with Explain on
  */
 
 export class MdacView {
@@ -84,7 +86,19 @@ export class MdacView {
     this.host = host;
     this.texts = texts;
     this.titleEl = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-title"));
-    this.sumEl = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-sum"));
+    this.eqEl = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-eq"));
+    this.moreEl = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-more"));
+    this.stepEl = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-stepnote"));
+    this.why = /** @type {HTMLButtonElement} */ (host.querySelector("#array-mdac-why"));
+    this.why.hidden = false;
+    /** Whether the reader opened the sign's note; it shows while the sign bit is set. */
+    this.stepOpen = false;
+    this.why.addEventListener("click", () => {
+      this.stepOpen = !this.stepOpen;
+      this.why.setAttribute("aria-expanded", String(this.stepOpen));
+      this.render();
+    });
+    this.copyLine = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-copyline"));
     this.copyEl = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-copy"));
     this.reset = /** @type {HTMLButtonElement} */ (host.querySelector("#array-mdac-reset"));
     /** @type {HTMLButtonElement} */ (host.querySelector("#array-mdac-back")).addEventListener("click", onBack);
@@ -129,7 +143,9 @@ export class MdacView {
   open(name) {
     if (name !== this.name) this.copy = null;
     this.name = name;
-    this.titleEl.textContent = this.texts.title(name);
+    const [brief, long] = this.titleEl.children;
+    brief.textContent = this.texts.title(name);
+    long.textContent = this.texts.titleLong(name);
     this.labels.get("reg")?.replaceChildren(this.texts.reg(name));
     this.render();
   }
@@ -204,6 +220,7 @@ export class MdacView {
       this.branchEls.push(b);
       // the register's cell
       const cell = s("g", { class: "bitcell", tabindex: 0, role: "button" }, g);
+      s("title", {}, cell);
       s("rect", { x: x - DX / 2 + 3, y: REG, width: DX - 6, height: 34, rx: 4 }, cell);
       s("text", { x, y: REG + 23, class: "code big", "text-anchor": "middle" }, cell);
       label("", x, REG + 54, "code small", "middle", weight(k));
@@ -250,7 +267,10 @@ export class MdacView {
       cell.classList.toggle("on", b.on);
       const t = cell.querySelector("text");
       if (t) t.textContent = b.on ? "1" : "0";
-      cell.setAttribute("aria-label", this.texts.bit(b.bit, weight(k), b.on));
+      const tip = this.texts.bit(b.bit, weight(k), b.on);
+      cell.setAttribute("aria-label", tip);
+      const title = cell.querySelector("title");
+      if (title) title.textContent = tip;
       cell.setAttribute("aria-pressed", String(b.on));
     });
     const ein = this.labels.get("ein");
@@ -258,11 +278,18 @@ export class MdacView {
     const eo = this.labels.get("eout");
     if (eo) eo.textContent = frac(out);
     const terms = branches.filter((b) => b.on).map((b, i) => (b.weight < 0 ? "−1" : `${i === 0 ? "" : "+ "}2⁻${sup(VALUE_BITS - b.bit)}`));
-    let text = this.texts.sum({ terms: terms.length ? terms.join(" ") : "0", n: frac(n, 5), ein: frac(this.ein), out: frac(out, 5), code: oct(code) });
-    if (branches[0].on) text += ` ${this.texts.step(frac(fromFrac(code), 5))}`;
-    this.sumEl.textContent = text;
+    const p = { terms: terms.length ? terms.join(" ") : "0", n: frac(n, 5), ein: frac(this.ein), out: frac(out, 5), code: oct(code) };
+    this.eqEl.textContent = this.texts.eq(p);
+    this.moreEl.textContent = this.texts.more(p);
+    // the sign's one step, behind its info button, there only when the sign bit is set; the
+    // button keeps its place, so that the line does not move as X's, Y's and Z's codes change sign
+    const sign = branches[0].on;
+    this.why.style.visibility = sign ? "visible" : "hidden";
+    this.stepEl.hidden = !(sign && this.stepOpen);
+    if (sign) this.stepEl.textContent = this.texts.step(frac(fromFrac(code), 5));
     const own = this.copy !== null;
     this.copyEl.textContent = own ? this.texts.copy(oct(code), oct(this.code)) : this.texts.follows;
+    this.copyLine.classList.toggle("explain-only", !own);
     this.reset.hidden = !own;
   }
 }

@@ -179,8 +179,20 @@ code, pre, .mono { font-family: var(--mono); }
 .mdac-svg .bitcell:hover rect, .mdac-svg .bitcell:focus-visible rect { stroke: var(--md-primary); stroke-width: 2.2; }
 .array-svg .mdac { cursor: pointer; }
 .array-pane .notes { margin: 0; font-size: 13px; line-height: 1.45; color: var(--md-on-surface); }
-/* the close-up's sum changes with every point for X, Y and Z: a fixed height keeps what follows still */
-#array-mdac-sum { min-height: calc(13px * 1.45 * 6); }
+/* Explain (U21): off, only the drawing, its numbers and short titles; on, the explanations too */
+#array-overlay:not(.explain) .explain-only { display: none !important; }
+#array-overlay.explain .brief-only { display: none !important; }
+/* the inner signals: in slowed time, or the two of a box hovered or focused */
+.array-svg:not(.inner-on) .inner:not(.hot) { display: none; }
+.array-fig-pane.mdac-open .array-ours { display: none; }
+#array-pick.array-pick { display: none; }
+.array-ours .btn { height: auto; padding: 0 4px; vertical-align: baseline; }
+/* the close-up's equation: one line, its info button kept in place */
+.mdac-sum { display: flex; align-items: center; gap: 4px; min-height: 30px; }
+.mdac-sum .notes { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdac-sum .btn.icon-only { width: 28px; height: 28px; }
+/* what Explain adds to it changes with every point for X, Y and Z: room kept, so that nothing below moves */
+#array-mdac-more { min-height: calc(12px * 1.4 * 3); }
 #array-links { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 #array-links path { fill: none; stroke: var(--md-primary); stroke-width: 1.2; stroke-opacity: 0.55; stroke-dasharray: 4 4; }
 .array-svg { display: block; width: 100%; height: auto; font-family: var(--mono, ui-monospace, Menlo, monospace); }
@@ -505,6 +517,13 @@ code, pre, .mono { font-family: var(--mono); }
   #array-fig { overflow-x: auto; }
   #array-fig .array-svg, #array-mdac-fig .mdac-svg { width: 760px; max-width: none; }
   #array-mdac-fig { overflow-x: auto; }
+  /* one pane at a time */
+  #array-pick.array-pick { display: flex; margin: 0 0 10px; }
+  #array-overlay .array-pane { display: none; }
+  #array-overlay[data-pane="in"] .array-in-pane, #array-overlay[data-pane="fig"] .array-fig-pane, #array-overlay[data-pane="out"] .array-out-pane { display: flex; }
+  .array-panes { margin-top: 0; }
+  .array-time #array-step span, .array-time #array-explain span { display: none; }
+  .array-time #array-step, .array-time #array-explain { width: 34px; padding: 0; }
   .array-out-pane { order: 1; }
   .array-fig-pane { order: 2; }
   .array-in-pane { order: 3; }

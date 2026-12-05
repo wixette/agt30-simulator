@@ -118,31 +118,38 @@
           <span class="strip-label" data-l10n="tube.time"></span>
           <div id="array-scale"></div>
           <button id="array-step" class="btn small tonal has-icon" type="button" data-tip-describes data-l10n-tip="array.step.tip"><i data-icon="skip_next"></i><span data-l10n="array.step"></span></button>
+          <button id="array-explain" class="btn small tonal has-icon" type="button" aria-pressed="false" data-tip-describes data-l10n-tip="array.explain.tip"><i data-icon="subtitles"></i><span data-l10n="array.explain"></span></button>
         </div>
+        <div id="array-pick" class="array-pick"></div>
         <svg id="array-links" aria-hidden="true"><path id="array-link-in"></path><path id="array-link-out"></path></svg>
         <div class="array-panes">
           <section class="array-pane array-in-pane" aria-labelledby="array-in-title">
-            <h3 id="array-in-title" data-l10n="array.in"></h3>
+            <h3 id="array-in-title"><span class="brief-only" data-l10n="array.in"></span><span class="explain-only" data-l10n="array.in.long"></span></h3>
             <div class="array-plot"><canvas id="array-in"></canvas><span id="array-in-ring" class="ring" hidden></span></div>
             <p id="array-in-codes" class="mono"></p>
-            <p id="array-in-count" class="hint"></p>
+            <p id="array-in-count" class="hint explain-only"></p>
           </section>
           <section class="array-pane array-fig-pane" aria-labelledby="array-fig-title">
-            <h3 id="array-fig-title" data-l10n="array.fig"></h3>
+            <h3 id="array-fig-title"><span class="brief-only" data-l10n="array.fig"></span><span class="explain-only" data-l10n="array.fig.long"></span></h3>
             <div id="array-fig"></div>
             <div id="array-mdac" hidden>
               <div class="mdac-head">
                 <button id="array-mdac-back" class="btn small tonal has-icon" type="button"><i data-icon="arrow_back"></i><span data-l10n="array.mdac.back"></span></button>
-                <h4 id="array-mdac-title"></h4>
+                <h4 id="array-mdac-title"><span class="brief-only"></span><span class="explain-only"></span></h4>
               </div>
               <div id="array-mdac-fig"></div>
-              <p id="array-mdac-sum" class="notes" aria-live="polite"></p>
-              <p class="hint"><span id="array-mdac-copy"></span> <button id="array-mdac-reset" class="btn small text" type="button" hidden><span data-l10n="array.mdac.reset"></span></button></p>
-              <p class="hint ours" data-l10n="array.mdac.src"></p>
+              <div class="mdac-sum" aria-live="polite">
+                <p id="array-mdac-eq" class="notes"></p>
+                <button id="array-mdac-why" class="btn small text icon-only" type="button" aria-expanded="false" aria-controls="array-mdac-stepnote" data-l10n-tip="array.mdac.why" hidden><i data-icon="info"></i></button>
+              </div>
+              <p id="array-mdac-stepnote" class="hint" hidden></p>
+              <p id="array-mdac-more" class="hint explain-only"></p>
+              <p id="array-mdac-copyline" class="hint"><span id="array-mdac-copy"></span> <button id="array-mdac-reset" class="btn small text" type="button" hidden><span data-l10n="array.mdac.reset"></span></button></p>
+              <p class="hint ours explain-only" data-l10n="array.mdac.src"></p>
             </div>
             <p id="array-notes" class="notes"></p>
             <p id="array-status" class="hint" aria-live="polite"></p>
-            <p class="hint ours" data-l10n="array.ours"></p>
+            <p class="hint ours explain-only array-ours"><span data-l10n="array.ours"></span> <button id="array-refs" class="btn small text" type="button"><span data-l10n="array.refs"></span></button></p>
             <details id="array-why" class="array-why">
               <summary data-l10n="array.why"></summary>
               <table>
@@ -159,9 +166,9 @@
             </details>
           </section>
           <section class="array-pane array-out-pane" aria-labelledby="array-out-title">
-            <h3 id="array-out-title" data-l10n="array.out"></h3>
+            <h3 id="array-out-title"><span class="brief-only" data-l10n="array.out"></span><span class="explain-only" data-l10n="array.out.long"></span></h3>
             <button id="array-out" class="array-plot" type="button" data-l10n-tip="view.inset"><canvas id="array-out-crt"></canvas><span id="array-out-ring" class="ring" hidden></span></button>
-            <p class="hint" data-l10n="array.out.note"></p>
+            <p class="hint explain-only" data-l10n="array.out.note"></p>
           </section>
         </div>
       </div>

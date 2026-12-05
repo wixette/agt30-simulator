@@ -60,6 +60,21 @@ export const FRAME_US = 25000;
 /** The points the processor alone could transform in a frame, before drawing any. @param {number} pointUs */
 export const framePoints = (pointUs) => Math.floor(FRAME_US / pointUs);
 
+/**
+ * The signals on an MDAC's input and output, as label keys.
+ * @param {MdacName} m
+ * @returns {string[]}
+ */
+function boxWires(m) {
+  if (m === "PS") return ["ps"];
+  if (m === "SC") return ["ps", "sc"];
+  if (m[0] === "D") return ["ps", `d.${"XYZ".indexOf(m[1])}`];
+  if (m.length === 1) return ["sc", `col.${"XYZ".indexOf(m)}`];
+  const i = Number(m[1]) - 1;
+  const j = Number(m[2]) - 1;
+  return [`col.${j}`, `prod.${i}.${j}`];
+}
+
 /** @param {number} v a fraction @returns {string} */
 const frac = (v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(3)}`;
 /** @param {number} h a half-word @returns {string} */
@@ -92,6 +107,7 @@ function s(tag, attrs, parent) {
  * @property {Record<string, string>} what what each MDAC multiplies, by name (X, R12, ...)
  * @property {(key: string, params: Record<string, string | number>) => string} note a clause of the coefficients' note
  * @property {string} notesLead the note's lead-in
+ * @property {(key: string, params: Record<string, string | number>) => string} short a clause's short form, for the line Explain off shows
  * @property {import("./mdacview.js").MdacTexts} mdac the close-up's
  */
 
@@ -128,6 +144,10 @@ export class ArrayView {
     this.wireEls = new Map();
     /** @type {Map<string, SVGElement>} boxes, by MDAC */
     this.boxEls = new Map();
+    /** @type {SVGElement[]} the outputs' tooltips */
+    this.outTips = [];
+    /** @type {SVGElement | null} */
+    this.svg = null;
     this.fig = fig;
     fig.replaceChildren(this.build());
     // the MDAC close-up, in the drawing's place (spec §5)
@@ -164,6 +184,7 @@ export class ArrayView {
   /** @returns {SVGElement} */
   build() {
     const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "array-svg", role: "img", "aria-label": this.texts.title });
+    this.svg = svg;
     s("title", {}, svg).textContent = this.texts.title;
     const defs = s("defs", {}, svg);
     for (const [id, cls] of [["arr-b", "code"], ["arr-o", "sig"]]) {
@@ -215,6 +236,15 @@ export class ArrayView {
       this.labels.set(`box.${name}`, v);
       this.boxEls.set(name, g);
       g.addEventListener("click", () => this.openMdac(name));
+      // hovered or focused, the box shows the signals on its input and output, even when the
+      // inner signals are hidden (Explain off and time not slowed)
+      const hot = (/** @type {boolean} */ on) => {
+        for (const k of boxWires(name)) this.labels.get(k)?.classList.toggle("hot", on);
+      };
+      g.addEventListener("pointerenter", () => hot(true));
+      g.addEventListener("pointerleave", () => hot(false));
+      g.addEventListener("focus", () => hot(true));
+      g.addEventListener("blur", () => hot(false));
       g.addEventListener("keydown", (e) => {
         const ke = /** @type {KeyboardEvent} */ (e);
         if (ke.key === "Enter" || ke.key === " ") {
@@ -238,7 +268,7 @@ export class ArrayView {
     wire("ps", `M${PS_X + BW} ${MID}H${SC_X - 1}`, true);
     wire("ps", `M${psBus} ${MID}V${ROWS[2] + BH / 2}`);
     dot(psBus, MID);
-    label("ps", PS_X + BW + 4, MID - 8, "sig small");
+    label("ps", PS_X + BW + 4, MID - 8, "sig small inner");
     ROWS.forEach((r, i) => {
       wire("ps", `M${psBus} ${r + BH / 2}H${SC_X - 1}`, true);
       if (i < 2) dot(psBus, r + BH / 2);
@@ -252,11 +282,11 @@ export class ArrayView {
     dot(scBus, MID);
     for (const cx of COLS.slice(1)) wire("sc", `M${cx - BW / 2 - 18} ${scLow}V${MID}H${cx - BW / 2 - 1}`, true);
     dot(COLS[1] - BW / 2 - 18, scLow);
-    label("sc", SC_X + BW + 4, MID - 8, "sig small");
+    label("sc", SC_X + BW + 4, MID - 8, "sig small inner");
     // X, Y and Z's outputs, down their columns to the R's
     COLS.forEach((cx, j) => {
       wire(`col.${j}`, `M${cx} ${TOP + BH}V${ROWS[2] + BH / 2}`);
-      label(`col.${j}`, cx + 6, ROWS[0] - 14, "sig small");
+      label(`col.${j}`, cx + 6, ROWS[0] - 14, "sig small inner");
       ROWS.forEach((r, i) => {
         wire(`col.${j}`, `M${cx} ${r + BH / 2}H${cx + 21}`, true);
         if (i < 2) dot(cx, r + BH / 2);
@@ -268,11 +298,11 @@ export class ArrayView {
       const y = r + BH + 16;
       const m = r + BH / 2;
       wire(`d.${i}`, `M${SC_X + BW} ${m}H${SC_X + BW + 12}V${y}`);
-      label(`d.${i}`, SC_X + BW + 16, m - 6, "sig small");
+      label(`d.${i}`, SC_X + BW + 16, m - 6, "sig small inner");
       COLS.forEach((cx, j) => {
         const x = cx + 22 + BW + 12;
         wire(`prod.${i}.${j}`, `M${cx + 22 + BW} ${m}H${x}V${y}`);
-        label(`prod.${i}.${j}`, x + 4, m - 6, "sig small");
+        label(`prod.${i}.${j}`, x + 4, m - 6, "sig small inner");
         dot(x, y);
       });
       wire(`sum.${i}`, `M${SC_X + BW + 12} ${y}H${SX}`);
@@ -280,8 +310,11 @@ export class ArrayView {
       s("text", { x: SX + 9, y: y + 5, class: "name" }, texts).textContent = "Σ";
       wire(`out.${i}`, `M${SX + 40} ${y}H${SX + 64}`, true);
       s("text", { x: SX + 70, y: y - 6, class: "sig big strong" }, texts).textContent = ["x′", "y′", "z′"][i];
-      label(`out.${i}`, SX + 70, y + 12, "sig");
-      label(`volts.${i}`, SX + 70, y + 28, "sig small");
+      // the value, and its volts with Explain on; both in the tooltip
+      const og = s("g", { class: "out" }, texts);
+      this.outTips.push(s("title", {}, og));
+      og.appendChild(label(`out.${i}`, SX + 70, y + 12, "sig"));
+      og.appendChild(label(`volts.${i}`, SX + 70, y + 28, "sig small explain-only"));
     });
     return svg;
   }
@@ -316,6 +349,7 @@ export class ArrayView {
    */
   openMdac(name) {
     this.opened = name;
+    this.fig.parentElement?.classList.add("mdac-open");
     this.fig.hidden = true;
     this.notes.hidden = true;
     this.mdacHost.hidden = false;
@@ -327,6 +361,7 @@ export class ArrayView {
   closeMdac() {
     const name = this.opened;
     this.opened = "";
+    this.fig.parentElement?.classList.remove("mdac-open");
     this.mdacHost.hidden = true;
     this.fig.hidden = false;
     this.notes.hidden = false;
@@ -357,6 +392,8 @@ export class ArrayView {
    */
   paint(agt, eyeUs, scale, paused) {
     const slow = scale < 0.05 || paused;
+    // the inner signals mean something to watch only while a point's spread can be followed
+    this.svg?.classList.toggle("inner-on", scale < 0.0005 || paused);
     this.outCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow });
     // at real time the points pass too fast to follow: the drawing is refreshed now and then
     const wall = performance.now();
@@ -390,7 +427,18 @@ export class ArrayView {
     const regs = cur?.regs ?? null;
     if (regs === this.notedRegs) return;
     this.notedRegs = regs;
-    this.notes.textContent = regs ? `${this.texts.notesLead} ${arrayNotes(regs).map((n) => this.texts.note(n.key, n.params ?? {})).join("; ")}.` : "";
+    if (!regs) {
+      this.notes.replaceChildren();
+      return;
+    }
+    const notes = arrayNotes(regs);
+    const brief = document.createElement("span");
+    brief.className = "brief-only";
+    brief.textContent = notes.map((n) => this.texts.short(n.key, n.params ?? {})).join(" · ");
+    const long = document.createElement("span");
+    long.className = "explain-only";
+    long.textContent = `${this.texts.notesLead} ${notes.map((n) => this.texts.note(n.key, n.params ?? {})).join("; ")}.`;
+    this.notes.replaceChildren(brief, long);
   }
 
   /**
@@ -487,7 +535,9 @@ export class ArrayView {
       sig(`sum.${i}`, sum);
       sig(`out.${i}`, out);
       const volts = this.labels.get(`volts.${i}`);
-      if (volts) volts.textContent = Math.abs(sum) > 1 ? this.texts.full : `${(out * 10).toFixed(2)} V`;
+      const v = Math.abs(sum) > 1 ? this.texts.full : `${(out * 10).toFixed(2)} V`;
+      if (volts) volts.textContent = v;
+      this.outTips[i].textContent = `${["x′", "y′", "z′"][i]} ${frac(out)}, ${v}`;
     }
     // the point's codes, above X, Y and Z: they arrive first
     const inp = cur.inp;

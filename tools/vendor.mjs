@@ -54,6 +54,7 @@ export const ICONS = [
   "power_settings_new",
   "restart_alt",
   "skip_next",
+  "subtitles",
   "terminal",
   "toggle_on",
   "zoom_in",
