@@ -19,7 +19,7 @@
 
 ## The story
 
-In December 1968, at the Fall Joint Computer Conference in San Francisco, the same meeting at which Douglas Engelbart gave [the demonstration later called "the Mother of All Demos"](https://en.wikipedia.org/wiki/The_Mother_of_All_Demos), Adage, Inc., of Boston presented its new machine in a paper, "The Adage graphics terminal". Its pictures were simple: a letter A, a cube that turned as the operator twisted a dial, a thousand random lines turning smoothly. What was new was that it all happened in real time, under the operator's hands.
+In December 1968, at the Fall Joint Computer Conference in San Francisco, Adage, Inc., of Boston presented its new machine in a paper, "The Adage graphics terminal". Its pictures were simple: a letter A, a cube that turned as the operator twisted a dial, a thousand random lines turning smoothly. What was new was that it all happened in real time, under the operator's hands.
 
 The machine did it by dividing the work. A 30-bit processor walked a picture stored in memory as a structured list, about forty times a second. Each point went to the *hybrid array*, an analog calculating machine built of amplifiers and multiplying converters, which turned, scaled and moved it in three dimensions in under 4 microseconds. A vector CRT then drew the lines with its beam, like a pen, with no frame buffer to hold them. A graphics card divides the work the same way today: the processor walks the scene, and hardware of its own transforms every point.
 
