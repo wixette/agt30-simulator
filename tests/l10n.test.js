@@ -13,6 +13,7 @@ import { describe, it } from "node:test";
 import en from "../js/l10n/en.js";
 import { RECONSTRUCTIONS, REFERENCES } from "../js/app/aboutData.js";
 import { VIEWS } from "../js/app/link.js";
+import { NOTE_KEYS } from "../js/view/arraynotes.js";
 import { PROGRAMS } from "./boot.js";
 
 const ROOT = new URL("../", import.meta.url);
@@ -56,6 +57,7 @@ function dynamicKeys() {
   }
   for (const v of VIEWS) keys.add(`view.${v}`);
   for (const m of ["PS", "SC", "D", "XYZ", "R"]) keys.add(`array.what.${m}`);
+  for (const k of NOTE_KEYS) keys.add(`array.note.${k}`);
   for (const c of CONTROLS) keys.add(`panel.${c}`).add(`panel.${c}.tip`);
   for (const s of SELECTOR) keys.add(`panel.sel.${s}`);
   for (const m of ["run", "halt", "pause"]) keys.add(`panel.state.${m}`);

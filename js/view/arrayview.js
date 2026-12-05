@@ -9,11 +9,13 @@
 //
 // In slowed time a new point's signals spread through the drawing in four steps, in the order
 // each depends on the last (the point's codes, the columns, the products, the sums). That ripple
-// is a teaching device: the real array settled all at once, in about 2 us (SRM5 GHA4).
+// is a teaching device, slower than the real thing: the real array settled all at once, in about
+// 2 us (SRM5 GHA4).
 
 import { MDACS, SETTLE_US } from "../sim/array.js";
 import { fromFrac } from "../sim/words.js";
 import { CrtView, GLASS_MARGIN_IN } from "./crt.js";
+import { arrayNotes } from "./arraynotes.js";
 
 /** @typedef {import("../sim/dsply.js").Seg} Seg */
 /** @typedef {import("../sim/array.js").RegName} RegName */
@@ -26,6 +28,9 @@ const SVG = "http://www.w3.org/2000/svg";
 const IN_WINDOW_US = 60000;
 /** The most strokes In draws. */
 const IN_MAX = 4000;
+/** How long the ripple takes, us of machine time, at most: four times the real settling, so that
+ * at 1/100,000 each step lasts a fifth of a second and its order can be followed (ours). */
+const RIPPLE_US = 4 * SETTLE_US;
 /** How often the drawing is refreshed at real time, ms (spec §7: about ten times a second). */
 const REAL_REFRESH_MS = 100;
 
@@ -79,6 +84,8 @@ function s(tag, attrs, parent) {
  * @property {(n: number) => string} inCount the strokes In shows
  * @property {(name: string, code: string, value: string, what: string) => string} boxTip
  * @property {Record<string, string>} what what each MDAC multiplies, by name (X, R12, ...)
+ * @property {(key: string, params: Record<string, string | number>) => string} note a clause of the coefficients' note
+ * @property {string} notesLead the note's lead-in
  */
 
 export class ArrayView {
@@ -100,6 +107,12 @@ export class ArrayView {
     this.outRing = /** @type {HTMLElement} */ (host.querySelector("#array-out-ring"));
     this.inRing = /** @type {HTMLElement} */ (host.querySelector("#array-in-ring"));
     this.status = /** @type {HTMLElement} */ (host.querySelector("#array-status"));
+    this.notes = /** @type {HTMLElement} */ (host.querySelector("#array-notes"));
+    /** @type {Record<RegName, number> | null} the registers the note was written for */
+    this.notedRegs = null;
+    this.overlay = host;
+    this.linkIn = /** @type {SVGPathElement} */ (host.querySelector("#array-link-in"));
+    this.linkOut = /** @type {SVGPathElement} */ (host.querySelector("#array-link-out"));
     // the drawing
     const fig = /** @type {HTMLElement} */ (host.querySelector("#array-fig"));
     /** @type {Map<string, SVGElement>} value texts, by signal or box */
@@ -128,6 +141,7 @@ export class ArrayView {
     this.cur = null;
     this.shown = "";
     this.inKey = "";
+    this.notedRegs = null;
   }
 
   // ---- building the drawing ----
@@ -275,10 +289,56 @@ export class ArrayView {
     if (cur?.inp) for (let i = k - 1; i >= 0 && i > k - 64; i--) if (segs[i].inp && segs[i].inp !== cur.inp) { prev = segs[i]; break; }
     this.cur = cur;
     // the ripple, in slowed time only: how far the point's signals have spread, 0 to 1
-    const p = cur && scale < 0.0005 && !paused ? Math.max(0, Math.min(1, (now - cur.t0) / SETTLE_US)) : 1;
+    // within the stroke to it, so that it is done before the next point comes
+    const span = cur ? Math.max(0.5, Math.min(RIPPLE_US, 0.8 * (cur.t1 - cur.t0))) : 1;
+    const p = cur && scale < 0.0005 && !paused ? Math.max(0, Math.min(1, (now - cur.t0) / span)) : 1;
     this.paintFigure(agt, cur, prev, p);
     this.paintIn(segs, k, cur, slow);
     this.paintRing(this.outRing, cur && slow ? [cur.x1 / this.outCrt.span + 0.5, 0.5 - cur.y1 / this.outCrt.span] : null);
+    this.paintNotes(cur);
+    this.paintLinks(!!cur?.inp && slow);
+  }
+
+  /**
+   * The line under the drawing: what the coefficients now do to the picture.
+   * @param {Seg | null} cur
+   */
+  paintNotes(cur) {
+    const regs = cur?.regs ?? null;
+    if (regs === this.notedRegs) return;
+    this.notedRegs = regs;
+    this.notes.textContent = regs ? `${this.texts.notesLead} ${arrayNotes(regs).map((n) => this.texts.note(n.key, n.params ?? {})).join("; ")}.` : "";
+  }
+
+  /**
+   * The thin lines that follow one point across the panes, in slowed time: from its ring in In
+   * to its codes at X, Y and Z, and from x′ and y′ to its ring in Out (spec §4).
+   * @param {boolean} show
+   */
+  paintLinks(show) {
+    const o = this.overlay.getBoundingClientRect();
+    const a = this.inRing.getBoundingClientRect();
+    const b = this.labels.get("in.0")?.getBoundingClientRect();
+    const c = this.labels.get("out.0")?.getBoundingClientRect();
+    const d = this.outRing.getBoundingClientRect();
+    // nothing to join where a pane is out of sight or stacked (a phone: the panes in a column)
+    const side = !!b && !!c && a.right < b.left && c.right < d.left;
+    const ok = show && side && !this.inRing.hidden && !this.outRing.hidden;
+    if (!ok || !b || !c) {
+      this.linkIn.setAttribute("d", "");
+      this.linkOut.setAttribute("d", "");
+      return;
+    }
+    const mid = (/** @type {DOMRect} */ r) => [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top];
+    const [x0, y0] = mid(a);
+    const [x3, y3] = mid(d);
+    // to the left of the x code, at its height; from just right of x′'s value
+    const x1 = b.left - o.left - 4;
+    const y1 = b.top + b.height / 2 - o.top;
+    const x2 = c.right - o.left + 4;
+    const y2 = c.top + c.height / 2 - o.top;
+    this.linkIn.setAttribute("d", `M${x0 + 10} ${y0}C${(x0 + x1) / 2} ${y0} ${(x0 + x1) / 2} ${y1} ${x1} ${y1}`);
+    this.linkOut.setAttribute("d", `M${x2} ${y2}C${(x2 + x3) / 2} ${y2} ${(x2 + x3) / 2} ${y3} ${x3 - 10} ${y3}`);
   }
 
   /**

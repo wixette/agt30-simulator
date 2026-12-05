@@ -65,6 +65,7 @@
         "./js/sim/vecgen.js": "./js/sim/vecgen.js?v=0.0.8",
         "./js/sim/words.js": "./js/sim/words.js?v=0.0.8",
         "./js/ui/components.js": "./js/ui/components.js?v=0.0.8",
+        "./js/view/arraynotes.js": "./js/view/arraynotes.js?v=0.0.8",
         "./js/view/arrayview.js": "./js/view/arrayview.js?v=0.0.8",
         "./js/view/beam.js": "./js/view/beam.js?v=0.0.8",
         "./js/view/crt.js": "./js/view/crt.js?v=0.0.8",
@@ -115,6 +116,7 @@
           <div id="array-scale"></div>
           <button id="array-step" class="btn small tonal has-icon" type="button" data-tip-describes data-l10n-tip="array.step.tip"><i data-icon="skip_next"></i><span data-l10n="array.step"></span></button>
         </div>
+        <svg id="array-links" aria-hidden="true"><path id="array-link-in"></path><path id="array-link-out"></path></svg>
         <div class="array-panes">
           <section class="array-pane array-in-pane" aria-labelledby="array-in-title">
             <h3 id="array-in-title" data-l10n="array.in"></h3>
@@ -125,6 +127,7 @@
           <section class="array-pane array-fig-pane" aria-labelledby="array-fig-title">
             <h3 id="array-fig-title" data-l10n="array.fig"></h3>
             <div id="array-fig"></div>
+            <p id="array-notes" class="notes"></p>
             <p id="array-status" class="hint" aria-live="polite"></p>
             <p class="hint ours" data-l10n="array.ours"></p>
           </section>

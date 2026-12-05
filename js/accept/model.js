@@ -9,6 +9,7 @@ import { assemble } from "../sim/adept.js";
 import { USER_AT } from "../sim/agt.js";
 import { HybridArray, MDACS, REGISTERS } from "../sim/array.js";
 import { Runner } from "../app/runner.js";
+import { arrayNotes } from "../view/arraynotes.js";
 import { ARRAY_RUN, Avg1, EOLPV, EOVPV, SELECTOR_REG } from "../sim/avg1.js";
 import { dumpRecords } from "../sim/bare.js";
 import { seekTime } from "../sim/dms2.js";
@@ -316,6 +317,34 @@ export const MODEL_CHECKS = [
       ok(segs[0].regs === segs[1].regs, "one copy while the registers stay");
       ok(segs[2].regs !== segs[1].regs && segs[2].regs?.R12 === toFrac(0.25), "a new copy once R12 is loaded");
       equal(segs[1].inp?.[0], toFrac(0.5), "the x code that went in");
+    },
+  },
+  {
+    id: "ARR-7",
+    title: "The note under the Array's drawing names what the coefficients do: nothing but the identity, a turn in the plane by its angle, a turn in 3D, AMRMX's lean, its scale and its displacements (design/array-view.md §4)",
+    run() {
+      const a = new HybridArray();
+      const keys = () => arrayNotes(a.reg).map((n) => n.key);
+      equal(keys().join(), "identity", "the identity");
+      const c = Math.cos(Math.PI / 6);
+      const s = Math.sin(Math.PI / 6);
+      a.load("R11", toFrac(c));
+      a.load("R12", toFrac(-s));
+      a.load("R21", toFrac(s));
+      a.load("R22", toFrac(c));
+      const turn = arrayNotes(a.reg)[0];
+      equal(turn.key, "turn2d", "a turn about z");
+      equal(turn.params?.deg, 30, "by 30 degrees");
+      // about x: y and z mix
+      a.load("R12", 0); a.load("R21", 0); a.load("R11", 0o37777); a.load("R22", toFrac(c)); a.load("R23", toFrac(-s)); a.load("R32", toFrac(s)); a.load("R33", toFrac(c));
+      equal(keys()[0], "turn3d", "a turn about x");
+      // AMRMX's characters (R22): R12 0.25, a small SC, moved left and up
+      const b = new HybridArray();
+      b.load("R12", toFrac(0.25));
+      b.load("SC", toFrac(0.016));
+      b.load("DX", toFrac(-0.508));
+      b.load("DY", toFrac(0.5));
+      equal(arrayNotes(b.reg).map((n) => n.key).join(), "lean,scale,move.x,move.y", "AMRMX's text");
     },
   },
   {

@@ -102,6 +102,8 @@ export class Stage {
         full: t("array.full"),
         inCount: (n) => t("array.in.count", { n }),
         boxTip: (name, code, value, what) => t("array.box", { name, code, value, what }),
+        note: (key, params) => t(`array.note.${key}`, params),
+        notesLead: t("array.notes"),
         what: Object.fromEntries(MDACS.map((m) => [m, t(`array.what.${m.startsWith("R") ? "R" : m.startsWith("D") ? "D" : /[XYZ]/.test(m) ? "XYZ" : m}`, { col: m.startsWith("R") ? "XYZ"[Number(m[2]) - 1] : "", n: m })])),
       },
       () => this.go("screen"),
