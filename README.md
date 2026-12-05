@@ -21,6 +21,10 @@ The Adage Graphics Terminal, model 30 (1968), in your browser: a 30-bit processo
 </tr>
 </table>
 
+**The Array** *(v0.0.9)*: the AGT's analog matrix multiplier drawn as Adage's 1968 paper wires it, live: the letter A's points going in at the left, every coefficient and signal of the point now in the array in the middle, the screen at the right, the same corner ringed in both. A dial has turned the A by 27°, and the drawing shows how.
+
+![The Array viewpoint: at the left, the upright letter A as the program stores it, one corner ringed; in the middle, the array of sixteen multiplying DACs in rows and columns with their coefficients and the signals on their wires, R11 and R22 at 0.891, R12 at -0.454 and R21 at 0.454, summing amplifiers giving x', y' and z'; under it a note saying the coefficients turn the picture by 27 degrees; at the right, the screen with the A turned, the same corner ringed](./images/readme/array.jpg)
+
 ## Quick start
 
 1. **Choose a program** from **Programs** in the top bar, for example *A cube turned by the dials*. The simulator types its statements on the Teletype, as an operator would have, and the picture appears on the scope.
@@ -123,6 +127,7 @@ Much of the AGT is documented, but not all of it. Where the documents stop, the 
 - **R22.** AVG1 and the array at register level, for programs that drive the display themselves (AMRMX, LIFE, Space War, QUBIC, BROSE), with the three-dimensional mode QUBIC uses; which register number is which is ours, from what those programs do with them.
 - **R23.** The Teletype's line at bit level, for AMRMX: one interrupt a bit, OPTY sending BR[22], S4[14] receiving; the rate (110 baud) and the clock's timing are ours.
 - **R24.** The disk and the bootstrap: DMS2 as AMRMX drives it, from AMLD0's source; our bootstrap loads the monitor, and our loader restores the games, from the pack or the games tape, without NCSU's code for either; BROSE is then called by AMRMX itself; the disk's seek times shaped as IBM's 2311's, a drive of the same 203 cylinders.
+- **R25.** The Array viewpoint is a view the real AGT never had: its inner signals as fractions of full scale, a new point's slowed spread through it, the MDAC close-up drawn out from Adage's 1966 figure, and the processor routine that times the array's work, are ours.
 
 ## More
 

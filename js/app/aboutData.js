@@ -6,7 +6,7 @@
 // tests/app.test.js keeps the lists the same); the source repository; the system pack; and the
 // references, the only other addresses the page names (tests/app.test.js, APP-3).
 
-export const RECONSTRUCTIONS = Array.from({ length: 24 }, (_, i) => `R${i + 1}`);
+export const RECONSTRUCTIONS = Array.from({ length: 25 }, (_, i) => `R${i + 1}`);
 
 /** The source repository. */
 export const SOURCE_URL = "https://github.com/wixette/agt30-simulator";
@@ -42,6 +42,7 @@ export const REFERENCES = [
       ["prm1", "http://www.bitsavers.org/pdf/adage/agt/Adage_AGT_Programmers_Reference_Manual_Volume_I_196907.pdf"],
       ["srm5", "http://www.bitsavers.org/pdf/adage/agt/Adage_Graphics_Terminal_Model_5_System_Reference_Manual_196907.pdf"],
       ["gim72", "http://www.bitsavers.org/pdf/adage/agt/Adage_Graphics_Systems_General_Information_Manual_1972.pdf"],
+      ["ht66", "http://www.bitsavers.org/pdf/afips/1966-04_%2328.pdf"],
       ["all", "http://www.bitsavers.org/pdf/adage/"],
     ],
   ],

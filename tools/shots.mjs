@@ -65,6 +65,16 @@ const LIFE_RUN = `(async () => {
 /** Waits until the Tube's beam is drawing, so that it is caught on its way to the face. */
 const BEAM = `(async () => { for (let i = 0; i < 100 && !stage.view3d.beam[0].core.visible; i++) await new Promise((r) => setTimeout(r, 30)); })()`;
 
+/** Pauses the Array with Step, a few points into the turned letter A, so its rings and links show. */
+const STEP = `(async () => {
+  // first the dials' clock routine reads the dial and loads the array (a frame takes 25 s at 1/1,000)
+  await new Promise((r) => setTimeout(r, 2500));
+  for (let i = 0; i < 3; i++) {
+    document.getElementById("array-step").click();
+    await new Promise((r) => setTimeout(r, 300));
+  }
+})()`;
+
 /** @type {Shot[]} */
 const SHOTS = [
   // the README's: the Room wide, the viewpoints square
@@ -73,6 +83,7 @@ const SHOTS = [
   { name: "tube-letter-a", size: [SQUARE, SQUARE], hash: "#view=tube&program=letter-a", dock: { fold: true }, wait: 5000, ready: BEAM, readme: "tube.jpg" },
   { name: "console", size: [SQUARE, SQUARE], hash: "#view=console&program=cube", dock: { fold: true }, dials: [0.2, 0.25, 0.3], readme: "console.jpg" },
   { name: "panel-life", size: [SQUARE, SQUARE], hash: "#view=panel&program=life", dock: { tab: "proc", height: 470 }, setup: LIFE_RUN, readme: "panel.jpg" },
+  { name: "array-letter-a", size: [1600, 1000], hash: "#view=array&program=letter-a", dock: { fold: true }, dials: [0.15, 0, 0], setup: STEP, wait: 1000, readme: "array.jpg" },
   // for posts
   { name: "screen-perspective-cube", hash: "#view=screen&program=perspective-cube", dock: { fold: true }, dials: [0.1, 0.15, 0.2] },
   { name: "screen-tunnel", hash: "#view=screen&program=tunnel", dock: { fold: true }, dials: [0.3, 0, 0] },
