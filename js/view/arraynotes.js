@@ -19,6 +19,28 @@ const TOL = 0.02;
 /** @param {number} v @returns {string} */
 const num = (v) => (Math.round(v * 1000) / 1000).toString().replace("-", "−");
 
+/** @param {number} rad @returns {number} whole degrees, never -0 */
+const deg = (rad) => Math.round((rad * 180) / Math.PI) + 0;
+
+/**
+ * A rotation's three turns, as RXYZ builds its matrix: R = Rz Ry Rx, the point turned about x,
+ * then y, then z (programs/PCUBE.adept; the dials 0, 1 and 2 set z, x and y). Read back from R:
+ * its last row is (-sin y, cos y sin x, cos y cos x), its first column (cos z cos y, sin z cos y,
+ * -sin y). At y = ±90° x and z turn about the same axis, and z takes it all. Only the turns not 0
+ * are named, z, x, y, the dials' order: "z 27°, x 18°, y −36°".
+ * @param {number[][]} R
+ * @returns {string}
+ */
+export function turnAngles(R) {
+  const sy = Math.max(-1, Math.min(1, -R[2][0]));
+  const y = Math.asin(sy);
+  const lock = Math.abs(sy) > 0.9995;
+  const x = lock ? 0 : Math.atan2(R[2][1], R[2][2]);
+  const z = lock ? Math.atan2(-R[0][1], R[1][1]) : Math.atan2(R[1][0], R[0][0]);
+  const parts = /** @type {[string, number][]} */ ([["z", deg(z)], ["x", deg(x)], ["y", deg(y)]]).filter(([, d]) => d !== 0);
+  return parts.map(([a, d]) => `${a} ${String(d).replace("-", "−")}°`).join(", ");
+}
+
 /**
  * The clauses for a set of registers.
  * @param {Record<RegName, number>} regs half-words
@@ -37,7 +59,7 @@ export function arrayNotes(regs) {
   const inPlane = near(R[0][2], 0) && near(R[1][2], 0) && near(R[2][0], 0) && near(R[2][1], 0);
   if (identity) notes.push({ key: "identity" });
   else if (rotation && inPlane) notes.push({ key: "turn2d", params: { deg: Math.round((Math.atan2(R[1][0], R[0][0]) * 180) / Math.PI) } });
-  else if (rotation) notes.push({ key: "turn3d" });
+  else if (rotation) notes.push({ key: "turn3d", params: { angles: turnAngles(R) } });
   else {
     // the diagonal at 1 and a few others not 0: each adds part of one input to another output
     const diagonal = [0, 1, 2].every((i) => near(R[i][i], 1));

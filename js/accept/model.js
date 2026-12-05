@@ -9,7 +9,7 @@ import { assemble } from "../sim/adept.js";
 import { USER_AT } from "../sim/agt.js";
 import { HybridArray, MDACS, REGISTERS } from "../sim/array.js";
 import { Runner } from "../app/runner.js";
-import { arrayNotes } from "../view/arraynotes.js";
+import { arrayNotes, turnAngles } from "../view/arraynotes.js";
 import { flipBit, mdacBranches, mdacSum } from "../view/mdac.js";
 import { framePoints } from "../view/arrayview.js";
 import { timeXform } from "../sim/xform.js";
@@ -324,7 +324,7 @@ export const MODEL_CHECKS = [
   },
   {
     id: "ARR-7",
-    title: "The note under the Array's drawing names what the coefficients do: nothing but the identity, a turn in the plane by its angle, a turn in 3D, AMRMX's lean, its scale and its displacements (design/array-view.md §4)",
+    title: "The note under the Array's drawing names what the coefficients do: nothing but the identity, a turn in the plane by its angle, a turn in 3D by its three angles as RXYZ builds them, AMRMX's lean, its scale and its displacements (design/array-view.md §4)",
     run() {
       const a = new HybridArray();
       const keys = () => arrayNotes(a.reg).map((n) => n.key);
@@ -341,6 +341,16 @@ export const MODEL_CHECKS = [
       // about x: y and z mix
       a.load("R12", 0); a.load("R21", 0); a.load("R11", 0o37777); a.load("R22", toFrac(c)); a.load("R23", toFrac(-s)); a.load("R32", toFrac(s)); a.load("R33", toFrac(c));
       equal(keys()[0], "turn3d", "a turn about x");
+      equal(arrayNotes(a.reg)[0].params?.angles, "x 30°", "by 30 degrees, named");
+      // all three, as RXYZ builds them: Rz(27) Ry(-36) Rx(18)
+      const r = (/** @type {number} */ d) => (d * Math.PI) / 180;
+      const [cz, sz, cy, sy, cx, sx] = [Math.cos(r(27)), Math.sin(r(27)), Math.cos(r(-36)), Math.sin(r(-36)), Math.cos(r(18)), Math.sin(r(18))];
+      const M = [
+        [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
+        [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
+        [-sy, cy * sx, cy * cx],
+      ];
+      equal(turnAngles(M), "z 27°, x 18°, y −36°", "the dials' three turns read back");
       // AMRMX's characters (R22): R12 0.25, a small SC, moved left and up
       const b = new HybridArray();
       b.load("R12", toFrac(0.25));

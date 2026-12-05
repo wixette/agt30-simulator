@@ -82,6 +82,7 @@ The view reads left to right, the way the signal flows: the point as stored, the
 - **Unused parts are dimmed**: a coefficient of zero dims its box and its wire to the Σ, so that the identity matrix reads as three straight paths, x to x′, y to y′, z to z′.
 - **A note line** under the drawing names what the coefficients do now, one short clause each, only where they differ from the identity:
   - a rotation: "R11–R33 turn the picture about z by 30°" (when the 3 × 3 is a rotation within a tolerance);
+  - *(build, after a manual check)* a rotation in 3D names its three turns, read back from the matrix as RXYZ builds it, Rz·Ry·Rx: "Turn z 27°, x 18°, y −36°", the dials' angles; only those not 0 (`turnAngles`, ARR-7). Until then it said only "Turn in 3D", which dials 1 and 2 left unexplained.
   - a skew: "R12 = 0.25: x gains a quarter of y: the picture leans";
   - SC: "SC = 0.5: half size"; D: "DX = −0.62: moved left"; PS: "PS: the picture scale, 3DPS".
   The rules are ours, written in a small function with tests (§8).
