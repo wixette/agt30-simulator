@@ -54,10 +54,11 @@ precedence = "override"
 SPDX-FileCopyrightText = "Adage, Inc., and the programmers of the NCSU graphics lab"
 SPDX-License-Identifier = "LicenseRef-HistoricalSoftware"
 
-# A photograph of NCSU's AGT-30 from N. England's history of the lab, used with his permission,
-# credited as he asked; it is not ours to license (LICENSES/LicenseRef-UsedWithPermission.txt).
+# Photographs of NCSU's AGT-30 and its lab from N. England's history of the lab, used with his
+# permission, credited as he asked; they are not ours to license
+# (LICENSES/LicenseRef-UsedWithPermission.txt).
 [[annotations]]
-path = "images/readme/ncsu-agt30.jpg"
+path = ["images/readme/ncsu-agt30.jpg", "images/readme/ncsu-lab.jpg", "images/readme/ncsu-console-wooten.jpg", "images/readme/ncsu-tape-drive.jpg"]
 precedence = "override"
 SPDX-FileCopyrightText = "N. England, graphics-history.org"
 SPDX-License-Identifier = "LicenseRef-UsedWithPermission"

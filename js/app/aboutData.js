@@ -10,6 +10,8 @@ export const RECONSTRUCTIONS = Array.from({ length: 25 }, (_, i) => `R${i + 1}`)
 
 /** The source repository. */
 export const SOURCE_URL = "https://github.com/wixette/agt30-simulator";
+/** The whole list of what the simulator reconstructs, in short (About links to it). */
+export const RECONSTRUCTIONS_URL = `${SOURCE_URL}/blob/main/design/reconstructions.md#at-a-glance`;
 
 /**
  * NCSU's system pack, M. Howard's dump (MH25), copied unchanged into packs/ from his repository at

@@ -241,7 +241,7 @@ The link format names a viewpoint and a program: `#view=tube&program=cube`. Open
 
 About is a dialog with a title band:
 - the logo, the version and what the simulator is;
-- one line saying that where the documents stop the simulator reconstructs, that each program's card says what is ours in it, and a link to the whole list in the README's *What is reconstructed* *(build, after the manual check: About first listed all twenty reconstructions, too long for an About; the README lists them, and tests/app.test.js keeps that list complete)*;
+- one line saying that where the documents stop the simulator reconstructs, that each program's card says what is ours in it, and a link to the whole list, *At a glance* in design/reconstructions.md *(build, after the manual check: About first listed all twenty reconstructions, too long for an About; the README listed them, and since the README's rewrite for newcomers that list is At a glance; tests/app.test.js keeps it complete)*;
 - credits: sources, people and libraries;
 - the licenses, one per line;
 - a link to the source repository;

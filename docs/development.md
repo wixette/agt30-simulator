@@ -51,7 +51,7 @@ CI runs all four on every push and pull request.
 - **The version lives in one place:** `package.json`. Set it with `pnpm version <x.y.z>`, which also writes the `?v=` stamps. It does not commit or tag (`.npmrc`).
 - **A release is a pull request named for its version.** It is tagged `vX.Y.Z` on its merge commit, and its changes are listed in `CHANGELOG.md`. Versions 0.0.x are marked as pre-releases on GitHub.
 - **Each push to `main` deploys** the site to GitHub Pages once its tests have passed.
-- **Release media** (`pnpm shots`) are written outside the repository, into `~/Downloads/agt30-v<version>-media/shots/` (or `--out`). Only the README's five pictures are committed: `pnpm shots --readme` rewrites them. `--only <part of a name>` takes some of the shots.
+- **Release media** (`pnpm shots`) are written outside the repository, into `~/Downloads/agt30-v<version>-media/shots/` (or `--out`). Only the README's screenshots are committed, in `images/readme/`: `pnpm shots --readme` rewrites them (its photographs of NCSU's lab, `ncsu-*.jpg`, are N. England's and are not shots). `--only <part of a name>` takes some of the shots.
 
 ## Deploying behind a cache
 
@@ -63,6 +63,15 @@ Every file the page names carries `?v=<version>`, so a cache may keep those file
 | Everything asked for with `?v=` | `public, max-age=31536000, immutable` |
 
 GitHub Pages keeps everything for 10 minutes, so a release reaches everyone there within 10 minutes.
+
+## Contributing
+
+Issues and pull requests are welcome: corrections from people who knew the machine most of all.
+- **Branch from the current development branch** (`dev-v<next version>`) and open the pull request against it; `main` takes only releases.
+- **Run `pnpm check`** before you push: the same checks run on every pull request.
+- **Follow [conventions.md](conventions.md)** for the code and the documents, US spelling included.
+- **Cite a source** for anything about the AGT, by its key in [../research/bibliography.md](../research/bibliography.md). Where no source reaches and you must choose, add or extend an entry in [../design/reconstructions.md](../design/reconstructions.md), and its line in *At a glance*.
+- **Add only material we may share.** Documents and photographs that are not ours are cited and linked, not copied, unless their owner has agreed; then they are declared in `REUSE.toml` ([licensing.md](licensing.md)).
 
 ## Documents
 

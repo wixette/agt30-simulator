@@ -82,6 +82,8 @@ const SHOTS = [
   { name: "screen-qubic", size: [SQUARE, SQUARE], hash: "#view=screen&program=qubic", dock: { tab: "tty", fold: true }, setup: PLAY, readme: "screen.jpg" },
   { name: "tube-letter-a", size: [SQUARE, SQUARE], hash: "#view=tube&program=letter-a", dock: { fold: true }, wait: 5000, ready: BEAM, readme: "tube.jpg" },
   { name: "console", size: [SQUARE, SQUARE], hash: "#view=console&program=cube", dock: { fold: true }, dials: [0.2, 0.25, 0.3], readme: "console.jpg" },
+  // "then and now": the Console at the 3:2 of N. England's photograph of NCSU's console, beside it
+  { name: "console-now", size: [1600, 1067], hash: "#view=console&program=cube", dock: { fold: true }, dials: [0.2, 0.25, 0.3], zoom: 1, readme: "now.jpg" },
   { name: "panel-life", size: [SQUARE, SQUARE], hash: "#view=panel&program=life", dock: { tab: "proc", height: 470 }, setup: LIFE_RUN, readme: "panel.jpg" },
   { name: "array-letter-a", size: [1600, 1000], hash: "#view=array&program=letter-a", dock: { fold: true }, dials: [0.15, 0, 0], setup: STEP, wait: 1000, readme: "array.jpg" },
   // for posts

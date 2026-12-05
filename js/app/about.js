@@ -6,7 +6,7 @@
 
 import { el, showDialog } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
-import { SOURCE_URL } from "./aboutData.js";
+import { RECONSTRUCTIONS_URL, SOURCE_URL } from "./aboutData.js";
 
 /**
  * Opens About.
@@ -18,7 +18,7 @@ export function openAbout(version, references) {
   showDialog(t("about.title"), [
     el("div", { class: "about-band" }, [logo, el("div", {}, [el("strong", { text: t("app.name") }), el("div", { class: "version", text: t("about.version", { version }) })])]),
     el("p", { text: t("about.what") }),
-    el("p", {}, [t("about.recon"), " ", el("a", { href: `${SOURCE_URL}#what-is-reconstructed`, target: "_blank", rel: "noopener", text: t("about.recon.link") })]),
+    el("p", {}, [t("about.recon"), " ", el("a", { href: RECONSTRUCTIONS_URL, target: "_blank", rel: "noopener", text: t("about.recon.link") })]),
     el("h3", { text: t("about.credits") }),
     el("p", { text: t("about.credits.sources") }),
     el("p", { text: t("about.credits.libs") }),

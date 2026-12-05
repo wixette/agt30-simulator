@@ -431,7 +431,7 @@ export default {
   "about.version": "Version {version}, a pre-release",
   "about.what": "A simulator of the Adage Graphics Terminal, model 30 (1968): a 30-bit processor that walked a structured picture every frame, a hybrid analog array that turned it in three dimensions in under 4 microseconds a point, and a refreshed vector CRT.",
   "about.recon": "Where the documents stop, the simulator reconstructs; each program's card says what is ours in it.",
-  "about.recon.link": "The whole list is in the README.",
+  "about.recon.link": "The whole list is in the repository.",
   "about.credits": "Credits",
   "about.credits.sources": "Sources: the 1968 paper by T. G. Hagan, R. J. Nixon and L. J. Schaefer; Adage's manuals and brochures, kept by bitsavers.org; N. England's history of the NCSU graphics lab; M. Howard's recollections and the NCSU tapes he recovered. NCSU's system pack is included with his permission: its programs by Adage, Inc. and the NCSU graphics lab, their authors credited by the initials in their sources, and with them the programmers of whom no record survives.",
   "about.credits.libs": "Libraries: three.js, Roboto Flex, Material Symbols.",
