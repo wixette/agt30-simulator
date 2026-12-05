@@ -10,6 +10,7 @@ import { USER_AT } from "../sim/agt.js";
 import { HybridArray, MDACS, REGISTERS } from "../sim/array.js";
 import { Runner } from "../app/runner.js";
 import { arrayNotes } from "../view/arraynotes.js";
+import { flipBit, mdacBranches, mdacSum } from "../view/mdac.js";
 import { ARRAY_RUN, Avg1, EOLPV, EOVPV, SELECTOR_REG } from "../sim/avg1.js";
 import { dumpRecords } from "../sim/bare.js";
 import { seekTime } from "../sim/dms2.js";
@@ -345,6 +346,28 @@ export const MODEL_CHECKS = [
       b.load("DX", toFrac(-0.508));
       b.load("DY", toFrac(0.5));
       equal(arrayNotes(b.reg).map((n) => n.key).join(), "lean,scale,move.x,move.y", "AMRMX's text");
+    },
+  },
+  {
+    id: "ARR-9",
+    title: "The MDAC close-up as Adage drew the element (HT66 Fig. 3): the sign through R from -e_in, value bit k through 2^k R; its sum is the register's value, one step below for a negative code; a flipped bit changes the copy, never the register",
+    run() {
+      const b = mdacBranches(0o12345);
+      equal(b.length, 15, "the sign and 14 bits");
+      equal(b.map((x) => x.ohms).join(), [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384].join(), "R, 2R, 4R ... 2^14 R");
+      equal(b[0].weight, -1, "the sign's branch takes -e_in");
+      for (let code = 0; code < 0o100000; code += 37) {
+        const step = code & 0o40000 ? 2 ** -14 : 0;
+        near(mdacSum(code), fromFrac(code) - step, 1e-12, `octal ${code.toString(8)}`);
+      }
+      const a = new HybridArray();
+      a.load("R12", toFrac(0.25));
+      const reg = a.reg.R12;
+      const copy = flipBit(reg, 13);
+      ok(copy !== reg, "the copy changed");
+      near(mdacSum(copy), 0.75, 1e-12, "bit 13, worth a half, added");
+      equal(a.reg.R12, reg, "the register did not");
+      equal(flipBit(copy, 13), reg, "flipped back");
     },
   },
   {

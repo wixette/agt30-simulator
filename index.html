@@ -69,6 +69,8 @@
         "./js/view/arrayview.js": "./js/view/arrayview.js?v=0.0.8",
         "./js/view/beam.js": "./js/view/beam.js?v=0.0.8",
         "./js/view/crt.js": "./js/view/crt.js?v=0.0.8",
+        "./js/view/mdac.js": "./js/view/mdac.js?v=0.0.8",
+        "./js/view/mdacview.js": "./js/view/mdacview.js?v=0.0.8",
         "./js/view/phosphor.js": "./js/view/phosphor.js?v=0.0.8",
         "./js/view/theme.js": "./js/view/theme.js?v=0.0.8",
         "./js/view/traces.js": "./js/view/traces.js?v=0.0.8",
@@ -127,6 +129,16 @@
           <section class="array-pane array-fig-pane" aria-labelledby="array-fig-title">
             <h3 id="array-fig-title" data-l10n="array.fig"></h3>
             <div id="array-fig"></div>
+            <div id="array-mdac" hidden>
+              <div class="mdac-head">
+                <button id="array-mdac-back" class="btn small tonal has-icon" type="button"><i data-icon="arrow_back"></i><span data-l10n="array.mdac.back"></span></button>
+                <h4 id="array-mdac-title"></h4>
+              </div>
+              <div id="array-mdac-fig"></div>
+              <p id="array-mdac-sum" class="notes" aria-live="polite"></p>
+              <p class="hint"><span id="array-mdac-copy"></span> <button id="array-mdac-reset" class="btn small text" type="button" hidden><span data-l10n="array.mdac.reset"></span></button></p>
+              <p class="hint ours" data-l10n="array.mdac.src"></p>
+            </div>
             <p id="array-notes" class="notes"></p>
             <p id="array-status" class="hint" aria-live="polite"></p>
             <p class="hint ours" data-l10n="array.ours"></p>

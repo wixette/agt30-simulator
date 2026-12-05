@@ -17,14 +17,14 @@ Related: [reconstructions.md](reconstructions.md) (R5, R22), [../docs/ui-design.
 |---|---|---|
 | The formula, the counts (9 + 7 multiplications, 12 sums), under 4 µs a point | FJCC68 p. 751, eqs. 5–7 | |
 | The wiring: PS from a reference, SC and DX–DZ from PS, X, Y, Z from SC, each feeding its column of R's, a summing amplifier a row | FJCC68 Fig. 9 | The layout of the drawing |
-| MDACs: a digital code times an incoming voltage | FJCC68 p. 750, which cites Hagan and Treiber, AFIPS 1966, pp. 379–388 | |
+| MDACs: a digital code times an incoming voltage | FJCC68 p. 750, which cites Hagan and Treiber, AFIPS 1966, pp. 379–388 (HT66) | |
 | Settling to 0.01 % in 2 µs | SRM5 GHA4 (the Model 5's array) | That the AGT-30's settled likewise; the stage-by-stage ripple drawn, a teaching device (§7) |
 | Full scale ±10 V at the outputs, ±10 inches on the scope | DSPLY p. 22; SRM5 AVG1 | The inner wires shown as fractions of full scale, their voltages unknown |
 | Skewed text through the array | FJCC68 Fig. 11; AMRMX loads 0.25 into R12 (R22) | |
 | Depth cueing: z′ sets brightness, up to 10 : 1 | FJCC68 p. 753, Fig. 14; SRM5 AVG1-P2 | |
 | The vector generator's limits: 5–39 µs a vector; up to 1,660 3D vectors of 3 inches at 40 frames a second | SRM5 AVG1 pp. 1–2 | |
 | The processor's times: MPYU and MPYL 4–10 µs, MPYI 3–9 µs; a memory reference 4 µs | SRM5 DPR3 | The simulator charges 6 µs for a multiply (`js/sim/dpr2.js`) |
-| The inside of one MDAC | Not documented in what we have | A textbook R-2R ladder, said to be so |
+| The inside of one MDAC | HT66 Fig. 3: Adage's "hybrid multiplying element" of 1966, binary-weighted resistors (R for the sign, from an inverter; 2R, 4R, 8R, "etc.") switched by the register's bits onto a summing amplifier, e_out = −N e_in, ones' complement | That the AGT-30's 15-bit MDACs were built so; the figure's four branches drawn out to fifteen |
 | The array's registers as the DPR-2 sees them | | R22: read from what NCSU's programs do |
 
 The view is one of ours, like the Tube's cutaway (P9): nobody could watch the array work, and it says so.
@@ -98,10 +98,12 @@ At 1/1,000 and slower, a thin line joins the ring in In to the X, Y and Z boxes,
 
 ## 5. The MDAC close-up
 
-- One MDAC, the one clicked, as a 14-bit R-2R ladder with a sign stage: the input voltage, the code's bits as switches, each 1 sending its branch's current (half the one before) to the output line, each 0 to ground, the output voltage.
-- Labeled: "A textbook circuit. How Adage built its MDACs is not in the documents we have (FJCC68 cites Hagan and Treiber, 1966)." If that paper is found and shows Adage's circuit, the drawing follows it instead.
+- One MDAC, the one clicked, drawn after HT66 Fig. 3, Adage's own figure of its multiplying element (found 2026-12-05, which the line below foresaw): the input voltage along the top; the sign's branch from an inverter through R; value bit k through 2^k R, 2R to 2^14 R; each bit's switch closing its branch onto one summing line; an amplifier with R in its feedback, e_out = −N e_in. Each closed branch shows what it adds, and the line under the drawing adds them up.
+- The figure draws four branches and "etc."; the close-up draws all fifteen bits the registers hold. Labeled: drawn after the 1966 figure, which FJCC68 cites for the array's MDACs; whether the AGT-30's were built just this way is not documented.
+- *(build)* The figure says "1's complement for negative numbers", but its sum, −1 for the sign plus the value bits, comes one step (2⁻¹⁴) below the ones' complement value for a negative code. The close-up shows the figure's sum and says so when the sign is set; the simulator's array keeps the ones' complement value.
+- *(build)* The amplifier inverts (−N e_in); the array's drawing shows the products with the formula's signs and leaves the inversions out, and the close-up says so.
 - **Try it:** the bits can be clicked to flip them. This changes a copy shown in the close-up, never the machine's register: the view only looks, as the Processor tab does (U15). A *Reset to the register* link puts the copy back.
-- The bit count: 15 bits, sign and 14, as the registers hold them. M. Howard remembers the converters as about 14 bits (MH26): one more reason to say the ladder is ours.
+- The bit count: 15 bits, sign and 14, as the registers hold them. M. Howard remembers the converters as about 14 bits (MH26). With 2^14 R in its last branch, a 15-bit element of Fig. 3's kind needs resistors 16,384 to 1 apart, which is one more reason the AGT-30's may have differed.
 
 ## 6. Why hardware: the frame budget
 
@@ -155,9 +157,9 @@ The program cards of the letter A and the cube mention the Array viewpoint in th
 - ARR-4: the counts: 9 + 7 multiplications besides PS, 12 summations (FJCC68 p. 751). *Built.*
 - ARR-5: records are kept for DSPLY's strokes and for AVG1's, the registers shared until one changes. *Built.*
 - ARR-6: Step pauses time and moves on to the next point, its stroke just begun. *Built.*
-- ARR-7: the coefficients' notes (§8).
+- ARR-7: the coefficients' notes (§8). *Built.*
 - ARR-8: the processor routine's time per point, as charged, within the range the panel prints.
-- ARR-9: the MDAC close-up's bits change the copy, never the register.
+- ARR-9: the close-up's branches, resistors and sums as HT66 Fig. 3 has them; its bits change the copy, never the register. *Built.*
 - A scene test that `#view=array` reaches the viewpoint, stops the 3D rendering, and *Back* returns to the Room.
 
 ## 12. Phases
@@ -173,6 +175,6 @@ Each phase is committed on the dev branch and can be shown before the next.
 ## 13. Open
 
 - **Was NCSU's array wired as Fig. 9?** Held as a question for M. Howard ([../research/correspondence.md](../research/correspondence.md)), with the perspective divide he remembers. If NCSU's array divided by depth, the drawing gains a stage.
-- **Hagan and Treiber, 1966:** worth finding before phase 3, for the MDAC's circuit.
+- **Hagan and Treiber, 1966:** found (HT66, Fig. 3); phase 3 follows it.
 - **Drift** (R5): an estimate, on all seventeen MDACs since v0.0.9, off. It stays out of this view for now; a later "a year since calibration" control would show text losing its slant, as M. Howard saw, said to be ours.
 - **The rack's front** is drawn closed (its card says so). The flight goes to it as it is.

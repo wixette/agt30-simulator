@@ -151,6 +151,25 @@ code, pre, .mono { font-family: var(--mono); }
 #array-out { cursor: pointer; }
 .array-plot .ring { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--md-primary); border-radius: 50%; pointer-events: none; box-shadow: 0 0 6px var(--md-primary); }
 #array-fig { min-width: 0; }
+#array-mdac { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#array-mdac[hidden] { display: none; }
+.mdac-head { display: flex; align-items: center; gap: 12px; }
+.mdac-head h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--md-on-surface); }
+.mdac-svg .wire.thin { stroke-width: 1.4; }
+.mdac-svg .code-in.thin { stroke-width: 1.2; stroke-dasharray: 3 3; }
+.mdac-svg .tiny { font-size: 10px; }
+.mdac-svg .branch .wire, .mdac-svg .branch .dot { stroke-opacity: 0.22; fill-opacity: 0.22; }
+.mdac-svg .branch .dot { fill: var(--analog); }
+.mdac-svg .branch.on .wire, .mdac-svg .branch.on .dot { stroke-opacity: 1; fill-opacity: 1; }
+.mdac-svg .switch { fill: #1a1814; stroke: #6a6a6a; stroke-width: 1.4; }
+.mdac-svg .switch-x { stroke: #6a6a6a; stroke-width: 1.4; }
+.mdac-svg .branch.on .switch { fill: #3a2a18; stroke: var(--analog); }
+.mdac-svg .branch.on .switch-x { stroke: var(--analog); }
+.mdac-svg .bitcell { cursor: pointer; outline: none; }
+.mdac-svg .bitcell rect { fill: #141a22; stroke: #3b4a5c; stroke-width: 1.2; }
+.mdac-svg .bitcell.on rect { fill: #17304a; stroke: var(--digital); }
+.mdac-svg .bitcell:hover rect, .mdac-svg .bitcell:focus-visible rect { stroke: var(--md-primary); stroke-width: 2.2; }
+.array-svg .mdac { cursor: pointer; }
 .array-pane .notes { margin: 0; font-size: 13px; line-height: 1.45; color: var(--md-on-surface); }
 #array-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 #array-links path { fill: none; stroke: var(--md-primary); stroke-width: 1.2; stroke-opacity: 0.55; stroke-dasharray: 4 4; }
@@ -474,7 +493,8 @@ code, pre, .mono { font-family: var(--mono); }
   #array-overlay { display: block; padding: 88px 8px var(--strip-space, 128px); overflow-y: auto; }
   .array-panes { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
   #array-fig { overflow-x: auto; }
-  #array-fig .array-svg { width: 760px; max-width: none; }
+  #array-fig .array-svg, #array-mdac-fig .mdac-svg { width: 760px; max-width: none; }
+  #array-mdac-fig { overflow-x: auto; }
   .array-out-pane { order: 1; }
   .array-fig-pane { order: 2; }
   .array-in-pane { order: 3; }

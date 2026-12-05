@@ -16,6 +16,7 @@ import { MDACS, SETTLE_US } from "../sim/array.js";
 import { fromFrac } from "../sim/words.js";
 import { CrtView, GLASS_MARGIN_IN } from "./crt.js";
 import { arrayNotes } from "./arraynotes.js";
+import { MdacView } from "./mdacview.js";
 
 /** @typedef {import("../sim/dsply.js").Seg} Seg */
 /** @typedef {import("../sim/array.js").RegName} RegName */
@@ -86,6 +87,7 @@ function s(tag, attrs, parent) {
  * @property {Record<string, string>} what what each MDAC multiplies, by name (X, R12, ...)
  * @property {(key: string, params: Record<string, string | number>) => string} note a clause of the coefficients' note
  * @property {string} notesLead the note's lead-in
+ * @property {import("./mdacview.js").MdacTexts} mdac the close-up's
  */
 
 export class ArrayView {
@@ -121,7 +123,15 @@ export class ArrayView {
     this.wireEls = new Map();
     /** @type {Map<string, SVGElement>} boxes, by MDAC */
     this.boxEls = new Map();
+    this.fig = fig;
     fig.replaceChildren(this.build());
+    // the MDAC close-up, in the drawing's place (spec §5)
+    this.mdacHost = /** @type {HTMLElement} */ (host.querySelector("#array-mdac"));
+    this.mdac = new MdacView(this.mdacHost, texts.mdac, () => this.closeMdac());
+    /** @type {MdacName | ""} the MDAC whose close-up is open */
+    this.opened = "";
+    /** @type {Wires | null} the signals of the point now in the array */
+    this.wiresNow = null;
     /** @type {Seg | null} the point the drawing shows */
     this.cur = null;
     /** @type {string} what the drawing last showed, to skip repaints that change nothing */
@@ -199,6 +209,14 @@ export class ArrayView {
       const v = s("text", { x: x + BW / 2, y: y + 36, class: "coef", "text-anchor": "middle" }, g);
       this.labels.set(`box.${name}`, v);
       this.boxEls.set(name, g);
+      g.addEventListener("click", () => this.openMdac(name));
+      g.addEventListener("keydown", (e) => {
+        const ke = /** @type {KeyboardEvent} */ (e);
+        if (ke.key === "Enter" || ke.key === " ") {
+          ke.preventDefault();
+          this.openMdac(name);
+        }
+      });
     };
 
     // the reference into PS
@@ -261,6 +279,44 @@ export class ArrayView {
       label(`volts.${i}`, SX + 70, y + 28, "sig small");
     });
     return svg;
+  }
+
+  // ---- the close-up ----
+
+  /**
+   * Opens an MDAC's close-up in the drawing's place.
+   * @param {MdacName} name
+   */
+  openMdac(name) {
+    this.opened = name;
+    this.fig.hidden = true;
+    this.notes.hidden = true;
+    this.mdacHost.hidden = false;
+    this.mdac.open(name);
+    this.feedMdac();
+    /** @type {HTMLElement | null} */ (this.mdacHost.querySelector("#array-mdac-back"))?.focus();
+  }
+
+  closeMdac() {
+    const name = this.opened;
+    this.opened = "";
+    this.mdacHost.hidden = true;
+    this.fig.hidden = false;
+    this.notes.hidden = false;
+    if (name) /** @type {SVGElement & HTMLOrSVGElement | undefined} */ (this.boxEls.get(name))?.focus();
+  }
+
+  /** Gives the open close-up its code and its incoming voltage, from the point now in the array. */
+  feedMdac() {
+    const m = this.opened;
+    const cur = this.cur;
+    if (!m || !cur?.inp || !cur.regs || !this.wiresNow) return;
+    const w = this.wiresNow;
+    const xyz = "XYZ".indexOf(m);
+    const code = m.length === 1 && xyz >= 0 ? cur.inp[xyz] : cur.regs[/** @type {RegName} */ (m)];
+    // PS converts the reference (full scale); SC and D take PS's output; X, Y, Z take SC's; an R its column's
+    const ein = m === "PS" ? 1 : m === "SC" || m.startsWith("D") ? w.ps : xyz >= 0 && m.length === 1 ? w.sc : w.col[Number(m[2]) - 1];
+    this.mdac.update(code, ein);
   }
 
   // ---- painting ----
@@ -358,6 +414,8 @@ export class ArrayView {
     this.status.textContent = "";
     const a = agt.array;
     const w = a.wires(cur.regs, cur.inp);
+    this.wiresNow = w;
+    this.feedMdac();
     const was = prev?.inp && prev.regs ? a.wires(prev.regs, prev.inp) : w;
     /** A signal in the ripple: the old value until its step, then easing to the new. */
     const at = (/** @type {string} */ kind, /** @type {number} */ now, /** @type {number} */ before) => {
