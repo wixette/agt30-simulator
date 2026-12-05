@@ -7,7 +7,6 @@
 // onto one summing line and an amplifier. The bits can be flipped, on a copy only: the view looks
 // at the machine and never changes it (U15).
 
-import { fromFrac } from "../sim/words.js";
 import { VALUE_BITS, flipBit, mdacBranches, mdacSum } from "./mdac.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -71,7 +70,7 @@ function subscript(t, pre, sub) {
  * @property {(bit: number, w: string, on: boolean) => string} bit a bit's accessible name and tooltip
  * @property {(p: Record<string, string>) => string} eq the equation under the drawing
  * @property {(p: Record<string, string>) => string} more what Explain adds to it
- * @property {(v: string) => string} step the note for a negative code, behind its info button
+ * @property {string} step the note on negative codes, behind its info button
  * @property {(copy: string, reg: string) => string} copy the copy differs from the register
  * @property {string} follows how to flip a bit, with Explain on
  */
@@ -91,6 +90,7 @@ export class MdacView {
     this.stepEl = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-stepnote"));
     this.why = /** @type {HTMLButtonElement} */ (host.querySelector("#array-mdac-why"));
     this.why.hidden = false;
+    this.stepEl.textContent = texts.step;
     /** Whether the reader opened the sign's note; it shows while the sign bit is set. */
     this.stepOpen = false;
     this.why.addEventListener("click", () => {
@@ -281,12 +281,9 @@ export class MdacView {
     const p = { terms: terms.length ? terms.join(" ") : "0", n: frac(n, 5), ein: frac(this.ein), out: frac(out, 5), code: oct(code) };
     this.eqEl.textContent = this.texts.eq(p);
     this.moreEl.textContent = this.texts.more(p);
-    // the sign's one step, behind its info button, there only when the sign bit is set; the
-    // button keeps its place, so that the line does not move as X's, Y's and Z's codes change sign
-    const sign = branches[0].on;
-    this.why.style.visibility = sign ? "visible" : "hidden";
-    this.stepEl.hidden = !(sign && this.stepOpen);
-    if (sign) this.stepEl.textContent = this.texts.step(frac(fromFrac(code), 5));
+    // the note on negative codes, behind its info button: both fixed, whatever the code now, so
+    // that neither comes and goes as X's, Y's and Z's codes change sign with each point
+    this.stepEl.hidden = !this.stepOpen;
     const own = this.copy !== null;
     this.copyEl.textContent = own ? this.texts.copy(oct(code), oct(this.code)) : this.texts.follows;
     this.copyLine.classList.toggle("explain-only", !own);

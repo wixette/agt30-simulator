@@ -119,7 +119,7 @@ export class Stage {
           bit: (bit, w, on) => t(on ? "array.mdac.bit.on" : "array.mdac.bit.off", { bit, w }),
           eq: (p) => t("array.mdac.eq", p),
           more: (p) => t("array.mdac.more", p),
-          step: (v) => t("array.mdac.step", { v }),
+          step: t("array.mdac.step"),
           copy: (copy, reg) => t("array.mdac.copy", { copy, reg }),
           follows: t("array.mdac.follows"),
         },
