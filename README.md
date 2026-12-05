@@ -37,9 +37,9 @@ The Adage Graphics Terminal, model 30 (1968), in your browser: a 30-bit processo
 
 The AGT-30 was a graphics terminal made by Adage, Inc. of Boston in 1968: a room of equipment for drawing and turning three-dimensional pictures in real time, decades before graphics cards. It worked very differently from a computer today. These are the ideas the simulator shows, with the nearest thing today; [docs/agt30-overview.md](docs/agt30-overview.md) explains the whole machine.
 
-![NCSU's AGT-30 console, about 1973–74: the scope under its "ADAGE GRAPHICS TERMINAL" nameplate, a figure of lines on its screen and notes taped to its frame, the dial box and the function switch box on the desk in front of it, the console keyboard at the bottom right](./images/readme/ncsu-agt30.jpg)
+![NCSU's AGT-30 console, with Turner Whitted at it running his B-spline surface design program: the scope under its "ADAGE GRAPHICS TERMINAL" nameplate, a figure of lines on its screen and notes taped to its frame, the dial box and the function switch box on the desk in front of it, the console keyboard at the bottom right](./images/readme/ncsu-agt30.jpg)
 
-*The real machine: the console of the AGT-30 at North Carolina State University's graphics lab, about 1973–74, the one the simulator models. Photograph: N. England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm), used with his permission.*
+*The real machine: the console of the AGT-30 at North Carolina State University's graphics lab in the 1970s, the one the simulator models, with Turner Whitted at it running his B-spline surface design program. Photograph: N. England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm), used with his permission.*
 
 | Then | What it was | The nearest thing today |
 |---|---|---|
