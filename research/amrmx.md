@@ -99,6 +99,8 @@ Space War reads S5 twice a frame, as Adage's switch routines do (below): with IC
 
 The players' keys are the box's outer columns, 0, 4, 8, 12 and 3, 7, 11, 15, with a pedal each for thrust.
 
+**No dials** *(2026-12-05)*. N. England remembers the dials setting gravity, thrust and the like (NCSU, as updated in December 2026). This Space War takes no sample of the converter from its load on, through a restart and every setting key, with all six dials moved: its settings are the keys above. His may be another version's.
+
 ## The function keys and IC bit 9 (2026-11-27)
 
 S5's upper half has fifteen bits for sixteen keys and two pedals. The tripp library's commented routines show how they fit (MH25): FSRR, the function switch read routine (E.R.T., revision D, January 1971), sets IC bit 9 and reads S5 as FNS 1–15 ("SET BIT FOR FNS(1-15)", "MASK FNS 3-15": FNS k is bit k − 1), then clears it and reads FNS 16 at bit 14 ("AND IN FNS(16)"); FPBS, the foot pedal bit sense routine, clears IC bit 9 and finds pedal 1 at bit 13 and pedal 2 at bit 12. The FORTRAN compiler's listing control samples FNS 1–15 the same way. Since v0.0.5 the simulator does so (R18); until then it put the sixteen keys on S5 by number, ignored IC bit 9, and so could not read the sixteenth key or the pedals at all, and gave Space War's second read the keys 12–14 instead of the pedals. LIFE's return to AMRMX, tested with IC bit 9 clear, is the sixteenth key (15), not 14.

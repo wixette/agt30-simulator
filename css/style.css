@@ -4,8 +4,8 @@
    status line. The page never scrolls. Every color, corner and state is a token (css/theme.css,
    U10); the controls are the simulator series' (the TRS-80 simulator's). */
 
-@import url("theme.css?v=0.0.8");
-@import url("fonts.css?v=0.0.8");
+@import url("theme.css?v=0.0.9");
+@import url("fonts.css?v=0.0.9");
 
 :root {
   font-family: var(--font);
@@ -133,6 +133,91 @@ code, pre, .mono { font-family: var(--mono); }
 /* the scope's face is square (12 x 12 in): as large as fits both ways, in any window */
 .bezel { box-sizing: border-box; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); padding: 10px; border-radius: 18px; background: var(--scope-bezel); box-shadow: 0 0 0 1px #22262b, 0 10px 40px #000; }
 #crt { display: block; width: 100%; height: 100%; border-radius: 10px; cursor: crosshair; touch-action: none; }
+
+/* the Array viewpoint (design/array-view.md): In, the array, Out, read left to right, between the
+   band (with the time chip under it) and the strip */
+#array-overlay { position: absolute; inset: 0; z-index: 2; overflow-y: auto; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 100px 16px var(--strip-space, 168px); background: #0d0f12; }
+.array-time { gap: 8px; }
+.array-time .btn { height: 30px; }
+.array-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; align-items: start; align-content: start; min-height: 0; margin-top: 36px; }
+.array-pane { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+.array-pane h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--md-on-surface); }
+.array-pane .hint { margin: 0; font-size: 12px; line-height: 1.4; color: var(--md-on-surface-variant); }
+.array-pane .hint.ours { font-size: 11px; }
+.array-pane .mono { margin: 0; font: 12px/1.4 var(--mono, ui-monospace, Menlo, monospace); color: var(--digital); white-space: pre-wrap; }
+.array-plot { position: relative; width: 100%; aspect-ratio: 1; padding: 0; border: 1px solid var(--md-outline-variant); border-radius: 10px; background: var(--crt-face); overflow: hidden; }
+.array-plot canvas { display: block; width: 100%; height: 100%; }
+#array-in { --code: var(--digital); --grid: #2a3340; }
+#array-out { cursor: pointer; }
+.array-plot .ring { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--md-primary); border-radius: 50%; pointer-events: none; box-shadow: 0 0 6px var(--md-primary); }
+#array-fig { min-width: 0; }
+.array-why { font-size: 12px; color: var(--md-on-surface-variant); }
+.array-why h4 { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--md-on-surface); }
+.array-why-src summary { cursor: pointer; font-size: 12px; color: var(--md-on-surface); }
+.array-why table { width: 100%; margin: 8px 0; border-collapse: collapse; }
+.array-why th, .array-why td { padding: 4px 8px; border-bottom: 1px solid var(--md-outline-variant); text-align: left; vertical-align: top; line-height: 1.4; }
+.array-why thead th { color: var(--md-on-surface); }
+.array-why tbody th { font-weight: 600; color: var(--md-on-surface); white-space: nowrap; }
+.array-why td:last-child { color: var(--analog); }
+.array-why-src pre { max-height: 240px; overflow: auto; font: 11px/1.4 var(--mono, ui-monospace, Menlo, monospace); color: var(--md-on-surface); }
+#array-mdac { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#array-mdac[hidden] { display: none; }
+.mdac-head { display: flex; align-items: center; gap: 12px; }
+.mdac-head h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--md-on-surface); }
+.mdac-svg .wire.thin { stroke-width: 1.4; }
+.mdac-svg .code-in.thin { stroke-width: 1.2; stroke-dasharray: 3 3; }
+.mdac-svg .tiny { font-size: 10px; }
+.mdac-svg .branch .wire, .mdac-svg .branch .dot { stroke-opacity: 0.22; fill-opacity: 0.22; }
+.mdac-svg .branch .dot { fill: var(--analog); }
+.mdac-svg .branch.on .wire, .mdac-svg .branch.on .dot { stroke-opacity: 1; fill-opacity: 1; }
+.mdac-svg .switch { fill: #1a1814; stroke: #6a6a6a; stroke-width: 1.4; }
+.mdac-svg .switch-x { stroke: #6a6a6a; stroke-width: 1.4; }
+.mdac-svg .branch.on .switch { fill: #3a2a18; stroke: var(--analog); }
+.mdac-svg .branch.on .switch-x { stroke: var(--analog); }
+.mdac-svg .bitcell { cursor: pointer; outline: none; }
+.mdac-svg .bitcell rect { fill: #141a22; stroke: #3b4a5c; stroke-width: 1.2; }
+.mdac-svg .bitcell.on rect { fill: #17304a; stroke: var(--digital); }
+.mdac-svg .bitcell:hover rect, .mdac-svg .bitcell:focus-visible rect { stroke: var(--md-primary); stroke-width: 2.2; }
+.array-svg .mdac { cursor: pointer; }
+/* a box's or a bit's text takes no clicks: rewritten as points pass, it would lose them in Safari,
+   whose click needs the press and the release on the same text; the box under it takes them */
+.array-svg .mdac text, .mdac-svg .bitcell text { pointer-events: none; }
+.array-pane .notes { margin: 0; font-size: 13px; line-height: 1.45; color: var(--md-on-surface); }
+/* Explain (U21): off, only the drawing, its numbers and short titles; on, the explanations too */
+#array-overlay:not(.explain) .explain-only { display: none !important; }
+#array-overlay.explain .brief-only { display: none !important; }
+/* the inner signals: in slowed time, or the two of a box hovered or focused */
+.array-svg:not(.inner-on) .inner:not(.hot) { display: none; }
+.array-fig-pane.mdac-open .array-ours { display: none; }
+.array-ours .btn { height: auto; padding: 0 4px; vertical-align: baseline; }
+/* the close-up's equation: one line, its info button kept in place */
+.mdac-sum { display: flex; align-items: center; gap: 4px; min-height: 30px; }
+.mdac-sum .notes { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdac-sum .btn.icon-only { width: 28px; height: 28px; }
+/* what Explain adds to it changes with every point for X, Y and Z: room kept, so that nothing below moves */
+#array-mdac-more { min-height: calc(12px * 1.4 * 3); }
+#array-links { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#array-links path { fill: none; stroke: var(--md-primary); stroke-width: 1.2; stroke-opacity: 0.55; stroke-dasharray: 4 4; }
+.array-svg { display: block; width: 100%; height: auto; font-family: var(--mono, ui-monospace, Menlo, monospace); }
+.array-svg .wire { fill: none; stroke: var(--analog); stroke-width: 2; transition: stroke-opacity 0.15s; }
+.array-svg .wire.zero { stroke-opacity: 0.12 !important; }
+.array-svg .code-in { stroke: var(--digital); stroke-width: 1.6; }
+.array-svg .mark.sig { fill: var(--analog); }
+.array-svg .mark.code { fill: var(--digital); }
+.array-svg .dot { fill: var(--analog); }
+.array-svg .mdac rect { fill: #2a2117; stroke: #8a7a66; stroke-width: 1.2; }
+.array-svg .mdac.zero rect { fill: #1a1814; stroke: #4a4238; }
+.array-svg .mdac.zero text { opacity: 0.45; }
+.array-svg .mdac:focus-visible rect { stroke: var(--md-primary); stroke-width: 2.5; outline: none; }
+.array-svg .mdac { outline: none; }
+.array-svg .amp { fill: #2b2b2b; stroke: #8c8c8c; }
+.array-svg .name { fill: var(--md-on-surface); font-size: 13px; font-family: Roboto Flex, system-ui, sans-serif; }
+.array-svg .coef { fill: var(--digital); font-size: 13px; }
+.array-svg .sig { fill: var(--analog); font-size: 13px; }
+.array-svg .code { fill: var(--digital); font-size: 13px; }
+.array-svg .small { font-size: 11.5px; }
+.array-svg .big { font-size: 15px; }
+.array-svg .strong { font-weight: 700; }
 
 /* the Tube viewpoint: its time, its traces and the live inset (V4, V5) */
 #tube-overlay { pointer-events: none; z-index: 2; }
@@ -430,6 +515,9 @@ code, pre, .mono { font-family: var(--mono); }
      3D view, which is framed below them (js/app/stage.js) */
   /* the dials and keys are in the other viewpoints: here the traces take the foot */
   #stage[data-view="tube"] #strip { display: none; }
+  #array-overlay { display: block; padding: 88px 8px var(--strip-space, 128px); overflow-y: auto; }
+  .array-time #array-step span, .array-time #array-explain span { display: none; }
+  .array-time #array-step, .array-time #array-explain { width: 34px; padding: 0; }
   #band .btn.small.has-icon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #band .btn.small.has-icon { width: 34px; padding: 0; justify-content: center; }
   .tube-time { top: 50px; left: 6px; padding: 2px; }
@@ -490,3 +578,17 @@ code, pre, .mono { font-family: var(--mono); }
 .selftest { position: fixed; right: 12px; bottom: 40px; z-index: 40; width: 420px; max-height: 60vh; overflow: auto; padding: 10px 14px; border-radius: var(--radius-m); background: var(--md-surface-highest); font-size: 12px; }
 .selftest .pass { color: var(--on); }
 .selftest .fail { color: var(--md-error); }
+
+/* the Array on a narrow screen (U21); a short, wide window keeps the three columns and scrolls */
+@media (max-width: 700px) {
+  /* In and Out side by side, small, over the drawing, which scrolls sideways: all three in view */
+  .array-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 8px; margin-top: 0; }
+  .array-in-pane { grid-area: 1 / 1; }
+  .array-out-pane { grid-area: 1 / 2; }
+  .array-fig-pane { grid-area: 2 / 1 / 3 / 3; }
+  #array-fig { overflow-x: auto; }
+  #array-fig .array-svg, #array-mdac-fig .mdac-svg { width: 760px; max-width: none; }
+  #array-mdac-fig { overflow-x: auto; }
+  .array-plot { width: 100%; max-width: 260px; }
+  .array-pane .mono { font-size: 11px; }
+}

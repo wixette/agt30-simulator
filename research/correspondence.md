@@ -6,7 +6,12 @@ What we have learned from people who knew the machine, and what they have allowe
 
 - **2026-11-05.** We wrote to thank him for his history of the NCSU lab (NCSU) and to ask about his photographs. He replied that we may use any of the photographs, credited to him and graphics-history.org, and introduced us to M. Howard, who has manuals and software of the AGT.
 - **2026-11-10.** We sent the v0.0.1 pre-release.
-- **2026-11-29.** One of his photographs, the NCSU console (the site's "3D modeling & display"), copied into the repository for the README, under the permission of 2026-11-05 and credited as he asked.
+- **2026-11-29.** One of his photographs, the NCSU console (the site's ncsu-PICT0023.JPG, captioned "Turner Whitted and his b-spline surface design program", undated; until 2026-12-05 we had mistaken it for the "3D modeling & display (1973-74?)" pictures and dated it so), copied into the repository for the README, under the permission of 2026-11-05 and credited as he asked.
+- **2026-12-05.** He wrote that he had updated his page (NCSU): its AGT-30 section now links to the simulator's repository and to M. Howard's (MH25); a new Games section shows the three pictures we had sent M. Howard (Space War, QUBIC, LIFE), each marked as from the simulator; and M. Howard's photograph of himself at the machine in 1978 is on it. What the page says, as it bears on the simulator:
+  - **QUBIC.** D. Ogden wrote a 4 × 4 × 4 tic-tac-toe for an AI class, with a 3D display routine for the AGT-30, so that the lab saw the board in three dimensions while her classmates played on text-only time-sharing terminals; he sets it beside our QUBIC. With M. Howard's account (3DTTT and TTT3D its two halves, the computation in FORTRAN and the display in assembler), QUBIC is very probably hers. 3DTTT's source on the games tape names no author.
+  - **LIFE.** "I think Dave Wooten wrote this one": a recollection, not confirmed.
+  - **Space War.** The dials set gravity, thrust and the like; the button box turned the ships and fired; the foot pedals thrust. *(Checked 2026-12-05: the keys and pedals are as we read them ([amrmx.md](amrmx.md)), but the Space War on the pack (SPCWR) takes no dial sample from its load on, through a restart and every setting key, the six dials moved; gravity is switched off by key 10. His dials may be another version's, or a memory of another game's.)*
+  - **The disks.** "Some removable hard disks too (maybe 256K bytes/disk?)", and two disk drives among the installation. A DMS2 pack holds 337,792 words of 30 bits (PRM1, DSKIO), about 1.27 MB in 8-bit bytes; the two drives are drives 0 and 1 of the one Adage unit (MH26).
 
 ## M. Howard (MH26)
 
@@ -66,6 +71,7 @@ What we have learned from people who knew the machine, and what they have allowe
   - **The console keyboard.** At NCSU it was sunk into the table top, its keys gray, in front of the scope (the 1978 photograph).
   - **QUBIC.** As he recalls, its second move took about 30 seconds or less; something seems to spin in the simulator. He has asked the two people who know QUBIC best. 3DTTT and TTT3D were probably the names of its two halves, the computation in FORTRAN IV and the display in assembler. He has early marked-up listings of its first version, which ran on the Ambilog 200.
   - **Listings.** He has the editor, the assembler, FORTRAN II (the Ambilog's) and FORTRAN IV on paper, no monitor listings, and has ordered a document scanner to start extracting the assembler's, compiler's and editor's source. ADAGE_SLS is in his GitHub repository (MH25).
+- **2026-12-02.** We sent v0.0.8, answering his points of 2026-12-01 in his numbering: R and the loaders tried (no R in AMRMX's table; LODE, LD1 and LAG on a volume the dump lacks), so our loader stays, and his ADPET found; BROSE noted; the drive rebuilt from his photographs, the brochure and the ICL 1901A's (two bays on one shaft, the plexiglas covers, the head cover plate at 3 o'clock moving with each seek, the pancake motor beside drive 1's bay, seeks of 30 to 145 ms); the refresh measured (a dense screen of text about three times a second, flickering; once a second would take a much bigger picture); the keyboard sunk, its keys gray; QUBIC's second move 24 to 44 s at the manual's speeds, the browser keeping that pace, his experts' answer awaited. We thanked him for the SLS and said that, of the listings he will scan, FORTRAN IV would help most. Five pictures: the drive's front, its controls, its back opened, the console desk, and the Science Museum's photograph of the 1901A's disc unit (SMG1901A, reference only). Four questions, most important first (below).
 
 ## Open questions
 
@@ -92,14 +98,20 @@ Asked on 2026-11-29, with v0.0.7, in this order, the rest held back as settled b
 6. How long QUBIC took to answer a move (*QUBIC's thinking time*).
 The 12-inch picture was explained, not asked.
 
+Asked on 2026-12-02, with v0.0.8, in this order, the rest held back as before:
+1. Whether NCSU's drive had the brochure's column of six buttons at the front left, grouped 1, 3, 1, 1, with a red lamp under the top one, the top one READY and the last two the write-protects (*The drive's buttons*).
+2. One seek motor for both packs' heads, or one for each pack (*The seek mechanism*).
+3. Whether the 1901A's disc unit looks like NCSU's drive (*The drive's maker*).
+4. Whether a pack nearly filled the white bowl, as 14-inch discs would (*The packs and the bays*).
+
 Not yet asked:
 
-- **The drive's maker.** Do "DRI" or ICL's "2821" Twin Exchangeable Disc Store ring a bell, and does the Science Museum's ICL 1901A disc unit (SMG1901A, Pt4) look like NCSU's drive? It matches the brochure's in shape and size; [ncsu-tapes.md](ncsu-tapes.md). *(Added 2026-12-01.)*
-- **The packs and the bays.** Did a pack nearly fill its round bay, a 14-inch disc? Was the brown disc behind the window the pack, and the four-lobed cross what locked it on the spindle? Were the striped stacks in front of the drive in the 1978 photograph tape reels? *(Added 2026-12-01.)*
+- **The drive's maker.** Do "DRI" or ICL's "2821" Twin Exchangeable Disc Store ring a bell, and does the Science Museum's ICL 1901A disc unit (SMG1901A, Pt4) look like NCSU's drive? It matches the brochure's in shape and size; [ncsu-tapes.md](ncsu-tapes.md). *(Added 2026-12-01.)* *(Asked 2026-12-02.)*
+- **The packs and the bays.** Did a pack nearly fill its round bay, a 14-inch disc? Was the brown disc behind the window the pack, and the four-lobed cross what locked it on the spindle? Were the striped stacks in front of the drive in the 1978 photograph tape reels? *(Added 2026-12-01.)* *(Asked 2026-12-02.)*
 - **The head cover plate.** Did it move with the heads, in toward the hub and back? And what did the label "SLOT SIDE OUT" by the window mean? *(Added 2026-12-01.)*
-- **The seek mechanism.** One seek motor for the drive, moving the heads of both packs, or one for each pack? In the 1978 photograph the motor is at drive 1's side; was there one at drive 0's too? *(Added 2026-12-02.)*
+- **The seek mechanism.** One seek motor for the drive, moving the heads of both packs, or one for each pack? In the 1978 photograph the motor is at drive 1's side; was there one at drive 0's too? *(Added 2026-12-02.)* *(Asked 2026-12-02.)*
 - **The head cover plate's place.** Did the plate ride in front of the pack, where it could be seen through the plexiglas cover, with the heads between the discs behind it? *(Added 2026-12-02.)*
-- **The drive's buttons.** The brochure's drive has six square lamp-buttons in a column at the front left, in groups of one, three, one and one, a red lamp under the first ([ncsu-tapes.md](ncsu-tapes.md)). Was NCSU's panel like that, or a row on the drive's side? And which button did what: is the top one READY, the last two the packs' write-protects? *(Added 2026-12-02; from the call of 2026-11-19; reworded 2026-12-02.)*
+- **The drive's buttons.** The brochure's drive has six square lamp-buttons in a column at the front left, in groups of one, three, one and one, a red lamp under the first ([ncsu-tapes.md](ncsu-tapes.md)). Was NCSU's panel like that, or a row on the drive's side? And which button did what: is the top one READY, the last two the packs' write-protects? *(Added 2026-12-02; from the call of 2026-11-19; reworded 2026-12-02.)* *(Asked 2026-12-02.)*
 - **Depth cueing in QUBIC (R22).** Were QUBIC's far levels dimmer than the near ones? QUBIC loads the array's registers 21 and 22 (0.324 and 0.75), which change nothing in the simulator; if the far levels were dimmer, they may be the depth cue's settings. *(Added 2026-11-29.)*
 - **QUBIC and the light pen.** Was QUBIC ever played with the light pen? Its display package records pen hits, but its own code reads moves from the Teletype. *(Added 2026-11-29.)*
 - **QUBIC's dials.** Dial 3 sizes the board and 0–2 turn it; did dials 4 and 5 do anything? And D10 bit 14, which QUBIC sets and keeps?
@@ -117,6 +129,6 @@ Not yet asked:
 - **Destinations 05 and 06.** The array's XY and Z (his notes), AVG1's flags and command (DPR2BD), or both?
 - **The function keys.** How do sixteen keys fit S5[0–14]? *(Settled from the tripp library's own routines, not sent: IC bit 9 selects FNS 1–15, or the pedals and FNS 16; [amrmx.md](amrmx.md).)* And in ADCR's binary, what is the pair marked 00 (DTRR)?
 - **The display (R2).** Was the display list walked by a DPR-2 program (DSPLY, as we read PRM1), or mostly by hardware?
-- **The array (R5).** Does our model, x' = PS [D + SC (R x)], match what he knows? How was it calibrated?
-- **Software.** Is 3DTTT D. Ogden's game, and where is `$TTT3D`? Who wrote the other games, and how were they played? *(2026-12-01: 3DTTT and TTT3D were probably QUBIC's two halves.)*
+- **The array (R5).** Does our model, x' = PS [D + SC (R x)], match what he knows? How was it calibrated? *(Not yet asked, 2026-12-05: was NCSU's array wired as FJCC68's Fig. 9 draws it, the point entering as codes to the MDACs X, Y and Z, sixteen MDACs in all? His "about 14 bits" and the perspective divide he remembers may be a later array's.)* *(2026-12-05: to ask with v0.0.9, with a review of the Array viewpoint's drawing and its animations. HT66 Fig. 3, Adage's own multiplying element of 1966, is the close-up's source; were NCSU's MDACs of that kind, binary-weighted resistors switched by the bits?)*
+- **Software.** Is 3DTTT D. Ogden's game, and where is `$TTT3D`? Who wrote the other games, and how were they played? *(2026-12-01: 3DTTT and TTT3D were probably QUBIC's two halves.)* *(2026-12-05, from N. England's page: the 4 × 4 × 4 game was D. Ogden's, for an AI class, so QUBIC very probably; LIFE perhaps D. Wooten's.)*
 - **Credit.** Who else should be credited (the Computer History Museum; readtape; the program authors by name, once known)? *(2026-11-28: acknowledge the programmers of whom there is no record.)*

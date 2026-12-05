@@ -424,11 +424,12 @@ export class Agt30 extends Terminal {
    * the page skips the waits in which the beam draws nothing, and a program driving AVG1 itself
    * makes its strokes only as it runs, so the next one cannot be looked up ahead as DSPLY's can.
    * @param {number} limit us
+   * @param {number} [stepUs] how far it runs at a time, us
    */
-  untilStroke(limit) {
+  untilStroke(limit, stepUs = STROKE_STEP_US) {
     // the newest stroke, not the count: an advance that adds a stroke may drop an old one too
     const last = this.segs.at(-1);
-    while (this.now < limit && this.segs.at(-1) === last) this.advance(Math.min(limit, this.now + STROKE_STEP_US));
+    while (this.now < limit && this.segs.at(-1) === last) this.advance(Math.min(limit, this.now + stepUs));
   }
 
   /** @param {number} until */

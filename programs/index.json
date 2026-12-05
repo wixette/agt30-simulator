@@ -12,7 +12,8 @@
   "store": [
     "HOUSE",
     "TOWN",
-    "PCUBE"
+    "PCUBE",
+    "XFORM"
   ],
   "programs": [
     {
@@ -47,6 +48,7 @@
     {
       "id": "life",
       "game": "life",
+      "by": true,
       "source": "MH25",
       "statements": [],
       "controls": [
@@ -84,6 +86,7 @@
     {
       "id": "qubic",
       "game": "qubic",
+      "by": true,
       "source": "MH25",
       "statements": [],
       "controls": [
@@ -118,12 +121,17 @@
       "source": "FJCC68 Fig. 4",
       "statements": [
         "RESET!",
-        "DSPLY (V.A)!"
+        "DSPLY (V.A)!",
+        "CLOCK (DIALS+1, DI.EX)!"
       ],
-      "controls": [],
+      "controls": [
+        "dials"
+      ],
       "actions": [],
       "files": [
-        "A"
+        "A",
+        "DIALS",
+        "RVCD"
       ],
       "reconstructions": [
         "R4"

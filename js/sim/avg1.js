@@ -295,7 +295,8 @@ export class Avg1 {
     const t1 = t0 + vectorTime(len, draw);
     const vis = draw && this.unblanked;
     if (vis) this.noteRepeat(`${this.beam.x},${this.beam.y},${x},${y}`, t0);
-    this.segs.push({ t0, t1, x0: this.beam.x, y0: this.beam.y, x1: x, y1: y, i0: 1, i1: 1, vis, item: 0 });
+    // what went into the array, and its registers then, for the Array viewpoint
+    this.segs.push({ t0, t1, x0: this.beam.x, y0: this.beam.y, x1: x, y1: y, i0: 1, i1: 1, vis, item: 0, inp: [xh, yh, this.z], regs: this.array.snapshot() });
     this.vectors++;
     this.beam = { x, y };
     this.drawing = { end: t1, eol };

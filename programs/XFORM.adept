@@ -1,0 +1,151 @@
+[ XFORM: THE ARRAY'S WORK DONE BY THE PROCESSOR ALONE, TO TIME IT.
+[ THE ARRAY GIVES X' = PS (D + SC (R X)) FOR EVERY POINT, IN UNDER 4
+[ MICROSECONDS (FJCC68 P. 751).  HERE THE DPR-2 DOES THE SAME SUMS: ONCE
+[ A TRANSFORM IT FOLDS PS AND SC INTO THE MATRIX, M = PS SC R, AND PS
+[ INTO THE DISPLACEMENT, E = PS D; THEN EACH POINT TAKES NINE MULTIPLIES
+[ AND NINE ADDITIONS, X' = M X + E, WITH THE LOADS AND STORES BETWEEN.
+[ IT IS OURS, WRITTEN AS A DPR-2 PROGRAMMER MIGHT HAVE WRITTEN IT; THE
+[ ARRAY VIEWPOINT RUNS IT ON THE SIMULATED PROCESSOR AND SHOWS ITS TIME
+[ A POINT (DESIGN/ARRAY-VIEW.MD SECTION 6).  NOTHING IS DRAWN.
+[ TYPE:  ADEPT ("XFORM")!   XFORM!
+[ NUMBERS ARE FRACTIONS TIMES 2**14 IN WHOLE 30-BIT WORDS.  THE EAU
+[ MULTIPLIES AR'S LOWER HALF BY AN OPERAND'S LOWER HALF, AND THE
+[ PRODUCT IS TIMES 2**29: A ROW'S THREE PRODUCTS ARE ADDED SO, AND THE
+[ SUM SHIFTED DOWN ONCE.
+[
+[ THE ARRAY'S REGISTERS, AS THE LETTER A TILTED BY DIAL 0 LEAVES THEM
+XF.PS:  .366
+XF.SC:  .99994
+XF.D:   0; 0; 0                         [ DX, DY, DZ
+XF.R:   .891; -.454; 0                  [ R11 R12 R13
+        .454; .891; 0                   [ R21 R22 R23
+        0; 0; .99994                    [ R31 R32 R33
+[ THE LETTER A'S THIRTEEN POINTS, X, Y, Z EACH (A.ADEPT)
+XF.IN:  -.5; -.6; 0
+        -.15; .6; 0
+        .15; .6; 0
+        .5; -.6; 0
+        .25; -.6; 0
+        .17; -.3; 0
+        -.17; -.3; 0
+        -.25; -.6; 0
+        -.5; -.6; 0
+        -.1; -.08; 0
+        0; .28; 0
+        .1; -.08; 0
+        -.1; -.08; 0
+XF.OUT: REPEAT 39.                      [ THE POINTS TRANSFORMED
+        0
+        ENDR
+[ THE FOLDED MATRIX AND DISPLACEMENT, AND THE WORK WORDS
+XF.M:   REPEAT 9.
+        0
+        ENDR
+XF.E:   0; 0; 0
+XF.PSC: 0
+XF.N:   0
+XF.X:   0
+XF.Y:   0
+XF.Z:   0
+XF.T:   0
+P.R:    0
+P.M:    0
+P.IN:   0
+P.OUT:  0
+[
+XFORM:  0
+[ ONCE A TRANSFORM: PS SC, THEN M = PS SC R, NINE MULTIPLIES
+        MDAR XF.PS
+        MPYL XF.SC
+        ARRS 15.
+        ARMD XF.PSC
+        MDAR'L; XF.R-1          [ 'X STEPS A POINTER BEFORE IT IS USED
+        ARMD P.R
+        MDAR'L; XF.M-1
+        ARMD P.M
+        ARXO
+        ARMD XF.N
+XF.C:   MDAR'I'X P.R
+        MPYL XF.PSC
+        ARRS 15.
+        ARMD'I'X P.M
+        MDAR XF.N
+        MDAS'F 1
+        ARMD XF.N
+        MDXO'L; 9.
+        JPLS XF.C
+[ AND E = PS D, THREE MORE
+        MDAR XF.D
+        MPYL XF.PS
+        ARRS 15.
+        ARMD XF.E
+        MDAR XF.D+1
+        MPYL XF.PS
+        ARRS 15.
+        ARMD XF.E+1
+        MDAR XF.D+2
+        MPYL XF.PS
+        ARRS 15.
+        ARMD XF.E+2
+[ EACH POINT
+        MDAR'L; XF.IN-1
+        ARMD P.IN
+        MDAR'L; XF.OUT-1
+        ARMD P.OUT
+        ARXO
+        ARMD XF.N
+XF.PT:  MDAR'I'X P.IN
+        ARMD XF.X
+        MDAR'I'X P.IN
+        ARMD XF.Y
+        MDAR'I'X P.IN
+        ARMD XF.Z
+[ X' = M11 X + M12 Y + M13 Z + E1
+        MDAR XF.X
+        MPYL XF.M
+        ARMD XF.T
+        MDAR XF.Y
+        MPYL XF.M+1
+        MDAE XF.T
+        ARMD XF.T
+        MDAR XF.Z
+        MPYL XF.M+2
+        MDAE XF.T
+        ARRS 15.
+        MDAE XF.E
+        ARMD'I'X P.OUT
+[ Y'
+        MDAR XF.X
+        MPYL XF.M+3
+        ARMD XF.T
+        MDAR XF.Y
+        MPYL XF.M+4
+        MDAE XF.T
+        ARMD XF.T
+        MDAR XF.Z
+        MPYL XF.M+5
+        MDAE XF.T
+        ARRS 15.
+        MDAE XF.E+1
+        ARMD'I'X P.OUT
+[ Z'
+        MDAR XF.X
+        MPYL XF.M+6
+        ARMD XF.T
+        MDAR XF.Y
+        MPYL XF.M+7
+        MDAE XF.T
+        ARMD XF.T
+        MDAR XF.Z
+        MPYL XF.M+8.
+        MDAE XF.T
+        ARRS 15.
+        MDAE XF.E+2
+        ARMD'I'X P.OUT
+[ THE NEXT POINT
+        MDAR XF.N
+        MDAS'F 1
+        ARMD XF.N
+        MDXO'L; 13.
+        JPLS XF.PT
+XF.END: JUMP'I XFORM

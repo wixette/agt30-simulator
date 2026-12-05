@@ -26,6 +26,7 @@
  * @property {string[]} files the source files its card shows, first its own
  * @property {string[]} reconstructions the R entries it rests on
  * @property {import("./bare.js").GameId} [game] one of NCSU's games on the system pack, started under AMRMX instead of typed (U19)
+ * @property {boolean} [by] its author named by someone who was there, in their words (program.<id>.by), cited on its card (NE26)
  * @property {"keyboard" | "teletype"} [monitor] AMRMX itself, booted from the system pack, reading its statements from the console keyboard or the Teletype as BR bit 14 chooses (U19)
  */
 
