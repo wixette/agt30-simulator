@@ -152,7 +152,8 @@ code, pre, .mono { font-family: var(--mono); }
 .array-plot .ring { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--md-primary); border-radius: 50%; pointer-events: none; box-shadow: 0 0 6px var(--md-primary); }
 #array-fig { min-width: 0; }
 .array-why { font-size: 12px; color: var(--md-on-surface-variant); }
-.array-why summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--md-on-surface); }
+.array-why h4 { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--md-on-surface); }
+.array-why-src summary { cursor: pointer; font-size: 12px; color: var(--md-on-surface); }
 .array-why table { width: 100%; margin: 8px 0; border-collapse: collapse; }
 .array-why th, .array-why td { padding: 4px 8px; border-bottom: 1px solid var(--md-outline-variant); text-align: left; vertical-align: top; line-height: 1.4; }
 .array-why thead th { color: var(--md-on-surface); }
@@ -185,7 +186,6 @@ code, pre, .mono { font-family: var(--mono); }
 /* the inner signals: in slowed time, or the two of a box hovered or focused */
 .array-svg:not(.inner-on) .inner:not(.hot) { display: none; }
 .array-fig-pane.mdac-open .array-ours { display: none; }
-#array-pick.array-pick { display: none; }
 .array-ours .btn { height: auto; padding: 0 4px; vertical-align: baseline; }
 /* the close-up's equation: one line, its info button kept in place */
 .mdac-sum { display: flex; align-items: center; gap: 4px; min-height: 30px; }
@@ -513,21 +513,8 @@ code, pre, .mono { font-family: var(--mono); }
   /* the dials and keys are in the other viewpoints: here the traces take the foot */
   #stage[data-view="tube"] #strip { display: none; }
   #array-overlay { display: block; padding: 88px 8px var(--strip-space, 128px); overflow-y: auto; }
-  .array-panes { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
-  #array-fig { overflow-x: auto; }
-  #array-fig .array-svg, #array-mdac-fig .mdac-svg { width: 760px; max-width: none; }
-  #array-mdac-fig { overflow-x: auto; }
-  /* one pane at a time */
-  #array-pick.array-pick { display: flex; margin: 0 0 10px; }
-  #array-overlay .array-pane { display: none; }
-  #array-overlay[data-pane="in"] .array-in-pane, #array-overlay[data-pane="fig"] .array-fig-pane, #array-overlay[data-pane="out"] .array-out-pane { display: flex; }
-  .array-panes { margin-top: 0; }
   .array-time #array-step span, .array-time #array-explain span { display: none; }
   .array-time #array-step, .array-time #array-explain { width: 34px; padding: 0; }
-  .array-out-pane { order: 1; }
-  .array-fig-pane { order: 2; }
-  .array-in-pane { order: 3; }
-  .array-plot { width: min(100%, 300px); margin: 0 auto; }
   #band .btn.small.has-icon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #band .btn.small.has-icon { width: 34px; padding: 0; justify-content: center; }
   .tube-time { top: 50px; left: 6px; padding: 2px; }
@@ -588,3 +575,17 @@ code, pre, .mono { font-family: var(--mono); }
 .selftest { position: fixed; right: 12px; bottom: 40px; z-index: 40; width: 420px; max-height: 60vh; overflow: auto; padding: 10px 14px; border-radius: var(--radius-m); background: var(--md-surface-highest); font-size: 12px; }
 .selftest .pass { color: var(--on); }
 .selftest .fail { color: var(--md-error); }
+
+/* the Array on a narrow screen (U21); a short, wide window keeps the three columns and scrolls */
+@media (max-width: 700px) {
+  /* In and Out side by side, small, over the drawing, which scrolls sideways: all three in view */
+  .array-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 8px; margin-top: 0; }
+  .array-in-pane { grid-area: 1 / 1; }
+  .array-out-pane { grid-area: 1 / 2; }
+  .array-fig-pane { grid-area: 2 / 1 / 3 / 3; }
+  #array-fig { overflow-x: auto; }
+  #array-fig .array-svg, #array-mdac-fig .mdac-svg { width: 760px; max-width: none; }
+  #array-mdac-fig { overflow-x: auto; }
+  .array-plot { width: 100%; max-width: 260px; }
+  .array-pane .mono { font-size: 11px; }
+}

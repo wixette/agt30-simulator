@@ -38,7 +38,6 @@ export default {
   "array.explain": "Explain",
   "array.explain.tip": "Show what each pane is, the units, the sources and what is ours. Off, the view shows the drawing and its numbers.",
   "array.refs": "Sources: the References tab",
-  "array.pick": "Pane",
   "array.short.identity": "No turn",
   "array.short.turn2d": "Turn {deg}°",
   "array.short.turn3d": "Turn in 3D",

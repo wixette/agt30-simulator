@@ -577,19 +577,6 @@ export class Stage {
     setExplain(stored === "1");
     explain.addEventListener("click", () => setExplain(!this.arrayEl.classList.contains("explain")));
     /** @type {HTMLElement} */ (document.getElementById("array-refs")).addEventListener("click", () => document.getElementById("tab-refs")?.click());
-    // on a phone, one pane at a time (U21)
-    const pick = segmented(
-      /** @type {HTMLElement} */ (document.getElementById("array-pick")),
-      t("array.pick"),
-      [
-        { id: "in", label: t("array.in") },
-        { id: "fig", label: t("array.fig") },
-        { id: "out", label: t("array.out") },
-      ],
-      (id) => (this.arrayEl.dataset.pane = id),
-    );
-    pick("fig");
-    this.arrayEl.dataset.pane = "fig";
     /** @type {HTMLElement} */ (document.getElementById("array-step")).addEventListener("click", () => {
       this.time = { scale: this.time.scale, paused: true };
       this.markTime(null);

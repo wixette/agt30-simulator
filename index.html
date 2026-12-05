@@ -120,7 +120,6 @@
           <button id="array-step" class="btn small tonal has-icon" type="button" data-tip-describes data-l10n-tip="array.step.tip"><i data-icon="skip_next"></i><span data-l10n="array.step"></span></button>
           <button id="array-explain" class="btn small tonal has-icon" type="button" aria-pressed="false" data-tip-describes data-l10n-tip="array.explain.tip"><i data-icon="subtitles"></i><span data-l10n="array.explain"></span></button>
         </div>
-        <div id="array-pick" class="array-pick"></div>
         <svg id="array-links" aria-hidden="true"><path id="array-link-in"></path><path id="array-link-out"></path></svg>
         <div class="array-panes">
           <section class="array-pane array-in-pane" aria-labelledby="array-in-title">
@@ -150,8 +149,8 @@
             <p id="array-notes" class="notes"></p>
             <p id="array-status" class="hint" aria-live="polite"></p>
             <p class="hint ours explain-only array-ours"><span data-l10n="array.ours"></span> <button id="array-refs" class="btn small text" type="button"><span data-l10n="array.refs"></span></button></p>
-            <details id="array-why" class="array-why">
-              <summary data-l10n="array.why"></summary>
+            <section id="array-why" class="array-why explain-only" aria-labelledby="array-why-title">
+              <h4 id="array-why-title" data-l10n="array.why"></h4>
               <table>
                 <thead><tr><th></th><th data-l10n="array.why.array"></th><th data-l10n="array.why.cpu"></th></tr></thead>
                 <tbody>
@@ -163,7 +162,7 @@
               </table>
               <p class="hint" data-l10n="array.why.note"></p>
               <details class="array-why-src"><summary data-l10n="array.why.source"></summary><pre id="array-why-src"></pre></details>
-            </details>
+            </section>
           </section>
           <section class="array-pane array-out-pane" aria-labelledby="array-out-title">
             <h3 id="array-out-title"><span class="brief-only" data-l10n="array.out"></span><span class="explain-only" data-l10n="array.out.long"></span></h3>

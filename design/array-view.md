@@ -107,7 +107,7 @@ At 1/1,000 and slower, a thin line joins the ring in In to the X, Y and Z boxes,
 
 ## 6. Why hardware: the frame budget
 
-A panel under the panes, folded by default (*Why hardware ▸*), with numbers only. There is no switch to make the processor do the array's work: the real machine had none (decided 2026-12-05).
+A panel under the panes, folded by default (*Why hardware ▸*), with numbers only. *(build, after the manual checks)* It is part of Explain (ui-design.md U21), shown whole with it, hidden without it; the routine's source keeps a fold. There is no switch to make the processor do the array's work: the real machine had none (decided 2026-12-05).
 
 | | The array | The processor alone |
 |---|---|---|
