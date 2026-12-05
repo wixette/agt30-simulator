@@ -265,7 +265,8 @@ export class MdacView {
       const cell = this.cellEls[k];
       cell.classList.toggle("on", b.on);
       const t = cell.querySelector("text");
-      if (t) t.textContent = b.on ? "1" : "0";
+      // only when it changes: rewriting text under the pointer costs clicks in Safari
+      if (t && t.textContent !== (b.on ? "1" : "0")) t.textContent = b.on ? "1" : "0";
       const tip = this.texts.bit(b.bit, weight(k), b.on);
       cell.setAttribute("aria-label", tip);
       const title = cell.querySelector("title");

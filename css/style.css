@@ -4,8 +4,8 @@
    status line. The page never scrolls. Every color, corner and state is a token (css/theme.css,
    U10); the controls are the simulator series' (the TRS-80 simulator's). */
 
-@import url("theme.css?v=0.0.8");
-@import url("fonts.css?v=0.0.8");
+@import url("theme.css?v=0.0.9");
+@import url("fonts.css?v=0.0.9");
 
 :root {
   font-family: var(--font);
@@ -179,6 +179,9 @@ code, pre, .mono { font-family: var(--mono); }
 .mdac-svg .bitcell.on rect { fill: #17304a; stroke: var(--digital); }
 .mdac-svg .bitcell:hover rect, .mdac-svg .bitcell:focus-visible rect { stroke: var(--md-primary); stroke-width: 2.2; }
 .array-svg .mdac { cursor: pointer; }
+/* a box's or a bit's text takes no clicks: rewritten as points pass, it would lose them in Safari,
+   whose click needs the press and the release on the same text; the box under it takes them */
+.array-svg .mdac text, .mdac-svg .bitcell text { pointer-events: none; }
 .array-pane .notes { margin: 0; font-size: 13px; line-height: 1.45; color: var(--md-on-surface); }
 /* Explain (U21): off, only the drawing, its numbers and short titles; on, the explanations too */
 #array-overlay:not(.explain) .explain-only { display: none !important; }

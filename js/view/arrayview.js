@@ -75,6 +75,15 @@ function boxWires(m) {
   return [`col.${j}`, `prod.${i}.${j}`];
 }
 
+/**
+ * Sets a text only when it changes: rewriting text under the pointer costs clicks in Safari.
+ * @param {Element | undefined | null} e
+ * @param {string} text
+ */
+const setText = (e, text) => {
+  if (e && e.textContent !== text) e.textContent = text;
+};
+
 /** @param {number} v a fraction @returns {string} */
 const frac = (v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(3)}`;
 /** @param {number} h a half-word @returns {string} */
@@ -521,8 +530,7 @@ export class ArrayView {
     };
     /** @param {string} key @param {number} v */
     const sig = (key, v) => {
-      const t = this.labels.get(key);
-      if (t) t.textContent = frac(v);
+      setText(this.labels.get(key), frac(v));
       for (const el of this.wireEls.get(key) ?? []) el.style.strokeOpacity = String(0.3 + 0.7 * Math.min(1, Math.abs(v)));
     };
     sig("ps", at("ps", w.ps, was.ps));
@@ -544,16 +552,14 @@ export class ArrayView {
     const inp = cur.inp;
     const pin = prev?.inp ?? inp;
     for (let j = 0; j < 3; j++) {
-      const t = this.labels.get(`in.${j}`);
-      if (t) t.textContent = `${"xyz"[j]} ${frac(p > 0 ? fromFrac(inp[j]) : fromFrac(pin[j]))}`;
+      setText(this.labels.get(`in.${j}`), `${"xyz"[j]} ${frac(p > 0 ? fromFrac(inp[j]) : fromFrac(pin[j]))}`);
     }
     // the coefficients, in the boxes; a coefficient of zero dims its box and its output
     for (const m of MDACS) {
       const reg = /** @type {RegName | null} */ (m === "X" || m === "Y" || m === "Z" ? null : m);
       const half = reg ? cur.regs[reg] : inp["XYZ".indexOf(m)];
       const v = fromFrac(half);
-      const t = this.labels.get(`box.${m}`);
-      if (t) t.textContent = frac(v);
+      setText(this.labels.get(`box.${m}`), frac(v));
       const g = this.boxEls.get(m);
       if (!g) continue;
       const zero = Math.abs(v) < 1e-9;
