@@ -7,7 +7,8 @@
 
 import { assemble } from "../sim/adept.js";
 import { USER_AT } from "../sim/agt.js";
-import { HybridArray } from "../sim/array.js";
+import { HybridArray, MDACS, REGISTERS } from "../sim/array.js";
+import { Runner } from "../app/runner.js";
 import { ARRAY_RUN, Avg1, EOLPV, EOVPV, SELECTOR_REG } from "../sim/avg1.js";
 import { dumpRecords } from "../sim/bare.js";
 import { seekTime } from "../sim/dms2.js";
@@ -256,7 +257,90 @@ export const MODEL_CHECKS = [
       near(s.x1, 0, 3 * LSB * 10, "x");
       near(s.y1, 0.5 * ps, 3 * LSB * 10, "y");
     },
+  },  {
+    id: "ARR-3",
+    title: "The array's signals as Fig. 9 wires them come to x' = PS [D + SC (R x)]: PS from the reference, SC and D from PS, X, Y, Z from SC, the R's from their columns, a sum a row (FJCC68 Fig. 9, eqs. 5-7; design/array-view.md)",
+    run() {
+      const a = new HybridArray();
+      let seed = 11;
+      const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 1.6 - 0.8;
+      for (let n = 0; n < 50; n++) {
+        for (const r of REGISTERS) a.load(r, toFrac(rand()));
+        const x = /** @type {[number, number, number]} */ ([toFrac(rand()), toFrac(rand()), toFrac(rand())]);
+        const w = a.wires(a.reg, x);
+        const out = a.transform(x[0], x[1], x[2]);
+        const v = (/** @type {import("../sim/array.js").RegName} */ k) => a.value(k);
+        near(w.ps, v("PS"), 1e-15, "PS converts the reference");
+        near(w.sc, v("PS") * v("SC"), 1e-15, "SC multiplies PS's output");
+        for (let i = 0; i < 3; i++) {
+          near(w.d[i], v("PS") * v(/** @type {any} */ (`D${"XYZ"[i]}`)), 1e-15, `D${"XYZ"[i]} multiplies PS's output`);
+          near(w.col[i], v("PS") * v("SC") * fromFrac(x[i]), 1e-15, `${"XYZ"[i]} multiplies SC's output by the point's code`);
+          for (let j = 0; j < 3; j++) near(w.prod[i][j], w.col[j] * v(/** @type {any} */ (`R${i + 1}${j + 1}`)), 1e-15, `R${i + 1}${j + 1} takes column ${j + 1}`);
+          near(w.sum[i], w.d[i] + w.prod[i][0] + w.prod[i][1] + w.prod[i][2], 1e-15, `row ${i + 1}: one amplifier, four inputs`);
+          equal(out[i], w.out[i], `transform is the drawing's output, row ${i + 1}`);
+        }
+      }
+    },
   },
+  {
+    id: "ARR-4",
+    title: "The paper's count: sixteen multiplications (nine rotate; SC, DX-DZ and X-Z scale) and twelve summations, besides PS, which converts the reference (FJCC68 p. 751)",
+    run() {
+      const rotate = MDACS.filter((m) => m.startsWith("R"));
+      const scale = MDACS.filter((m) => m !== "PS" && !m.startsWith("R"));
+      equal(rotate.length, 9, "nine for rotation");
+      equal(scale.length, 7, "seven for scaling");
+      equal(MDACS.length, 17, "and PS");
+      // three amplifiers, each summing D and three products: twelve inputs
+      const w = new HybridArray().wires(new HybridArray().reg, [0, 0, 0]);
+      equal(w.sum.length * (1 + w.prod[0].length), 12, "twelve summations");
+    },
+  },
+  {
+    id: "ARR-5",
+    title: "Each stroke keeps what went into the array and its registers, shared until one changes, whether DSPLY or a program driving AVG1 drew it (design/array-view.md §8)",
+    run(ctx) {
+      const agt = ctx.boot();
+      load(ctx, agt, "letter-a");
+      agt.advance(agt.now + 30000);
+      const through = agt.segs.filter((g) => g.inp && g.regs);
+      ok(through.length >= 13, "the letter A's strokes went through the array");
+      const { avg } = bareAvg();
+      avg.vector(toFrac(0.25), toFrac(0.5), true, false);
+      avg.vector(toFrac(0.5), toFrac(0.5), true, false);
+      avg.array.load("R12", toFrac(0.25));
+      avg.vector(toFrac(0.5), toFrac(0.25), true, true);
+      const segs = avg.take();
+      equal(segs.length, 3, "three vectors");
+      ok(segs.every((g) => g.inp && g.regs), "each with its inputs and registers");
+      ok(segs[0].regs === segs[1].regs, "one copy while the registers stay");
+      ok(segs[2].regs !== segs[1].regs && segs[2].regs?.R12 === toFrac(0.25), "a new copy once R12 is loaded");
+      equal(segs[1].inp?.[0], toFrac(0.5), "the x code that went in");
+    },
+  },
+  {
+    id: "ARR-6",
+    title: "Step pauses time and moves on to the next point through the array, the stroke to it just begun (design/array-view.md §7)",
+    run(ctx) {
+      const agt = ctx.boot();
+      load(ctx, agt, "letter-a");
+      agt.advance(agt.now + 30000);
+      const runner = new Runner(() => agt);
+      /** The point now in the array: the newest stroke begun. */
+      const now = () => {
+        let i = agt.segs.length - 1;
+        while (i >= 0 && agt.segs[i].t0 > agt.now) i--;
+        return agt.segs[i];
+      };
+      const before = now();
+      runner.step();
+      ok(runner.paused, "time is paused");
+      const after = now();
+      ok(after.inp && after.inp !== before.inp, "another point");
+      equal(after.t0, agt.now, "its stroke just begun");
+    },
+  },
+
 
   // ---- the vector generator ----
   {

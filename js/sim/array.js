@@ -12,13 +12,13 @@
 // and whose analog input is the signal coming in; each sum is an operational amplifier. As
 // FJCC68's Fig. 9 wires them, PS converts a reference; SC and DX-DZ multiply PS's output; x, y
 // and z enter as codes to the MDACs X, Y and Z, which multiply PS * SC; each of those feeds its
-// column of R's; each row's products and its D are summed: 9 + 7 multiplications, 12 sums. The
-// result is the formula above, computed here as the formula. x, y and z leave as voltages, full
+// column of R's; each row's products and its D are summed: 9 + 7 multiplications, 12 sums
+// (`wires`, which the Array viewpoint draws). It comes to the formula above. x, y and z leave as voltages, full
 // scale +-10 V, which the vector generator takes as +-10 inches (DSPLY p. 22: full scale spans a
 // 20-inch square).
 //
 // The array computes exactly on the quantized numbers (D8). Its analog error is modeled but
-// off: every MDAC has a small gain error and every row's amplifiers an offset, which drift
+// off: every MDAC has a small gain error and every row's amplifier an offset, which drift
 // until the array is recalibrated, "about once a year" (CCT20). `drift` (0 = just calibrated,
 // 1 = a year on) scales them. The sizes of the errors are our estimate (R5), drawn from a
 // fixed seed so that one machine keeps its own faults.
@@ -54,14 +54,23 @@ export function rng(seed) {
   };
 }
 
+/** The MDACs of Fig. 9, in the drawing's order: PS, SC, DX-DZ, X-Z, then R11-R33 by rows. */
+export const MDACS = /** @type {const} */ (["PS", "SC", "DX", "DY", "DZ", "X", "Y", "Z", "R11", "R12", "R13", "R21", "R22", "R23", "R31", "R32", "R33"]);
+/** @typedef {typeof MDACS[number]} MdacName */
+
 /**
- * One row of a transformation, stage by stage.
- * @typedef {object} RowValues
- * @property {number[]} products the three MDAC outputs Ri1 x, Ri2 y, Ri3 z (fractions)
- * @property {number} sum their sum
- * @property {number} scaled after SC
- * @property {number} placed after adding D
- * @property {number} out after PS: the output, as a fraction of full scale (clamped to +-1)
+ * Every signal of one transformation, as FJCC68's Fig. 9 wires the array, as fractions of full
+ * scale: PS converts the reference; SC and DX-DZ multiply PS's output; X, Y and Z, whose codes
+ * are the point's, multiply SC's; each feeds its column of R's; a row's amplifier sums its
+ * D and its three products.
+ * @typedef {object} Wires
+ * @property {number} ps PS's output: the reference times PS
+ * @property {number} sc SC's: PS * SC
+ * @property {[number, number, number]} d DX-DZ's: PS * D
+ * @property {[number, number, number]} col X-Z's: PS * SC * x, y, z
+ * @property {number[][]} prod the R's, [row][column]: Rij * PS * SC * xj
+ * @property {[number, number, number]} sum each row's amplifier, before the output's limit
+ * @property {[number, number, number]} out x', y', z': the sums, held to full scale
  */
 
 export class HybridArray {
@@ -70,16 +79,18 @@ export class HybridArray {
     this.reg = /** @type {Record<RegName, number>} */ ({});
     for (const r of REGISTERS) this.reg[r] = 0;
     this.reg.R11 = this.reg.R22 = this.reg.R33 = this.reg.SC = this.reg.PS = 0o37777;
-    /** 0 = just calibrated; 1 = a year since calibration (D8: 0 in v0.0.1). */
+    /** 0 = just calibrated; 1 = a year since calibration (off: 0). */
     this.drift = 0;
     /** Register loads since reset. */
     this.loads = 0;
     /** Transformations since reset. */
     this.transforms = 0;
+    /** @type {Record<RegName, number> | null} a copy of the registers, shared until one is loaded */
+    this.snap = null;
     const r = rng(1968);
-    /** @type {number[]} gain error of each of the 15 MDACs (9 rotation, 3 SC, 3 PS) at drift 1 */
-    this.gainErr = Array.from({ length: 15 }, () => (r() * 2 - 1) * DRIFT_GAIN);
-    /** @type {number[]} offset of each row's summing amplifiers at drift 1 */
+    /** @type {number[]} gain error of each MDAC, in MDACS's order, at drift 1 */
+    this.gainErr = MDACS.map(() => (r() * 2 - 1) * DRIFT_GAIN);
+    /** @type {number[]} offset of each row's summing amplifier at drift 1 */
     this.offsetErr = Array.from({ length: 3 }, () => (r() * 2 - 1) * DRIFT_OFFSET);
   }
 
@@ -89,8 +100,19 @@ export class HybridArray {
    * @param {number} half
    */
   load(name, half) {
+    if (this.reg[name] !== half) this.snap = null;
     this.reg[name] = half;
     this.loads++;
+  }
+
+  /**
+   * The registers as they are now, one copy shared by the strokes drawn until a register
+   * changes, so that a view can tell the strokes of one set of coefficients.
+   * @returns {Record<RegName, number>}
+   */
+  snapshot() {
+    this.snap ??= { ...this.reg };
+    return this.snap;
   }
 
   /**
@@ -112,37 +134,29 @@ export class HybridArray {
    */
   transform(xh, yh, zh) {
     this.transforms++;
-    const rows = this.rows(this.reg, [xh, yh, zh]);
-    return [rows[0].out, rows[1].out, rows[2].out];
+    return this.wires(this.reg, [xh, yh, zh]).out;
   }
 
   /**
-   * One transformation, row by row, for given registers and inputs.
+   * One transformation, signal by signal, for given registers and inputs (Fig. 9).
    * @param {Record<RegName, number>} reg half-words
    * @param {[number, number, number]} input x, y, z half-words
-   * @returns {RowValues[]}
+   * @returns {Wires}
    */
-  rows(reg, input) {
-    const v = input.map(fromFrac);
-    const g = (/** @type {number} */ k) => 1 + this.gainErr[k] * this.drift;
+  wires(reg, input) {
+    const g = (/** @type {MdacName} */ m) => 1 + this.gainErr[MDACS.indexOf(m)] * this.drift;
     const val = (/** @type {RegName} */ n) => fromFrac(reg[n]);
-    const R = [
-      [val("R11"), val("R12"), val("R13")],
-      [val("R21"), val("R22"), val("R23")],
-      [val("R31"), val("R32"), val("R33")],
-    ];
-    const D = [val("DX"), val("DY"), val("DZ")];
-    const sc = val("SC");
-    const ps = val("PS");
-    /** @type {RowValues[]} */
-    const rows = [];
-    for (let i = 0; i < 3; i++) {
-      const products = [0, 1, 2].map((j) => R[i][j] * v[j] * g(i * 3 + j));
-      const sum = products[0] + products[1] + products[2] + this.offsetErr[i] * this.drift;
-      const scaled = sum * sc * g(9 + i);
-      const placed = D[i] + scaled;
-      rows.push({ products, sum, scaled, placed, out: Math.max(-1, Math.min(1, placed * ps * g(12 + i))) });
-    }
-    return rows;
+    const x = input.map(fromFrac);
+    const ps = val("PS") * g("PS");
+    const sc = ps * val("SC") * g("SC");
+    const d = /** @type {[number, number, number]} */ (/** @type {const} */ (["DX", "DY", "DZ"]).map((n) => ps * val(n) * g(n)));
+    const col = /** @type {[number, number, number]} */ (/** @type {const} */ (["X", "Y", "Z"]).map((n, j) => sc * x[j] * g(n)));
+    const prod = [0, 1, 2].map((i) => [0, 1, 2].map((j) => {
+      const n = /** @type {RegName & MdacName} */ (`R${i + 1}${j + 1}`);
+      return col[j] * val(n) * g(n);
+    }));
+    const sum = /** @type {[number, number, number]} */ ([0, 1, 2].map((i) => d[i] + prod[i][0] + prod[i][1] + prod[i][2] + this.offsetErr[i] * this.drift));
+    const out = /** @type {[number, number, number]} */ (sum.map((v) => Math.max(-1, Math.min(1, v))));
+    return { ps, sc, d, col, prod, sum, out };
   }
 }

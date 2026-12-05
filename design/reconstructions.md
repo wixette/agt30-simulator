@@ -53,7 +53,7 @@ Sources are cited by key ([../research/bibliography.md](../research/bibliography
 **R5. The array's analog error.**
 - *Sources:* 15-bit inputs; settling to 0.01 % in 2 µs (SRM5 GHA4); "about once a year it had to be re-calibrated" (CCT20).
 - *We:* quantize to 15 bits. Drift is modeled as a gain error of up to ± 1.2 % per multiplier and an offset of up to ± 0.4 % per row after a year, but it is not shown in v0.0.1.
-- *Since v0.0.9:* the array is drawn as FJCC68's Fig. 9 wires it (docs/agt30-overview.md, Figure 6): sixteen MDACs in a chain, PS from a reference, SC and DX–DZ from PS, the point entering as codes to X, Y and Z, each feeding its column of R's, and a summing amplifier a row. Until v0.0.8 the figure drew x, y and z as voltages to the R's, then ×SC, +D and ×PS after each sum, which gives the same result but fifteen multiplications, not the paper's sixteen. The drift model still puts a gain error on the nine R's only.
+- *Since v0.0.9:* the array is drawn as FJCC68's Fig. 9 wires it (docs/agt30-overview.md, Figure 6): sixteen MDACs in a chain, PS from a reference, SC and DX–DZ from PS, the point entering as codes to X, Y and Z, each feeding its column of R's, and a summing amplifier a row. Until v0.0.8 the figure drew x, y and z as voltages to the R's, then ×SC, +D and ×PS after each sum, which gives the same result but fifteen multiplications, not the paper's sixteen. *Since v0.0.9* the simulator computes the array in that order (`js/sim/array.js`, `wires`), and the drift model, still off, puts a gain error on each of the seventeen MDACs, PS included.
 - *Settled by:* calibration records, or the memories of people who did the calibration.
 
 **R6. The EAU's product.** *Settled* (v0.0.2).

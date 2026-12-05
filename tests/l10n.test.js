@@ -55,6 +55,7 @@ function dynamicKeys() {
     for (const [id] of items) keys.add(`refs.${g}.${id}`);
   }
   for (const v of VIEWS) keys.add(`view.${v}`);
+  for (const m of ["PS", "SC", "D", "XYZ", "R"]) keys.add(`array.what.${m}`);
   for (const c of CONTROLS) keys.add(`panel.${c}`).add(`panel.${c}.tip`);
   for (const s of SELECTOR) keys.add(`panel.sel.${s}`);
   for (const m of ["run", "halt", "pause"]) keys.add(`panel.state.${m}`);

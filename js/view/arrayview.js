@@ -1,0 +1,456 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// The Array viewpoint's surface (design/array-view.md): three panes read left to right, as the
+// signal flows. In plots the points going into the array under the coefficients now; the middle
+// draws the array as FJCC68's Fig. 9 wires it, with every coefficient and every signal of the
+// point now in it; Out is the live screen. Codes are drawn in the digital blue, signals in the
+// analog orange, as in docs/overview/array.svg. The point now in the array is ringed in In and
+// in Out.
+//
+// In slowed time a new point's signals spread through the drawing in four steps, in the order
+// each depends on the last (the point's codes, the columns, the products, the sums). That ripple
+// is a teaching device: the real array settled all at once, in about 2 us (SRM5 GHA4).
+
+import { MDACS, SETTLE_US } from "../sim/array.js";
+import { fromFrac } from "../sim/words.js";
+import { CrtView, GLASS_MARGIN_IN } from "./crt.js";
+
+/** @typedef {import("../sim/dsply.js").Seg} Seg */
+/** @typedef {import("../sim/array.js").RegName} RegName */
+/** @typedef {import("../sim/array.js").MdacName} MdacName */
+/** @typedef {import("../sim/array.js").Wires} Wires */
+/** @typedef {import("../sim/agt.js").Agt30} Agt30 */
+
+const SVG = "http://www.w3.org/2000/svg";
+/** The strokes In looks back over for the coefficients now, us: more than a frame at any RATE. */
+const IN_WINDOW_US = 60000;
+/** The most strokes In draws. */
+const IN_MAX = 4000;
+/** How often the drawing is refreshed at real time, ms (spec §7: about ten times a second). */
+const REAL_REFRESH_MS = 100;
+
+// ---- the drawing's geometry (the overview's Figure 6, the same layout) ----
+
+const BW = 76; // a box's width and height
+const BH = 46;
+const TOP = 46;
+const MID = TOP + BH / 2;
+const PS_X = 30;
+const SC_X = 172;
+const COLS = [350, 530, 710]; // the centers of X, Y and Z
+const ROWS = [150, 252, 354]; // the tops of the rows' boxes
+const SX = 880; // the amplifiers
+const W = 1090;
+const H = 472;
+
+/**
+ * The step in which a signal changes, in the ripple: what it depends on comes first.
+ * @type {Record<string, number>}
+ */
+const STAGE = { ps: 0, sc: 1, d: 1, col: 1, prod: 2, sum: 3 };
+
+/** @param {number} v a fraction @returns {string} */
+const frac = (v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(3)}`;
+/** @param {number} h a half-word @returns {string} */
+const oct = (h) => (h & 0o77777).toString(8).padStart(5, "0");
+
+/**
+ * @param {string} tag
+ * @param {Record<string, string | number>} attrs
+ * @param {SVGElement} [parent]
+ * @returns {SVGElement}
+ */
+function s(tag, attrs, parent) {
+  const e = /** @type {SVGElement} */ (document.createElementNS(SVG, tag));
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  parent?.appendChild(e);
+  return e;
+}
+
+/**
+ * The messages the view shows, from the page's message table.
+ * @typedef {object} ArrayTexts
+ * @property {string} title the drawing's accessible name
+ * @property {string} inTitle
+ * @property {string} outTitle
+ * @property {string} none nothing has gone through the array yet
+ * @property {string} bypass the stroke now did not go through the array
+ * @property {string} full a sum beyond full scale, held there
+ * @property {(n: number) => string} inCount the strokes In shows
+ * @property {(name: string, code: string, value: string, what: string) => string} boxTip
+ * @property {Record<string, string>} what what each MDAC multiplies, by name (X, R12, ...)
+ */
+
+export class ArrayView {
+  /**
+   * @param {HTMLElement} host the overlay's pane row
+   * @param {ArrayTexts} texts
+   * @param {() => void} onOut a click on Out: go to the Screen
+   */
+  constructor(host, texts, onOut) {
+    this.texts = texts;
+    // In
+    this.inCanvas = /** @type {HTMLCanvasElement} */ (host.querySelector("#array-in"));
+    this.inCaption = /** @type {HTMLElement} */ (host.querySelector("#array-in-codes"));
+    this.inCount = /** @type {HTMLElement} */ (host.querySelector("#array-in-count"));
+    // Out
+    const out = /** @type {HTMLElement} */ (host.querySelector("#array-out"));
+    out.addEventListener("click", onOut);
+    this.outCrt = new CrtView(/** @type {HTMLCanvasElement} */ (host.querySelector("#array-out-crt")), { margin: GLASS_MARGIN_IN });
+    this.outRing = /** @type {HTMLElement} */ (host.querySelector("#array-out-ring"));
+    this.inRing = /** @type {HTMLElement} */ (host.querySelector("#array-in-ring"));
+    this.status = /** @type {HTMLElement} */ (host.querySelector("#array-status"));
+    // the drawing
+    const fig = /** @type {HTMLElement} */ (host.querySelector("#array-fig"));
+    /** @type {Map<string, SVGElement>} value texts, by signal or box */
+    this.labels = new Map();
+    /** @type {Map<string, SVGElement[]>} wires, by signal */
+    this.wireEls = new Map();
+    /** @type {Map<string, SVGElement>} boxes, by MDAC */
+    this.boxEls = new Map();
+    fig.replaceChildren(this.build());
+    /** @type {Seg | null} the point the drawing shows */
+    this.cur = null;
+    /** @type {string} what the drawing last showed, to skip repaints that change nothing */
+    this.shown = "";
+    this.lastReal = 0;
+    /** @type {string} what In last drew */
+    this.inKey = "";
+  }
+
+  /** @param {import("./phosphor.js").Phosphor} p */
+  setPhosphor(p) {
+    this.outCrt.setPhosphor(p);
+  }
+
+  clear() {
+    this.outCrt.clear();
+    this.cur = null;
+    this.shown = "";
+    this.inKey = "";
+  }
+
+  // ---- building the drawing ----
+
+  /** @returns {SVGElement} */
+  build() {
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "array-svg", role: "img", "aria-label": this.texts.title });
+    s("title", {}, svg).textContent = this.texts.title;
+    const defs = s("defs", {}, svg);
+    for (const [id, cls] of [["arr-b", "code"], ["arr-o", "sig"]]) {
+      const m = s("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs);
+      s("path", { d: "M0 0L10 5L0 10z", class: `mark ${cls}` }, m);
+    }
+    const wires = s("g", { class: "wires" }, svg);
+    const boxes = s("g", { class: "boxes" }, svg);
+    const texts = s("g", { class: "labels" }, svg);
+    /**
+     * A wire carrying a signal.
+     * @param {string} key
+     * @param {string} d
+     * @param {boolean} [arrow]
+     */
+    const wire = (key, d, arrow = false) => {
+      const p = s("path", { d, class: "wire", ...(arrow ? { "marker-end": "url(#arr-o)" } : {}) }, wires);
+      const list = this.wireEls.get(key) ?? [];
+      list.push(p);
+      this.wireEls.set(key, list);
+    };
+    /** @param {number} x @param {number} y */
+    const dot = (x, y) => s("circle", { cx: x, cy: y, r: 3, class: "dot" }, wires);
+    /**
+     * A label showing a signal or a code.
+     * @param {string} key
+     * @param {number} x
+     * @param {number} y
+     * @param {string} cls
+     * @param {string} [anchor]
+     */
+    const label = (key, x, y, cls, anchor = "start") => {
+      const t = s("text", { x, y, class: cls, "text-anchor": anchor }, texts);
+      this.labels.set(key, t);
+      return t;
+    };
+    /**
+     * An MDAC: its code from above (blue), the signal in from the left (orange).
+     * @param {MdacName} name
+     * @param {number} x
+     * @param {number} y
+     */
+    const box = (name, x, y) => {
+      s("path", { d: `M${x + BW / 2} ${y - 14}V${y - 1}`, class: "code-in", "marker-end": "url(#arr-b)" }, wires);
+      const g = s("g", { class: "mdac", tabindex: 0, role: "img" }, boxes);
+      s("rect", { x, y, width: BW, height: BH, rx: 5 }, g);
+      s("text", { x: x + BW / 2, y: y + 17, class: "name", "text-anchor": "middle" }, g).textContent = name;
+      const v = s("text", { x: x + BW / 2, y: y + 36, class: "coef", "text-anchor": "middle" }, g);
+      this.labels.set(`box.${name}`, v);
+      this.boxEls.set(name, g);
+    };
+
+    // the reference into PS
+    s("text", { x: 2, y: MID - 8, class: "small sig" }, texts).textContent = "ref.";
+    wire("ref", `M2 ${MID}H${PS_X - 1}`, true);
+    box("PS", PS_X, TOP);
+    box("SC", SC_X, TOP);
+    ["X", "Y", "Z"].forEach((n, j) => {
+      box(/** @type {MdacName} */ (n), COLS[j] - BW / 2, TOP);
+      label(`in.${j}`, COLS[j], TOP - 20, "code big", "middle");
+    });
+    // PS's output: to SC, and down to DX, DY and DZ
+    const psBus = PS_X + BW + 12;
+    wire("ps", `M${PS_X + BW} ${MID}H${SC_X - 1}`, true);
+    wire("ps", `M${psBus} ${MID}V${ROWS[2] + BH / 2}`);
+    dot(psBus, MID);
+    label("ps", PS_X + BW + 4, MID - 8, "sig small");
+    ROWS.forEach((r, i) => {
+      wire("ps", `M${psBus} ${r + BH / 2}H${SC_X - 1}`, true);
+      if (i < 2) dot(psBus, r + BH / 2);
+      box(/** @type {MdacName} */ (`D${"XYZ"[i]}`), SC_X, r);
+    });
+    // SC's output: to X, Y and Z
+    const scBus = SC_X + BW + 14;
+    const scLow = TOP + BH + 22;
+    wire("sc", `M${SC_X + BW} ${MID}H${COLS[0] - BW / 2 - 1}`, true);
+    wire("sc", `M${scBus} ${MID}V${scLow}H${COLS[2] - BW / 2 - 18}`);
+    dot(scBus, MID);
+    for (const cx of COLS.slice(1)) wire("sc", `M${cx - BW / 2 - 18} ${scLow}V${MID}H${cx - BW / 2 - 1}`, true);
+    dot(COLS[1] - BW / 2 - 18, scLow);
+    label("sc", SC_X + BW + 4, MID - 8, "sig small");
+    // X, Y and Z's outputs, down their columns to the R's
+    COLS.forEach((cx, j) => {
+      wire(`col.${j}`, `M${cx} ${TOP + BH}V${ROWS[2] + BH / 2}`);
+      label(`col.${j}`, cx + 6, ROWS[0] - 14, "sig small");
+      ROWS.forEach((r, i) => {
+        wire(`col.${j}`, `M${cx} ${r + BH / 2}H${cx + 21}`, true);
+        if (i < 2) dot(cx, r + BH / 2);
+        box(/** @type {MdacName} */ (`R${i + 1}${j + 1}`), cx + 22, r);
+      });
+    });
+    // each row: the products and D on one line, into the amplifier
+    ROWS.forEach((r, i) => {
+      const y = r + BH + 16;
+      const m = r + BH / 2;
+      wire(`d.${i}`, `M${SC_X + BW} ${m}H${SC_X + BW + 12}V${y}`);
+      label(`d.${i}`, SC_X + BW + 16, m - 6, "sig small");
+      COLS.forEach((cx, j) => {
+        const x = cx + 22 + BW + 12;
+        wire(`prod.${i}.${j}`, `M${cx + 22 + BW} ${m}H${x}V${y}`);
+        label(`prod.${i}.${j}`, x + 4, m - 6, "sig small");
+        dot(x, y);
+      });
+      wire(`sum.${i}`, `M${SC_X + BW + 12} ${y}H${SX}`);
+      s("path", { d: `M${SX} ${y - 22}L${SX + 40} ${y}L${SX} ${y + 22}Z`, class: "amp" }, boxes);
+      s("text", { x: SX + 9, y: y + 5, class: "name" }, texts).textContent = "Σ";
+      wire(`out.${i}`, `M${SX + 40} ${y}H${SX + 64}`, true);
+      s("text", { x: SX + 70, y: y - 6, class: "sig big strong" }, texts).textContent = ["x′", "y′", "z′"][i];
+      label(`out.${i}`, SX + 70, y + 12, "sig");
+      label(`volts.${i}`, SX + 70, y + 28, "sig small");
+    });
+    return svg;
+  }
+
+  // ---- painting ----
+
+  /**
+   * Paints the panes for the machine as it is now.
+   * @param {Agt30} agt
+   * @param {number} eyeUs the eye's window (R14)
+   * @param {number} scale simulated time per wall time
+   * @param {boolean} paused
+   */
+  paint(agt, eyeUs, scale, paused) {
+    const slow = scale < 0.05 || paused;
+    this.outCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow });
+    // at real time the points pass too fast to follow: the drawing is refreshed now and then
+    const wall = performance.now();
+    if (!slow && wall - this.lastReal < REAL_REFRESH_MS) return;
+    this.lastReal = wall;
+    const now = agt.now;
+    const segs = agt.segs;
+    // the point now in the array: the newest whose vector has begun; and the one before it
+    let k = segs.length - 1;
+    while (k >= 0 && segs[k].t0 > now) k--;
+    const cur = k >= 0 ? segs[k] : null;
+    let prev = null;
+    if (cur?.inp) for (let i = k - 1; i >= 0 && i > k - 64; i--) if (segs[i].inp && segs[i].inp !== cur.inp) { prev = segs[i]; break; }
+    this.cur = cur;
+    // the ripple, in slowed time only: how far the point's signals have spread, 0 to 1
+    const p = cur && scale < 0.0005 && !paused ? Math.max(0, Math.min(1, (now - cur.t0) / SETTLE_US)) : 1;
+    this.paintFigure(agt, cur, prev, p);
+    this.paintIn(segs, k, cur, slow);
+    this.paintRing(this.outRing, cur && slow ? [cur.x1 / this.outCrt.span + 0.5, 0.5 - cur.y1 / this.outCrt.span] : null);
+  }
+
+  /**
+   * @param {Agt30} agt
+   * @param {Seg | null} cur
+   * @param {Seg | null} prev
+   * @param {number} p the ripple's progress
+   */
+  paintFigure(agt, cur, prev, p) {
+    const key = cur ? `${cur.t0}|${p.toFixed(2)}` : "none";
+    if (key === this.shown) return;
+    this.shown = key;
+    if (!cur?.inp || !cur.regs) {
+      this.status.textContent = cur ? this.texts.bypass : this.texts.none;
+      return;
+    }
+    this.status.textContent = "";
+    const a = agt.array;
+    const w = a.wires(cur.regs, cur.inp);
+    const was = prev?.inp && prev.regs ? a.wires(prev.regs, prev.inp) : w;
+    /** A signal in the ripple: the old value until its step, then easing to the new. */
+    const at = (/** @type {string} */ kind, /** @type {number} */ now, /** @type {number} */ before) => {
+      const u = Math.max(0, Math.min(1, p * 4 - STAGE[kind]));
+      const e = u * u * (3 - 2 * u);
+      return before + (now - before) * e;
+    };
+    /** @param {string} key @param {number} v */
+    const sig = (key, v) => {
+      const t = this.labels.get(key);
+      if (t) t.textContent = frac(v);
+      for (const el of this.wireEls.get(key) ?? []) el.style.strokeOpacity = String(0.3 + 0.7 * Math.min(1, Math.abs(v)));
+    };
+    sig("ps", at("ps", w.ps, was.ps));
+    sig("sc", at("sc", w.sc, was.sc));
+    for (let i = 0; i < 3; i++) {
+      sig(`d.${i}`, at("d", w.d[i], was.d[i]));
+      sig(`col.${i}`, at("col", w.col[i], was.col[i]));
+      for (let j = 0; j < 3; j++) sig(`prod.${i}.${j}`, at("prod", w.prod[i][j], was.prod[i][j]));
+      const sum = at("sum", w.sum[i], was.sum[i]);
+      const out = Math.max(-1, Math.min(1, sum));
+      sig(`sum.${i}`, sum);
+      sig(`out.${i}`, out);
+      const volts = this.labels.get(`volts.${i}`);
+      if (volts) volts.textContent = Math.abs(sum) > 1 ? this.texts.full : `${(out * 10).toFixed(2)} V`;
+    }
+    // the point's codes, above X, Y and Z: they arrive first
+    const inp = cur.inp;
+    const pin = prev?.inp ?? inp;
+    for (let j = 0; j < 3; j++) {
+      const t = this.labels.get(`in.${j}`);
+      if (t) t.textContent = `${"xyz"[j]} ${frac(p > 0 ? fromFrac(inp[j]) : fromFrac(pin[j]))}`;
+    }
+    // the coefficients, in the boxes; a coefficient of zero dims its box and its output
+    for (const m of MDACS) {
+      const reg = /** @type {RegName | null} */ (m === "X" || m === "Y" || m === "Z" ? null : m);
+      const half = reg ? cur.regs[reg] : inp["XYZ".indexOf(m)];
+      const v = fromFrac(half);
+      const t = this.labels.get(`box.${m}`);
+      if (t) t.textContent = frac(v);
+      const g = this.boxEls.get(m);
+      if (!g) continue;
+      const zero = Math.abs(v) < 1e-9;
+      g.classList.toggle("zero", zero);
+      g.setAttribute("aria-label", this.texts.boxTip(m, oct(half), frac(v), this.texts.what[m] ?? ""));
+      if (m.startsWith("R")) for (const el of this.wireEls.get(`prod.${Number(m[1]) - 1}.${Number(m[2]) - 1}`) ?? []) el.classList.toggle("zero", zero);
+      if (m.startsWith("D")) for (const el of this.wireEls.get(`d.${"XYZ".indexOf(m[1])}`) ?? []) el.classList.toggle("zero", zero);
+    }
+  }
+
+  /**
+   * In: the points that went in under the coefficients now, from the strokes of about the
+   * last frame, the one now in the array ringed.
+   * @param {Seg[]} segs
+   * @param {number} k the stroke now
+   * @param {Seg | null} cur
+   * @param {boolean} slow
+   */
+  paintIn(segs, k, cur, slow) {
+    const regs = cur?.regs ?? null;
+    // the strokes of one set of coefficients: the same values, whether or not the same copy
+    const same = (/** @type {Seg} */ g) => g.regs === regs || (!!g.regs && !!regs && sameRegs(g.regs, regs));
+    /** @type {Seg[]} */
+    const group = [];
+    if (cur?.inp && regs) {
+      for (let i = k; i >= 0 && group.length < IN_MAX; i--) {
+        const g = segs[i];
+        if (g.t0 < cur.t0 - IN_WINDOW_US) break;
+        if (!g.inp) continue;
+        if (!same(g)) {
+          // the strokes before the coefficients last changed belong to another sub-picture; a
+          // whole frame of them is looked through, for a picture drawn with several
+          if (group.length && cur.t0 - g.t0 > IN_WINDOW_US / 2) break;
+          continue;
+        }
+        group.push(g);
+      }
+      group.reverse();
+    }
+    const key = `${group.length}|${group[0]?.t0 ?? 0}|${cur?.t0 ?? 0}`;
+    if (key !== this.inKey) {
+      this.inKey = key;
+      this.drawIn(group);
+      this.inCount.textContent = this.texts.inCount(new Set(group.map((g) => g.inp)).size);
+    }
+    const inp = cur?.inp;
+    if (inp) this.inCaption.textContent = inp.map((h, j) => `${"xyz"[j]} ${oct(h)} = ${frac(fromFrac(h))}`).join("   ");
+    else this.inCaption.textContent = "";
+    this.paintRing(this.inRing, inp && slow ? [0.5 + fromFrac(inp[0]) / 2.2, 0.5 - fromFrac(inp[1]) / 2.2] : null);
+  }
+
+  /** @param {Seg[]} group */
+  drawIn(group) {
+    const c = this.inCanvas;
+    const r = c.getBoundingClientRect();
+    const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    const S = Math.max(64, Math.round(r.width * dpr));
+    if (c.width !== S || c.height !== S) c.width = c.height = S;
+    const ctx = /** @type {CanvasRenderingContext2D} */ (c.getContext("2d"));
+    ctx.clearRect(0, 0, S, S);
+    // the input space, -1 to +1, with its axes
+    const X = (/** @type {number} */ v) => S / 2 + (v * S) / 2.2;
+    const Y = (/** @type {number} */ v) => S / 2 - (v * S) / 2.2;
+    ctx.strokeStyle = getComputedStyle(c).getPropertyValue("--grid").trim() || "#334";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(X(-1), Y(1), X(1) - X(-1), Y(-1) - Y(1));
+    ctx.beginPath();
+    ctx.moveTo(X(-1), Y(0));
+    ctx.lineTo(X(1), Y(0));
+    ctx.moveTo(X(0), Y(-1));
+    ctx.lineTo(X(0), Y(1));
+    ctx.stroke();
+    ctx.strokeStyle = getComputedStyle(c).getPropertyValue("--code").trim() || "#5b9be0";
+    ctx.lineWidth = Math.max(1.5, S / 260);
+    ctx.lineCap = "round";
+    /** @type {[number, number, number] | null} */
+    let at = null;
+    for (const g of group) {
+      const inp = /** @type {[number, number, number]} */ (g.inp);
+      if (at && inp !== at) {
+        if (g.vis) {
+          // depth: further back (z below 0) dimmer, as depth cueing would draw it
+          ctx.globalAlpha = 0.45 + 0.55 * (1 + Math.max(-1, Math.min(1, fromFrac(inp[2])))) / 2;
+          ctx.beginPath();
+          ctx.moveTo(X(fromFrac(at[0])), Y(fromFrac(at[1])));
+          ctx.lineTo(X(fromFrac(inp[0])), Y(fromFrac(inp[1])));
+          ctx.stroke();
+        }
+      }
+      at = inp;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * Places a ring at a fraction of its pane, or hides it.
+   * @param {HTMLElement} ring
+   * @param {[number, number] | null} at
+   */
+  paintRing(ring, at) {
+    ring.hidden = !at;
+    if (!at) return;
+    ring.style.left = `${(at[0] * 100).toFixed(2)}%`;
+    ring.style.top = `${(at[1] * 100).toFixed(2)}%`;
+  }
+}
+
+/**
+ * @param {Record<RegName, number>} a
+ * @param {Record<RegName, number>} b
+ * @returns {boolean}
+ */
+function sameRegs(a, b) {
+  for (const k in a) if (a[/** @type {RegName} */ (k)] !== b[/** @type {RegName} */ (k)]) return false;
+  return true;
+}

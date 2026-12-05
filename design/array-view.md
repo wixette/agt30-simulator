@@ -120,8 +120,8 @@ A panel under the panes, folded by default (*Why hardware ▸*), with numbers on
 The time chip has the Tube's three speeds (V5), and *Step* is added.
 
 - **Real time.** Points pass every few microseconds, far too fast to follow. The drawing holds the coefficients (which change at most once a sub-picture) and shows the voltages of the latest point, refreshed about ten times a second, with a line: "Real time: thousands of points a second."
-- **1/1,000.** The picture builds up a stroke at a time in Out; the drawing follows the points, updating with each.
-- **1/100,000** (on entry). One point at a time. When a point enters, its codes light the X, Y and Z boxes, and the change spreads along the wires in four steps, PS·SC to X, Y, Z, to the R's, to the Σ's, to the outputs, each settling over about half a microsecond of machine time (2 µs to 0.01 % in all, SRM5 GHA4). Each wire's value eases from the old to the new. **The ripple is a teaching device, and the view says so:** in the real array every stage settles at once, continuously, the whole in about 2 µs; the four steps show the order in which the signal depends on what, not how the voltages moved.
+- **1/1,000** (on entry, *build*: at 1/100,000 a dial routine run once a frame answers a dial only after half a minute, so a student turning one saw nothing happen). The picture builds up a stroke at a time in Out, a letter A in about 0.3 s; the drawing follows the points, updating with each.
+- **1/100,000.** One point at a time. When a point enters, its codes light the X, Y and Z boxes, and the change spreads along the wires in four steps, PS·SC to X, Y, Z, to the R's, to the Σ's, to the outputs, each settling over about half a microsecond of machine time (2 µs to 0.01 % in all, SRM5 GHA4). Each wire's value eases from the old to the new. **The ripple is a teaching device, and the view says so:** in the real array every stage settles at once, continuously, the whole in about 2 µs; the four steps show the order in which the signal depends on what, not how the voltages moved.
 - **Step ▸** pauses time and moves on to the next point through the array, as the Tube's time stops in slowed time between strokes. Holding it repeats.
 - Waits in which nothing passes through the array are skipped in slowed time, as in the Tube (V5).
 
@@ -149,12 +149,15 @@ The program cards of the letter A and the cube mention the Array viewpoint in th
 
 ## 11. Tests (acceptance)
 
-- ARR-1: the wire voltages from §8 reproduce `transform` for random points and registers, to the bit.
-- ARR-2: the counts of the drawing: 16 MDACs, 3 amplifiers with 4 inputs each (FJCC68 p. 751).
-- ARR-3: records are kept for DSPLY's strokes and for AVG1's (AMRMX's characters).
-- ARR-4: the coefficients' notes (§8).
-- ARR-5: the processor routine's time per point, as charged, within the range the panel prints.
-- ARR-6: the MDAC close-up's bits change the copy, never the register.
+(ARR-1 and ARR-2 were taken already, by the array's formula and RXYZ's order.)
+
+- ARR-3: the signals from §8, wire by wire as Fig. 9 has them, reproduce `transform` exactly. *Built.*
+- ARR-4: the counts: 9 + 7 multiplications besides PS, 12 summations (FJCC68 p. 751). *Built.*
+- ARR-5: records are kept for DSPLY's strokes and for AVG1's, the registers shared until one changes. *Built.*
+- ARR-6: Step pauses time and moves on to the next point, its stroke just begun. *Built.*
+- ARR-7: the coefficients' notes (§8).
+- ARR-8: the processor routine's time per point, as charged, within the range the panel prints.
+- ARR-9: the MDAC close-up's bits change the copy, never the register.
 - A scene test that `#view=array` reaches the viewpoint, stops the 3D rendering, and *Back* returns to the Room.
 
 ## 12. Phases
@@ -171,5 +174,5 @@ Each phase is committed on the dev branch and can be shown before the next.
 
 - **Was NCSU's array wired as Fig. 9?** Held as a question for M. Howard ([../research/correspondence.md](../research/correspondence.md)), with the perspective divide he remembers. If NCSU's array divided by depth, the drawing gains a stage.
 - **Hagan and Treiber, 1966:** worth finding before phase 3, for the MDAC's circuit.
-- **Drift** (R5): an estimate, and the model puts it on the nine R's only. It stays out of this view for now; a later "a year since calibration" control would show text losing its slant, as M. Howard saw, but only with the errors on all sixteen MDACs and said to be ours.
+- **Drift** (R5): an estimate, on all seventeen MDACs since v0.0.9, off. It stays out of this view for now; a later "a year since calibration" control would show text losing its slant, as M. Howard saw, said to be ours.
 - **The rack's front** is drawn closed (its card says so). The flight goes to it as it is.

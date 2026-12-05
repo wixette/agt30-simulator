@@ -82,9 +82,14 @@ async function start() {
     say,
     onView: (v) => {
       view = v;
+      runner.fine = v === "array";
       writeLink();
     },
-    setScale: (s) => (runner.scale = s),
+    setScale: (s) => {
+      runner.scale = s;
+      runner.paused = false;
+    },
+    step: () => runner.step(),
     setPen: (on) => strip.setPen(on),
   }, query.get("phosphor"));
   if (query.has("debug")) Object.defineProperty(window, "stage", { value: stage });

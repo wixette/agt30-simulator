@@ -12,6 +12,8 @@ import { t } from "../l10n/l10n.js";
 import { CrtView, GLASS_MARGIN_IN } from "../view/crt.js";
 import { phosphorById } from "../view/phosphor.js";
 import { TracesView } from "../view/traces.js";
+import { ArrayView } from "../view/arrayview.js";
+import { MDACS } from "../sim/array.js";
 import { beamState } from "../view/beam.js";
 import { TerminalView } from "../scene/viewer.js";
 import { v3, boxOf } from "../scene/terminal3d.js";
@@ -27,11 +29,18 @@ import { pressKey, turner } from "./strip.js";
 /** Each viewpoint's parent, for the breadcrumb and for Escape (V2). */
 /** The phone's layouts (P11), as css/style.css has them: upright, or on its side. */
 const PHONE = "(max-width: 700px), (max-height: 520px) and (orientation: landscape)";
-const PARENT = /** @type {Record<View, View | null>} */ ({ room: null, console: "room", screen: "console", tube: "console", panel: "room" });
+const PARENT = /** @type {Record<View, View | null>} */ ({ room: null, console: "room", screen: "console", tube: "console", panel: "room", array: "room" });
 /** Each viewpoint's icon, on the viewpoint menu's button and in its list; the Room's is Home's. */
-const VIEW_ICONS = /** @type {const} */ ({ room: "home", console: "desk", screen: "monitor", tube: "frame_inspect", panel: "toggle_on" });
+const VIEW_ICONS = /** @type {const} */ ({ room: "home", console: "desk", screen: "monitor", tube: "frame_inspect", panel: "toggle_on", array: "grid_view" });
+/** The viewpoints that own their time (V5): they start at 1/100,000 and put time back to real when left. */
+const OWN_TIME = /** @type {readonly View[]} */ (["tube", "array"]);
+/** The viewpoints whose 2D surface replaces the 3D view at the end of the flight (V3, V8). */
+const SURFACE = /** @type {readonly View[]} */ (["screen", "array"]);
 /** The time a Tube visit starts in (the table in Part 2). */
 export const TUBE_SCALE = 0.00001;
+/** The time an Array visit starts in: slow enough to watch a picture built point by point, fast
+ * enough that a dial turned shows within a second (design/array-view.md §7, build). */
+export const ARRAY_SCALE = 0.001;
 /** The parts the Console viewpoint frames: the desktop and what stands on it, as the operator sees them. */
 const CONSOLE_PARTS = ["console.scope", "console.keyboard", "console.dials", "console.fns", "console.joystick", "console.pen"];
 /** The parts that have no control in the strip in v0.0.1 (U5). */
@@ -44,6 +53,12 @@ const NOT_IN_STRIP = new Set(["console.joystick"]);
  * @property {(view: View) => void} onView a viewpoint was chosen
  * @property {(scale: number) => void} setScale
  * @property {(on: boolean) => void} setPen
+ * @property {() => void} step pauses time and moves on to the next point through the array
+ */
+
+/**
+ * How time runs, for the views that show it.
+ * @typedef {{ scale: number; paused: boolean }} TimeState
  */
 
 export class Stage {
@@ -67,12 +82,30 @@ export class Stage {
     this.card = /** @type {HTMLElement} */ (document.getElementById("card"));
     this.screenEl = /** @type {HTMLElement} */ (document.getElementById("screen"));
     this.tubeEl = /** @type {HTMLElement} */ (document.getElementById("tube-overlay"));
+    this.arrayEl = /** @type {HTMLElement} */ (document.getElementById("array-overlay"));
+    /** @type {TimeState} */
+    this.time = { scale: 1, paused: false };
     this.view3dEl = /** @type {HTMLElement} */ (document.getElementById("view3d"));
     // the CRT views: the 3D face's texture, the Screen, the Tube's inset; one phosphor (R14)
     this.faceCanvas = document.createElement("canvas");
     this.faceCrt = new CrtView(this.faceCanvas, { size: 512, margin: GLASS_MARGIN_IN });
     this.screenCrt = new CrtView(/** @type {HTMLCanvasElement} */ (document.getElementById("crt")), { margin: GLASS_MARGIN_IN });
     this.insetCrt = new CrtView(/** @type {HTMLCanvasElement} */ (document.getElementById("inset-crt")), { size: 256, margin: GLASS_MARGIN_IN });
+    this.arrayView = new ArrayView(
+      this.arrayEl,
+      {
+        title: t("array.fig.title"),
+        inTitle: t("array.in"),
+        outTitle: t("array.out"),
+        none: t("array.none"),
+        bypass: t("array.bypass"),
+        full: t("array.full"),
+        inCount: (n) => t("array.in.count", { n }),
+        boxTip: (name, code, value, what) => t("array.box", { name, code, value, what }),
+        what: Object.fromEntries(MDACS.map((m) => [m, t(`array.what.${m.startsWith("R") ? "R" : m.startsWith("D") ? "D" : /[XYZ]/.test(m) ? "XYZ" : m}`, { col: m.startsWith("R") ? "XYZ"[Number(m[2]) - 1] : "", n: m })])),
+      },
+      () => this.go("screen"),
+    );
     this.setPhosphor(phosphorId);
     this.traces = new TracesView(/** @type {HTMLCanvasElement} */ (document.getElementById("traces")), {
       x: t("trace.x"),
@@ -140,6 +173,7 @@ export class Stage {
   setPhosphor(id) {
     const ph = phosphorById(id);
     for (const c of [this.faceCrt, this.screenCrt, this.insetCrt]) c.setPhosphor(ph);
+    this.arrayView?.setPhosphor(ph);
   }
 
   // ---- the band ----
@@ -170,7 +204,7 @@ export class Stage {
     host.replaceChildren(b);
     const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
     $("back").hidden = this.view === "room" && !this.closeLook;
-    for (const id of ["zoom-in", "zoom-out"]) $(id).hidden = this.view === "screen";
+    for (const id of ["zoom-in", "zoom-out"]) $(id).hidden = SURFACE.includes(this.view);
   }
 
   /** Climbs one level (V2). */
@@ -261,6 +295,10 @@ export class Stage {
       if (desk) box.expandByPoint(v3(desk[0], desk[1], desk[5])).expandByPoint(v3(desk[3], desk[4], desk[5]));
       return view.frame(box, new THREE.Vector3(0, 0.3, 1));
     }
+    if (v === "array") {
+      // the array's rack, square on: the flight ends at the rack the drawing is the inside of
+      return view.frame(this.boxOfParts(["rack.array"]), new THREE.Vector3(0, 0.15, 1));
+    }
     if (v === "panel") {
       // the operator's control panel on the processor rack, square on, from where the operator stands
       const ocp = /** @type {THREE.Mesh} */ (view.built.ocp.face);
@@ -296,14 +334,16 @@ export class Stage {
     this.ops.onView(v);
     // a viewpoint is reached with nothing highlighted: the part it frames is looked at, not marked
     this.view3d?.select(null);
-    if (part && v !== "screen") this.openCard(part);
+    if (part && !SURFACE.includes(v)) this.openCard(part);
     else this.closeCard();
     this.renderCrumbs();
     // leaving the Screen: the picture fades out, the 3D view comes back
-    if (from === "screen" && v !== "screen") {
+    if (SURFACE.includes(from) && from !== v) {
       this.screenEl.hidden = true;
+      this.arrayEl.hidden = true;
       // a surface out of sight keeps no picture: it would show, stale, when it comes back
       this.screenCrt.clear();
+      this.arrayView.clear();
       if (this.view3d) this.view3d.active = true;
       this.view3dEl.style.opacity = "1";
     }
@@ -314,9 +354,9 @@ export class Stage {
     this.view3d?.setInside(v === "tube");
     // the panel's controls take clicks where they can be seen to (R21)
     if (this.view3d) this.view3d.panelLive = v === "panel";
-    // V5: the Tube owns its time; leaving it puts time back to real
-    this.ops.setScale(v === "tube" ? TUBE_SCALE : 1);
-    this.markTime(v === "tube" ? TUBE_SCALE : 1);
+    // V5: the Tube and the Array own their time; leaving them puts time back to real
+    const own = OWN_TIME.includes(v);
+    if (own !== OWN_TIME.includes(from) || this.time.paused || (v === "array") !== (from === "array")) this.setTime(v === "tube" ? TUBE_SCALE : v === "array" ? ARRAY_SCALE : 1);
     this.ops.setPen(v === "screen");
     // the overlays are laid out before the free area is measured; the flight moves the
     // picture's center to it, in step with the camera
@@ -325,10 +365,15 @@ export class Stage {
     else this.refit();
     if (this.view3d) await this.view3d.goTo(() => this.pose(v), animate);
     if (this.view !== v) return;
-    if (v === "screen") {
+    if (SURFACE.includes(v)) {
       // painted from the machine as it is now before it is uncovered, never a frame late
-      if (this.last) this.screenCrt.paint(this.last.agt.segs, this.last.agt.now, this.last.eyeUs, { beam: this.last.slow });
-      this.screenEl.hidden = false;
+      if (v === "screen") {
+        if (this.last) this.screenCrt.paint(this.last.agt.segs, this.last.agt.now, this.last.eyeUs, { beam: this.last.slow });
+        this.screenEl.hidden = false;
+      } else {
+        this.arrayEl.hidden = false;
+        if (this.last) this.arrayView.paint(this.last.agt, this.last.eyeUs, this.time.scale, this.time.paused);
+      }
       this.view3dEl.style.opacity = "0";
       if (this.view3d) this.view3d.active = false;
     }
@@ -349,6 +394,7 @@ export class Stage {
     else if (name.startsWith("console.scope.tube")) list = [{ view: "screen", label: t("card.goScreen") }];
     else if (name.startsWith("console.")) list = [{ view: "console", label: t("card.goConsole") }];
     else if (name === "rack.dpr2") list = [{ view: "panel", label: t("card.goPanel") }];
+    else if (name === "rack.array") list = [{ view: "array", label: t("card.goArray") }];
     // a card offers no button for the viewpoint already shown, except the desk's: the desk is
     // the console, so at Console its first action reframes Console, as the menu and Home do
     // the processor rack likewise: at Panel its first action reframes the panel, never the rack
@@ -467,16 +513,42 @@ export class Stage {
         { id: "0.001", label: t("tube.time.slow") },
         { id: "1", label: t("tube.time.real") },
       ],
-      (id) => {
-        this.ops.setScale(Number(id));
-      },
+      (id) => this.setTime(Number(id)),
     );
+    // the Array's chip: the same three times, and Step
+    this.setArrayTimeShown = segmented(
+      /** @type {HTMLElement} */ (document.getElementById("array-scale")),
+      t("tube.time.tip"),
+      [
+        { id: String(TUBE_SCALE), label: t("tube.time.slowest") },
+        { id: "0.001", label: t("tube.time.slow") },
+        { id: "1", label: t("tube.time.real") },
+      ],
+      (id) => this.setTime(Number(id)),
+    );
+    /** @type {HTMLElement} */ (document.getElementById("array-step")).addEventListener("click", () => {
+      this.time = { scale: this.time.scale, paused: true };
+      this.markTime(null);
+      this.ops.step();
+    });
     /** @type {HTMLElement} */ (document.getElementById("inset")).addEventListener("click", () => this.go("screen"));
   }
 
-  /** @param {number} scale */
+  /**
+   * Sets how fast time runs, and shows it; time paused by Step runs again.
+   * @param {number} scale
+   */
+  setTime(scale) {
+    this.time = { scale, paused: false };
+    this.ops.setScale(scale);
+    this.markTime(scale);
+  }
+
+  /** @param {number | null} scale null: paused, none chosen */
   markTime(scale) {
-    this.setTimeShown?.(String(scale));
+    const id = scale === null ? "" : String(scale);
+    this.setTimeShown?.(id);
+    this.setArrayTimeShown?.(id);
   }
 
   // ---- painting ----
@@ -495,6 +567,7 @@ export class Stage {
       this.view3d.update(agt);
     }
     if (!this.screenEl.hidden) this.screenCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow });
+    if (!this.arrayEl.hidden) this.arrayView.paint(agt, eyeUs, this.time.scale, this.time.paused);
     if (this.view === "tube") {
       this.insetCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow });
       this.traces.paint(agt);

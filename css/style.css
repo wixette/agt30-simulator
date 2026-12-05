@@ -134,6 +134,44 @@ code, pre, .mono { font-family: var(--mono); }
 .bezel { box-sizing: border-box; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); padding: 10px; border-radius: 18px; background: var(--scope-bezel); box-shadow: 0 0 0 1px #22262b, 0 10px 40px #000; }
 #crt { display: block; width: 100%; height: 100%; border-radius: 10px; cursor: crosshair; touch-action: none; }
 
+/* the Array viewpoint (design/array-view.md): In, the array, Out, read left to right, between the
+   band (with the time chip under it) and the strip */
+#array-overlay { position: absolute; inset: 0; z-index: 2; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 100px 16px var(--strip-space, 168px); background: #0d0f12; }
+.array-time { gap: 8px; }
+.array-time .btn { height: 30px; }
+.array-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; align-items: center; min-height: 0; }
+.array-pane { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+.array-pane h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--md-on-surface); }
+.array-pane .hint { margin: 0; font-size: 12px; line-height: 1.4; color: var(--md-on-surface-variant); }
+.array-pane .hint.ours { font-size: 11px; }
+.array-pane .mono { margin: 0; font: 12px/1.4 var(--mono, ui-monospace, Menlo, monospace); color: var(--digital); white-space: pre-wrap; }
+.array-plot { position: relative; width: 100%; aspect-ratio: 1; padding: 0; border: 1px solid var(--md-outline-variant); border-radius: 10px; background: var(--crt-face); overflow: hidden; }
+.array-plot canvas { display: block; width: 100%; height: 100%; }
+#array-in { --code: var(--digital); --grid: #2a3340; }
+#array-out { cursor: pointer; }
+.array-plot .ring { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--md-primary); border-radius: 50%; pointer-events: none; box-shadow: 0 0 6px var(--md-primary); }
+#array-fig { min-width: 0; }
+.array-svg { display: block; width: 100%; height: auto; font-family: var(--mono, ui-monospace, Menlo, monospace); }
+.array-svg .wire { fill: none; stroke: var(--analog); stroke-width: 2; transition: stroke-opacity 0.15s; }
+.array-svg .wire.zero { stroke-opacity: 0.12 !important; }
+.array-svg .code-in { stroke: var(--digital); stroke-width: 1.6; }
+.array-svg .mark.sig { fill: var(--analog); }
+.array-svg .mark.code { fill: var(--digital); }
+.array-svg .dot { fill: var(--analog); }
+.array-svg .mdac rect { fill: #2a2117; stroke: #8a7a66; stroke-width: 1.2; }
+.array-svg .mdac.zero rect { fill: #1a1814; stroke: #4a4238; }
+.array-svg .mdac.zero text { opacity: 0.45; }
+.array-svg .mdac:focus-visible rect { stroke: var(--md-primary); stroke-width: 2.5; outline: none; }
+.array-svg .mdac { outline: none; }
+.array-svg .amp { fill: #2b2b2b; stroke: #8c8c8c; }
+.array-svg .name { fill: var(--md-on-surface); font-size: 13px; font-family: Roboto Flex, system-ui, sans-serif; }
+.array-svg .coef { fill: var(--digital); font-size: 13px; }
+.array-svg .sig { fill: var(--analog); font-size: 13px; }
+.array-svg .code { fill: var(--digital); font-size: 13px; }
+.array-svg .small { font-size: 11.5px; }
+.array-svg .big { font-size: 15px; }
+.array-svg .strong { font-weight: 700; }
+
 /* the Tube viewpoint: its time, its traces and the live inset (V4, V5) */
 #tube-overlay { pointer-events: none; z-index: 2; }
 #tube-overlay > * { pointer-events: auto; }
@@ -430,6 +468,14 @@ code, pre, .mono { font-family: var(--mono); }
      3D view, which is framed below them (js/app/stage.js) */
   /* the dials and keys are in the other viewpoints: here the traces take the foot */
   #stage[data-view="tube"] #strip { display: none; }
+  #array-overlay { display: block; padding: 88px 8px var(--strip-space, 128px); overflow-y: auto; }
+  .array-panes { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  #array-fig { overflow-x: auto; }
+  #array-fig .array-svg { width: 760px; max-width: none; }
+  .array-out-pane { order: 1; }
+  .array-fig-pane { order: 2; }
+  .array-in-pane { order: 3; }
+  .array-plot { width: min(100%, 300px); margin: 0 auto; }
   #band .btn.small.has-icon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #band .btn.small.has-icon { width: 34px; padding: 0; justify-content: center; }
   .tube-time { top: 50px; left: 6px; padding: 2px; }

@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 594" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1a1a1a">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 616" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1a1a1a">
 <title>The hybrid array: a network of multiplying DACs, after FJCC68 Fig. 9</title>
 <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f5fa8"/></marker>
 <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2621b"/></marker></defs>
-<rect width="960" height="594" fill="#fff"/>
+<rect width="960" height="616" fill="#fff"/>
 <text x="14" y="78" fill="#c2621b" font-size="12">ref.</text>
 <path d="M14 88H59" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
 <path d="M95 54V69" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
