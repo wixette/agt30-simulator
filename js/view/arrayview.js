@@ -55,6 +55,11 @@ const H = 472;
  */
 const STAGE = { ps: 0, sc: 1, d: 1, col: 1, prod: 2, sum: 3 };
 
+/** A frame at 40 a second, us (SRM5 AVG1's figure for the vector generator). */
+export const FRAME_US = 25000;
+/** The points the processor alone could transform in a frame, before drawing any. @param {number} pointUs */
+export const framePoints = (pointUs) => Math.floor(FRAME_US / pointUs);
+
 /** @param {number} v a fraction @returns {string} */
 const frac = (v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(3)}`;
 /** @param {number} h a half-word @returns {string} */
@@ -279,6 +284,28 @@ export class ArrayView {
       label(`volts.${i}`, SX + 70, y + 28, "sig small");
     });
     return svg;
+  }
+
+  // ---- why hardware ----
+
+  /**
+   * Fills the frame budget's processor column with XFORM's times, measured on a DPR-2 of its own
+   * (js/sim/xform.js), and shows the routine.
+   * @param {import("../sim/xform.js").XformTime} x
+   * @param {string} src
+   * @param {(key: string, params: Record<string, string | number>) => string} t
+   */
+  setWhy(x, src, t) {
+    const us = Math.round(x.pointUs);
+    const set = (/** @type {string} */ id, /** @type {string} */ text) => {
+      const e = this.overlay.querySelector(`#${id}`);
+      if (e) e.textContent = text;
+    };
+    set("array-why-point", t("array.why.point.cpu", { mul: x.multiplies, us }));
+    set("array-why-fold", t("array.why.fold.cpu", { us: Math.round(x.foldUs) }));
+    set("array-why-limit", t("array.why.limit.cpu", { us }));
+    set("array-why-frame", t("array.why.frame.cpu", { n: framePoints(x.pointUs) }));
+    set("array-why-src", src);
   }
 
   // ---- the close-up ----

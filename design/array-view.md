@@ -117,6 +117,8 @@ A panel under the panes, folded by default (*Why hardware ▸*), with numbers on
 
 **How the processor's column is found.** We write the transformation as a DPR-2 programmer would have, in ADEPT, in `programs/` (with its source shown, like the others): the processor first combines PS, SC and R into one matrix and PS·D into one offset, once per transform, and then each point takes nine multiplications (MPYU, 4–10 µs each, SRM5 DPR3) and nine additions, with the loads and stores between. The routine is run on the simulated DPR-2, and its time per point, as the simulator charges it, is what the panel shows. A test keeps the number honest if the processor's timing changes. A rough count before measuring: on the order of 100–200 µs a point, which would leave room for about 125–250 points a frame, against the array's 1,660. The panel states that the routine is ours.
 
+*(build)* `programs/XFORM.adept`, on the monitor's store (`ADEPT ("XFORM")!`), holds the registers of the letter A tilted by dial 0 and the A's thirteen points; `js/sim/xform.js` runs it on a DPR-2 and core of its own when the page starts, never the machine's, and the panel, under the drawing, shows its times: 231 µs a point and 493 µs to fold the matrix, so about 108 points a 25 ms frame. A row *Once a picture* was added for the folding. The panel also says that even at the manual's fastest multiply, 4 µs, nine take 36 µs. ARR-8 checks its results against the array's and keeps its time within the claim.
+
 ## 7. Time and motion
 
 The time chip has the Tube's three speeds (V5), and *Step* is added.
@@ -158,7 +160,7 @@ The program cards of the letter A and the cube mention the Array viewpoint in th
 - ARR-5: records are kept for DSPLY's strokes and for AVG1's, the registers shared until one changes. *Built.*
 - ARR-6: Step pauses time and moves on to the next point, its stroke just begun. *Built.*
 - ARR-7: the coefficients' notes (§8). *Built.*
-- ARR-8: the processor routine's time per point, as charged, within the range the panel prints.
+- ARR-8: the processor routine's results equal the array's; nine multiplications a point; its time a point leaves a tenth of the array's points a frame or less. *Built.*
 - ARR-9: the close-up's branches, resistors and sums as HT66 Fig. 3 has them; its bits change the copy, never the register. *Built.*
 - A scene test that `#view=array` reaches the viewpoint, stops the 3D rendering, and *Back* returns to the Room.
 

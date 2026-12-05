@@ -12,6 +12,7 @@ import { dumpOf, readTape } from "../sim/amostape.js";
 import { Agt30, FAST_US_PER_CHAR } from "../sim/agt.js";
 import { tickUs } from "../sim/frameclock.js";
 import { fromPack, readPrograms } from "../sim/programs.js";
+import { timeXform } from "../sim/xform.js";
 import { wireKeys } from "./keys.js";
 import { applyIcons, applyL10n, showMenu } from "../ui/components.js";
 import { num, t } from "../l10n/l10n.js";
@@ -101,7 +102,9 @@ async function start() {
   const dock = buildDock(() => stage.refit(), (id) => {
     if (id === "proc") proc?.render(true);
     if (id === "panel") panel?.render(true);
-  });
+  });  // the frame budget's processor column: XFORM timed on a DPR-2 of its own (design/array-view.md §6)
+  if (sources.XFORM) stage.arrayView.setWhy(timeXform(sources.XFORM), sources.XFORM, t);
+
   const tty = buildTeletype(
     machine,
     () => {

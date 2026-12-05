@@ -12,7 +12,8 @@
   "store": [
     "HOUSE",
     "TOWN",
-    "PCUBE"
+    "PCUBE",
+    "XFORM"
   ],
   "programs": [
     {

@@ -64,6 +64,7 @@
         "./js/sim/ttyline.js": "./js/sim/ttyline.js?v=0.0.8",
         "./js/sim/vecgen.js": "./js/sim/vecgen.js?v=0.0.8",
         "./js/sim/words.js": "./js/sim/words.js?v=0.0.8",
+        "./js/sim/xform.js": "./js/sim/xform.js?v=0.0.8",
         "./js/ui/components.js": "./js/ui/components.js?v=0.0.8",
         "./js/view/arraynotes.js": "./js/view/arraynotes.js?v=0.0.8",
         "./js/view/arrayview.js": "./js/view/arrayview.js?v=0.0.8",
@@ -142,6 +143,20 @@
             <p id="array-notes" class="notes"></p>
             <p id="array-status" class="hint" aria-live="polite"></p>
             <p class="hint ours" data-l10n="array.ours"></p>
+            <details id="array-why" class="array-why">
+              <summary data-l10n="array.why"></summary>
+              <table>
+                <thead><tr><th></th><th data-l10n="array.why.array"></th><th data-l10n="array.why.cpu"></th></tr></thead>
+                <tbody>
+                  <tr><th data-l10n="array.why.point"></th><td data-l10n="array.why.point.array"></td><td id="array-why-point"></td></tr>
+                  <tr><th data-l10n="array.why.fold"></th><td data-l10n="array.why.fold.array"></td><td id="array-why-fold"></td></tr>
+                  <tr><th data-l10n="array.why.limit"></th><td data-l10n="array.why.limit.array"></td><td id="array-why-limit"></td></tr>
+                  <tr><th data-l10n="array.why.frame"></th><td data-l10n="array.why.frame.array"></td><td id="array-why-frame"></td></tr>
+                </tbody>
+              </table>
+              <p class="hint" data-l10n="array.why.note"></p>
+              <details class="array-why-src"><summary data-l10n="array.why.source"></summary><pre id="array-why-src"></pre></details>
+            </details>
           </section>
           <section class="array-pane array-out-pane" aria-labelledby="array-out-title">
             <h3 id="array-out-title" data-l10n="array.out"></h3>

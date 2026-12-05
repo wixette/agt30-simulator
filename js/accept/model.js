@@ -11,6 +11,8 @@ import { HybridArray, MDACS, REGISTERS } from "../sim/array.js";
 import { Runner } from "../app/runner.js";
 import { arrayNotes } from "../view/arraynotes.js";
 import { flipBit, mdacBranches, mdacSum } from "../view/mdac.js";
+import { framePoints } from "../view/arrayview.js";
+import { timeXform } from "../sim/xform.js";
 import { ARRAY_RUN, Avg1, EOLPV, EOVPV, SELECTOR_REG } from "../sim/avg1.js";
 import { dumpRecords } from "../sim/bare.js";
 import { seekTime } from "../sim/dms2.js";
@@ -346,6 +348,32 @@ export const MODEL_CHECKS = [
       b.load("DX", toFrac(-0.508));
       b.load("DY", toFrac(0.5));
       equal(arrayNotes(b.reg).map((n) => n.key).join(), "lean,scale,move.x,move.y", "AMRMX's text");
+    },
+  },
+  {
+    id: "ARR-8",
+    title: "The frame budget's processor column: XFORM, the array's work in ADEPT, gives the array's x', y', z' for the letter A's points with nine multiplications a point, and its time a point, as the simulator charges it, leaves room for a tenth of the array's 1,660 points a frame or less (design/array-view.md §6)",
+    run(ctx) {
+      const x = timeXform(ctx.sources.XFORM);
+      equal(x.multiplies, 9, "nine multiplications a point");
+      ok(x.foldUs > 0 && x.pointUs > 100 && x.pointUs < 400, `a point in ${x.pointUs} us`);
+      ok(framePoints(x.pointUs) * 10 <= 1660, `${framePoints(x.pointUs)} points a frame`);
+      // the same registers in the array
+      const a = new HybridArray();
+      const word15 = (/** @type {number} */ addr) => lo(x.core.read(addr));
+      a.load("PS", word15(x.at("XF.PS")));
+      a.load("SC", word15(x.at("XF.SC")));
+      ["DX", "DY", "DZ"].forEach((n, i) => a.load(/** @type {any} */ (n), word15(x.at("XF.D") + i)));
+      for (let i = 0; i < 9; i++) a.load(/** @type {any} */ (`R${Math.floor(i / 3) + 1}${(i % 3) + 1}`), word15(x.at("XF.R") + i));
+      for (let p = 0; p < x.points; p++) {
+        const inp = [0, 1, 2].map((k) => word15(x.at("XF.IN") + 3 * p + k));
+        const want = a.transform(inp[0], inp[1], inp[2]);
+        for (let k = 0; k < 3; k++) near(fromOnes15(word15(x.at("XF.OUT") + 3 * p + k)) / 0o40000, want[k], 4 * LSB, `point ${p + 1}, ${"xyz"[k]}'`);
+      }
+      // and the machine's monitor assembles it, as its card's statement does
+      const agt = ctx.boot();
+      typeAndRun(agt, 'ADEPT ("XFORM")!');
+      ok(agt.core.symbols.has("XFORM"), "ADEPT (\"XFORM\")! assembles it");
     },
   },
   {
