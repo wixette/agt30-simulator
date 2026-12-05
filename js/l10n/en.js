@@ -32,7 +32,7 @@ export default {
   "array.in.count": "{n} points under the coefficients now: the picture as the program stores it, before the array turns, scales and places it.",
   "array.fig": "The array",
   "array.fig.long": "The array, as FJCC68's Fig. 9 wires it, live",
-  "array.fig.title": "The hybrid array: sixteen multiplying DACs and three summing amplifiers, with the coefficients and the signals of the point now in it",
+  "array.fig.title": "The hybrid array: seventeen multiplying DACs, PS and the sixteen that multiply the signals, and three summing amplifiers, with the coefficients and the signals of the point now in it",
   "array.out": "Out",
   "array.out.long": "Out: the screen",
   "array.explain": "Explain",

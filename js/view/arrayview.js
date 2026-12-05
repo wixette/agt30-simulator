@@ -229,7 +229,8 @@ export class ArrayView {
      */
     const box = (name, x, y) => {
       s("path", { d: `M${x + BW / 2} ${y - 14}V${y - 1}`, class: "code-in", "marker-end": "url(#arr-b)" }, wires);
-      const g = s("g", { class: "mdac", tabindex: 0, role: "img" }, boxes);
+      // a button: it opens the close-up; named at once, its value added once a point has gone through
+      const g = s("g", { class: "mdac", tabindex: 0, role: "button", "aria-label": name }, boxes);
       s("rect", { x, y, width: BW, height: BH, rx: 5 }, g);
       s("text", { x: x + BW / 2, y: y + 17, class: "name", "text-anchor": "middle" }, g).textContent = name;
       const v = s("text", { x: x + BW / 2, y: y + 36, class: "coef", "text-anchor": "middle" }, g);

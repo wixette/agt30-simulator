@@ -102,7 +102,8 @@ async function start() {
   const dock = buildDock(() => stage.refit(), (id) => {
     if (id === "proc") proc?.render(true);
     if (id === "panel") panel?.render(true);
-  });  // the frame budget's processor column: XFORM timed on a DPR-2 of its own (design/array-view.md §6)
+  });
+  // the frame budget's processor column: XFORM timed on a DPR-2 of its own (design/array-view.md §6)
   if (sources.XFORM) stage.arrayView.setWhy(timeXform(sources.XFORM), sources.XFORM, t);
 
   const tty = buildTeletype(

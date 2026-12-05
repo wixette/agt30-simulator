@@ -26,15 +26,16 @@ import { pressKey, turner } from "./strip.js";
 /** @typedef {import("../scene/terminal3d.js").TerminalParams} TerminalParams */
 /** @typedef {import("../sim/agt.js").Agt30} Agt30 */
 
-/** Each viewpoint's parent, for the breadcrumb and for Escape (V2). */
 /** The phone's layouts (P11), as css/style.css has them: upright, or on its side. */
 const PHONE = "(max-width: 700px), (max-height: 520px) and (orientation: landscape)";
+/** Each viewpoint's parent, for the breadcrumb and for Escape (V2). */
 const PARENT = /** @type {Record<View, View | null>} */ ({ room: null, console: "room", screen: "console", tube: "console", panel: "room", array: "room" });
 /** Each viewpoint's icon, on the viewpoint menu's button and in its list; the Room's is Home's. */
 const VIEW_ICONS = /** @type {const} */ ({ room: "home", console: "desk", screen: "monitor", tube: "frame_inspect", panel: "toggle_on", array: "grid_view" });
 /** The viewpoints that own their time (V5): they start at 1/100,000 and put time back to real when left. */
 const OWN_TIME = /** @type {readonly View[]} */ (["tube", "array"]);
 /** The viewpoints whose 2D surface replaces the 3D view at the end of the flight (V3, V8). */
+const SURFACE = /** @type {readonly View[]} */ (["screen", "array"]);
 /** The array rack's head panel and a tall panel, m (params/terminal.json, rack.array's front). */
 const RACK_HEAD_M = 0.15;
 const RACK_PANEL_M = 0.42;
@@ -42,7 +43,6 @@ const RACK_PANEL_M = 0.42;
 const RACK_MARGIN = 0.18;
 /** Where the Array's Explain choice is kept (U21). */
 const EXPLAIN_KEY = "agt30.arrayExplain";
-const SURFACE = /** @type {readonly View[]} */ (["screen", "array"]);
 /** The time a Tube visit starts in (the table in Part 2). */
 export const TUBE_SCALE = 0.00001;
 /** The time an Array visit starts in: slow enough to watch a picture built point by point, fast

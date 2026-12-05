@@ -12,10 +12,10 @@
 // and whose analog input is the signal coming in; each sum is an operational amplifier. As
 // FJCC68's Fig. 9 wires them, PS converts a reference; SC and DX-DZ multiply PS's output; x, y
 // and z enter as codes to the MDACs X, Y and Z, which multiply PS * SC; each of those feeds its
-// column of R's; each row's products and its D are summed: 9 + 7 multiplications, 12 sums
-// (`wires`, which the Array viewpoint draws). It comes to the formula above. x, y and z leave as voltages, full
-// scale +-10 V, which the vector generator takes as +-10 inches (DSPLY p. 22: full scale spans a
-// 20-inch square).
+// column of R's; each row's products and its D are summed: 9 + 7 multiplications besides PS,
+// 12 sums (`wires`, which the Array viewpoint draws). It comes to the formula above. x', y' and
+// z' leave as voltages, full scale +-10 V, which the vector generator takes as +-10 inches
+// (DSPLY p. 22: full scale spans a 20-inch square).
 //
 // The array computes exactly on the quantized numbers (D8). Its analog error is modeled but
 // off: every MDAC has a small gain error and every row's amplifier an offset, which drift

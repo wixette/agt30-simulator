@@ -62,7 +62,7 @@ More pictures: [Nick England's history of the NCSU lab](https://www.graphics-his
 
 In the simulator's Array viewpoint you can watch the array do its arithmetic: the program's points go in at the left, every coefficient and signal of the point in the array shows in the middle, and the point lands on the screen at the right.
 
-![The Array viewpoint: at the left, the upright letter A as the program stores it, one corner ringed; in the middle, the array of sixteen multiplying DACs in rows and columns with their coefficients and the signals on their wires, summing amplifiers giving x', y' and z'; under it a note saying the coefficients turn the picture by 27 degrees; at the right, the screen with the A turned, the same corner ringed](./images/readme/array.jpg)
+![The Array viewpoint: at the left, the upright letter A as the program stores it, one corner ringed; in the middle, the array of seventeen multiplying DACs in rows and columns with their coefficients and the signals on their wires, summing amplifiers giving x', y' and z'; under it a note saying the coefficients turn the picture by 27 degrees; at the right, the screen with the A turned, the same corner ringed](./images/readme/array.jpg)
 
 **The whole machine, for today's engineers**, in about an hour's reading: [docs/agt30-overview.md](docs/agt30-overview.md). It covers the processor and its instructions, the picture, the array, interrupts, the operator's panel, the disks and tapes, and the software.
 

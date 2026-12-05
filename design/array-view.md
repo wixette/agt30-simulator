@@ -5,7 +5,7 @@
 The Tube shows what a vector display is. The Array is meant to show the AGT's other key idea: it turned 3D pictures in real time by doing the matrix arithmetic in analog hardware, between the processor and the beam. A student should come away able to say:
 
 1. **What the array computes.** Every point of the picture is multiplied by a matrix and moved: $`\mathbf{p}' = PS\,(\mathbf{D} + SC\,R\,\mathbf{p})`$ (FJCC68 p. 751).
-2. **How.** Each multiplication is a multiplying DAC (MDAC): a stored digital number times a voltage coming in. Sixteen of them are wired in a chain, and the point itself enters as digital codes (FJCC68 Fig. 9; [../docs/agt30-overview.md](../docs/agt30-overview.md), Figure 6).
+2. **How.** Each multiplication is a multiplying DAC (MDAC): a stored digital number times a voltage coming in. Sixteen of them are wired in a chain behind PS, which converts a reference voltage, and the point itself enters as digital codes (FJCC68 Fig. 9; [../docs/agt30-overview.md](../docs/agt30-overview.md), Figure 6).
 3. **What a coefficient does on the screen.** Changing one number changes the picture: R12 = 0.25 slants text, a rotation turns it, SC scales it, D moves it.
 4. **Why hardware.** The array does 16 multiplications and 12 additions in under 4 µs, while the beam draws the previous vector. The processor would need far longer for each point, too long to redraw a picture of any size 40 times a second.
 
@@ -76,7 +76,7 @@ The view reads left to right, the way the signal flows: the point as stored, the
 
 ### The array: Figure 9, live
 
-- **The drawing** is Figure 6 of the overview, laid out the same: sixteen MDAC boxes, three summing amplifiers, the wires between.
+- **The drawing** is Figure 6 of the overview, laid out the same: seventeen MDAC boxes (PS and the sixteen behind it), three summing amplifiers, the wires between.
 - **Each box** shows its register's value as a fraction (`R12 +0.250`); hovering or focusing it shows the code in octal and what it multiplies (`R12: 0.250 × the voltage from Y`).
 - **Each wire** shows its signal in the orange, as a fraction of full scale (`+0.31`), the line's brightness following its size: only the outputs' scale is documented (±10 V for ±10 inches, DSPLY p. 22), so the inner wires' voltages are not invented. The outputs x′, y′, z′ are written large at the right, as fractions and in volts.
 - **Unused parts are dimmed**: a coefficient of zero dims its box and its wire to the Σ, so that the identity matrix reads as three straight paths, x to x′, y to y′, z to z′.

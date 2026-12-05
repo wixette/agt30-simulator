@@ -89,9 +89,8 @@ export class MdacView {
     this.moreEl = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-more"));
     this.stepEl = /** @type {HTMLElement} */ (host.querySelector("#array-mdac-stepnote"));
     this.why = /** @type {HTMLButtonElement} */ (host.querySelector("#array-mdac-why"));
-    this.why.hidden = false;
     this.stepEl.textContent = texts.step;
-    /** Whether the reader opened the sign's note; it shows while the sign bit is set. */
+    /** Whether the reader opened the note on negative codes; it stays open until closed. */
     this.stepOpen = false;
     this.why.addEventListener("click", () => {
       this.stepOpen = !this.stepOpen;
