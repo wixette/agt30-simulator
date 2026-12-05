@@ -12,8 +12,12 @@ The Adage Graphics Terminal, model 30 (1968), in your browser: a 30-bit processo
 
 <table>
 <tr>
-<td width="50%"><b>The Screen</b>: the picture close up, here NCSU's QUBIC in play, 4 × 4 × 4 tic-tac-toe drawn in three dimensions.<br><img src="./images/readme/screen.jpg" alt="The Screen viewpoint: QUBIC's 4 x 4 x 4 board in the white phosphor, four levels seen from a little above, an X in a corner of the bottom level and an O in the far corner of the top one, the axes marked X, Y and Z"></td>
+<td width="50%"><b>The Screen</b>: the picture close up, here NCSU's QUBIC in play, 4 × 4 × 4 tic-tac-toe drawn in three dimensions.<br><img src="./images/readme/screen.jpg" alt="The Screen viewpoint: QUBIC's 4 x 4 x 4 board in the white phosphor filling the screen, four levels seen from a little above, an X in a corner of the bottom level and an O in the far corner of the top one, the axes marked X, Y and Z"></td>
 <td width="50%"><b>The Tube</b>: the scope cut open, time slowed 100,000 times, the beam drawing the letter A, with its X, Y and Z signals below.<br><img src="./images/readme/tube.jpg" alt="The Tube viewpoint: the scope's cabinet cut away, the electron gun, the yoke and the beam reaching the face, where the letter A is being drawn; the deflection and intensity traces below; the live screen in the corner"></td>
+</tr>
+<tr>
+<td width="50%"><b>The Console</b>: the operator's seat, the scope, the dial box, the function keys, the keyboard, the light pen and the joystick, here a cube turned by the dials.<br><img src="./images/readme/console.jpg" alt="The Console viewpoint: the scope under its ADAGE GRAPHICS TERMINAL nameplate showing a wire-frame cube, the dial box and the function-key box at its left, the keyboard before it, the light pen and the joystick at its right, the racks and tape drives behind"></td>
+<td width="50%"><b>The Panel</b>: the processor's control panel, its lamps live, with the Processor tab below: NCSU's LIFE running, each cell of its board an instruction.<br><img src="./images/readme/panel.jpg" alt="The Panel viewpoint: the operator's control panel with the BR lamps lit and RUN on; below, the Processor tab with the registers and the listing following the program, rows of MDIR instructions that are LIFE's cells"></td>
 </tr>
 </table>
 
