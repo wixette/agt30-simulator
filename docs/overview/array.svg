@@ -1,64 +1,138 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 410" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1a1a1a">
-<title>The hybrid array: one transformation in analog</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 594" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1a1a1a">
+<title>The hybrid array: a network of multiplying DACs, after FJCC68 Fig. 9</title>
 <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f5fa8"/></marker>
 <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2621b"/></marker></defs>
-<rect width="920" height="410" fill="#fff"/>
-<text x="150" y="36" text-anchor="middle" font-weight="bold" fill="#1f5fa8">x</text>
-<path d="M150 44V268" stroke="#1f5fa8" stroke-width="1.6"/>
-<text x="260" y="36" text-anchor="middle" font-weight="bold" fill="#1f5fa8">y</text>
-<path d="M260 44V268" stroke="#1f5fa8" stroke-width="1.6"/>
-<text x="370" y="36" text-anchor="middle" font-weight="bold" fill="#1f5fa8">z</text>
-<path d="M370 44V268" stroke="#1f5fa8" stroke-width="1.6"/>
-<circle cx="150" cy="88" r="22" fill="#fdf0e4" stroke="#333" stroke-width="1.3"/>
-<text x="150" y="93" text-anchor="middle" font-size="12.5">×R11</text>
-<path d="M172 88H238" stroke="#c2621b" stroke-width="1.6" fill="none"/>
-<circle cx="260" cy="88" r="22" fill="#fdf0e4" stroke="#333" stroke-width="1.3"/>
-<text x="260" y="93" text-anchor="middle" font-size="12.5">×R12</text>
-<path d="M282 88H348" stroke="#c2621b" stroke-width="1.6" fill="none"/>
-<circle cx="370" cy="88" r="22" fill="#fdf0e4" stroke="#333" stroke-width="1.3"/>
-<text x="370" y="93" text-anchor="middle" font-size="12.5">×R13</text>
-<path d="M392 88H455" stroke="#c2621b" stroke-width="1.6" fill="none"/>
-<path d="M455 66L495 88L455 110Z" fill="#eeeeee" stroke="#333"/><text x="467" y="93" font-size="13">Σ</text>
-<rect x="510" y="72" width="60" height="32" rx="4" fill="#fdf0e4" stroke="#333"/><text x="540" y="93" text-anchor="middle">×SC</text>
-<rect x="600" y="72" width="60" height="32" rx="4" fill="#fdf0e4" stroke="#333"/><text x="630" y="93" text-anchor="middle">+DX</text>
-<rect x="690" y="72" width="60" height="32" rx="4" fill="#fdf0e4" stroke="#333"/><text x="720" y="93" text-anchor="middle">×PS</text>
-<path d="M495 88H508" stroke="#c2621b" stroke-width="1.6"/><path d="M570 88H598" stroke="#c2621b" stroke-width="1.6"/><path d="M660 88H688" stroke="#c2621b" stroke-width="1.6"/>
-<path d="M750 88H800" stroke="#c2621b" stroke-width="1.8" marker-end="url(#o)"/><text x="812" y="93" font-weight="bold" fill="#c2621b">x′</text>
-<circle cx="150" cy="178" r="22" fill="#fdf0e4" stroke="#333" stroke-width="1.3"/>
-<text x="150" y="183" text-anchor="middle" font-size="12.5">×R21</text>
-<path d="M172 178H238" stroke="#c2621b" stroke-width="1.6" fill="none"/>
-<circle cx="260" cy="178" r="22" fill="#fdf0e4" stroke="#333" stroke-width="1.3"/>
-<text x="260" y="183" text-anchor="middle" font-size="12.5">×R22</text>
-<path d="M282 178H348" stroke="#c2621b" stroke-width="1.6" fill="none"/>
-<circle cx="370" cy="178" r="22" fill="#fdf0e4" stroke="#333" stroke-width="1.3"/>
-<text x="370" y="183" text-anchor="middle" font-size="12.5">×R23</text>
-<path d="M392 178H455" stroke="#c2621b" stroke-width="1.6" fill="none"/>
-<path d="M455 156L495 178L455 200Z" fill="#eeeeee" stroke="#333"/><text x="467" y="183" font-size="13">Σ</text>
-<rect x="510" y="162" width="60" height="32" rx="4" fill="#fdf0e4" stroke="#333"/><text x="540" y="183" text-anchor="middle">×SC</text>
-<rect x="600" y="162" width="60" height="32" rx="4" fill="#fdf0e4" stroke="#333"/><text x="630" y="183" text-anchor="middle">+DY</text>
-<rect x="690" y="162" width="60" height="32" rx="4" fill="#fdf0e4" stroke="#333"/><text x="720" y="183" text-anchor="middle">×PS</text>
-<path d="M495 178H508" stroke="#c2621b" stroke-width="1.6"/><path d="M570 178H598" stroke="#c2621b" stroke-width="1.6"/><path d="M660 178H688" stroke="#c2621b" stroke-width="1.6"/>
-<path d="M750 178H800" stroke="#c2621b" stroke-width="1.8" marker-end="url(#o)"/><text x="812" y="183" font-weight="bold" fill="#c2621b">y′</text>
-<circle cx="150" cy="268" r="22" fill="#fdf0e4" stroke="#333" stroke-width="1.3"/>
-<text x="150" y="273" text-anchor="middle" font-size="12.5">×R31</text>
-<path d="M172 268H238" stroke="#c2621b" stroke-width="1.6" fill="none"/>
-<circle cx="260" cy="268" r="22" fill="#fdf0e4" stroke="#333" stroke-width="1.3"/>
-<text x="260" y="273" text-anchor="middle" font-size="12.5">×R32</text>
-<path d="M282 268H348" stroke="#c2621b" stroke-width="1.6" fill="none"/>
-<circle cx="370" cy="268" r="22" fill="#fdf0e4" stroke="#333" stroke-width="1.3"/>
-<text x="370" y="273" text-anchor="middle" font-size="12.5">×R33</text>
-<path d="M392 268H455" stroke="#c2621b" stroke-width="1.6" fill="none"/>
-<path d="M455 246L495 268L455 290Z" fill="#eeeeee" stroke="#333"/><text x="467" y="273" font-size="13">Σ</text>
-<rect x="510" y="252" width="60" height="32" rx="4" fill="#fdf0e4" stroke="#333"/><text x="540" y="273" text-anchor="middle">×SC</text>
-<rect x="600" y="252" width="60" height="32" rx="4" fill="#fdf0e4" stroke="#333"/><text x="630" y="273" text-anchor="middle">+DZ</text>
-<rect x="690" y="252" width="60" height="32" rx="4" fill="#fdf0e4" stroke="#333"/><text x="720" y="273" text-anchor="middle">×PS</text>
-<path d="M495 268H508" stroke="#c2621b" stroke-width="1.6"/><path d="M570 268H598" stroke="#c2621b" stroke-width="1.6"/><path d="M660 268H688" stroke="#c2621b" stroke-width="1.6"/>
-<path d="M750 268H800" stroke="#c2621b" stroke-width="1.8" marker-end="url(#o)"/><text x="812" y="273" font-weight="bold" fill="#c2621b">z′</text>
-<text x="752" y="298" font-size="12" fill="#444">to the vector generator;</text><text x="752" y="313" font-size="12" fill="#444">z′ also sets brightness</text>
-<text x="20" y="80" font-size="12" fill="#444">x, y, z: 15-bit</text><text x="20" y="96" font-size="12" fill="#444">numbers from the</text><text x="20" y="112" font-size="12" fill="#444">processor, turned</text><text x="20" y="128" font-size="12" fill="#444">into voltages</text>
-<g font-size="12.5" fill="#333">
-<text x="20" y="336" font-family="Menlo, Consolas, monospace">x′ = PS · [ DX + SC · (R11 x + R12 y + R13 z) ]     and likewise y′, z′</text>
-<text x="20" y="362">Each × is a multiplying DAC: a 15-bit coefficient, held in a register the processor loads, times an incoming voltage.</text>
-<text x="20" y="380">Each Σ is an operational amplifier. All nine products and the sums settle together, in under 4 µs a point.</text>
-<text x="20" y="400" font-size="11.5" fill="#555">After FJCC68 p. 751 (eqs. 5–7) and GIM72 Fig. 9. R is the rotation, SC the scale, D the displacement, PS the picture scale.</text>
-</g></svg>
+<rect width="960" height="594" fill="#fff"/>
+<text x="14" y="78" fill="#c2621b" font-size="12">ref.</text>
+<path d="M14 88H59" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<path d="M95 54V69" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="60" y="70" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="95" y="93" text-anchor="middle" font-size="13.5">PS</text>
+<text x="95" y="48" text-anchor="middle" font-weight="bold" fill="#1f5fa8">PS</text>
+<path d="M225 54V69" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="190" y="70" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="225" y="93" text-anchor="middle" font-size="13.5">SC</text>
+<text x="225" y="48" text-anchor="middle" font-weight="bold" fill="#1f5fa8">SC</text>
+<path d="M360 54V69" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="325" y="70" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="360" y="93" text-anchor="middle" font-size="13.5">X</text>
+<text x="360" y="48" text-anchor="middle" font-weight="bold" fill="#1f5fa8">x</text>
+<path d="M510 54V69" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="475" y="70" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="510" y="93" text-anchor="middle" font-size="13.5">Y</text>
+<text x="510" y="48" text-anchor="middle" font-weight="bold" fill="#1f5fa8">y</text>
+<path d="M660 54V69" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="625" y="70" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="660" y="93" text-anchor="middle" font-size="13.5">Z</text>
+<text x="660" y="48" text-anchor="middle" font-weight="bold" fill="#1f5fa8">z</text>
+<text x="510" y="26" text-anchor="middle" fill="#1f5fa8" font-size="12">the point, a new one for every vector</text>
+<path d="M325 32H695" stroke="#1f5fa8" stroke-width="1" fill="none"/>
+<path d="M130 88H189" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="160" cy="88" r="3" fill="#c2621b"/>
+<path d="M160 88V388" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M160 188H189" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<path d="M160 288H189" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<path d="M160 388H189" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="160" cy="188" r="3" fill="#c2621b"/>
+<circle cx="160" cy="288" r="3" fill="#c2621b"/>
+<path d="M225 154V169" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="190" y="170" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="225" y="193" text-anchor="middle" font-size="13.5">DX</text>
+<path d="M225 254V269" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="190" y="270" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="225" y="293" text-anchor="middle" font-size="13.5">DY</text>
+<path d="M225 354V369" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="190" y="370" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="225" y="393" text-anchor="middle" font-size="13.5">DZ</text>
+<path d="M260 88H324" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="290" cy="88" r="3" fill="#c2621b"/>
+<path d="M290 88V140H610" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M460 140V88H474" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<path d="M610 140V88H624" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="460" cy="140" r="3" fill="#c2621b"/>
+<path d="M360 106V388" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M415 154V169" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="380" y="170" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="415" y="193" text-anchor="middle" font-size="13.5">R11</text>
+<path d="M360 188H379" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="360" cy="188" r="3" fill="#c2621b"/>
+<path d="M415 254V269" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="380" y="270" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="415" y="293" text-anchor="middle" font-size="13.5">R21</text>
+<path d="M360 288H379" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="360" cy="288" r="3" fill="#c2621b"/>
+<path d="M415 354V369" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="380" y="370" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="415" y="393" text-anchor="middle" font-size="13.5">R31</text>
+<path d="M360 388H379" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<path d="M510 106V388" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M565 154V169" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="530" y="170" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="565" y="193" text-anchor="middle" font-size="13.5">R12</text>
+<path d="M510 188H529" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="510" cy="188" r="3" fill="#c2621b"/>
+<path d="M565 254V269" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="530" y="270" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="565" y="293" text-anchor="middle" font-size="13.5">R22</text>
+<path d="M510 288H529" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="510" cy="288" r="3" fill="#c2621b"/>
+<path d="M565 354V369" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="530" y="370" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="565" y="393" text-anchor="middle" font-size="13.5">R32</text>
+<path d="M510 388H529" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<path d="M660 106V388" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M715 154V169" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="680" y="170" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="715" y="193" text-anchor="middle" font-size="13.5">R13</text>
+<path d="M660 188H679" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="660" cy="188" r="3" fill="#c2621b"/>
+<path d="M715 254V269" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="680" y="270" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="715" y="293" text-anchor="middle" font-size="13.5">R23</text>
+<path d="M660 288H679" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<circle cx="660" cy="288" r="3" fill="#c2621b"/>
+<path d="M715 354V369" stroke="#1f5fa8" stroke-width="1.6" marker-end="url(#b)"/>
+<rect x="680" y="370" width="70" height="36" rx="4" fill="#fdf0e4" stroke="#333" stroke-width="1.2"/>
+<text x="715" y="393" text-anchor="middle" font-size="13.5">R33</text>
+<path d="M660 388H679" stroke="#c2621b" stroke-width="1.6" fill="none" marker-end="url(#o)"/>
+<path d="M260 188H272V222" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M450 188H462V222" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M600 188H612V222" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M750 188H762V222" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M272 222H820" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<circle cx="462" cy="222" r="3" fill="#c2621b"/>
+<circle cx="612" cy="222" r="3" fill="#c2621b"/>
+<circle cx="762" cy="222" r="3" fill="#c2621b"/>
+<path d="M820 200L862 222L820 244Z" fill="#eeeeee" stroke="#333"/><text x="828" y="227" font-size="14">Σ</text>
+<path d="M862 222H912" stroke="#c2621b" stroke-width="1.8" fill="none" marker-end="url(#o)"/>
+<text x="918" y="227" font-weight="bold" fill="#c2621b">x′</text>
+<path d="M260 288H272V322" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M450 288H462V322" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M600 288H612V322" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M750 288H762V322" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M272 322H820" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<circle cx="462" cy="322" r="3" fill="#c2621b"/>
+<circle cx="612" cy="322" r="3" fill="#c2621b"/>
+<circle cx="762" cy="322" r="3" fill="#c2621b"/>
+<path d="M820 300L862 322L820 344Z" fill="#eeeeee" stroke="#333"/><text x="828" y="327" font-size="14">Σ</text>
+<path d="M862 322H912" stroke="#c2621b" stroke-width="1.8" fill="none" marker-end="url(#o)"/>
+<text x="918" y="327" font-weight="bold" fill="#c2621b">y′</text>
+<path d="M260 388H272V422" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M450 388H462V422" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M600 388H612V422" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M750 388H762V422" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<path d="M272 422H820" stroke="#c2621b" stroke-width="1.6" fill="none"/>
+<circle cx="462" cy="422" r="3" fill="#c2621b"/>
+<circle cx="612" cy="422" r="3" fill="#c2621b"/>
+<circle cx="762" cy="422" r="3" fill="#c2621b"/>
+<path d="M820 400L862 422L820 444Z" fill="#eeeeee" stroke="#333"/><text x="828" y="427" font-size="14">Σ</text>
+<path d="M862 422H912" stroke="#c2621b" stroke-width="1.8" fill="none" marker-end="url(#o)"/>
+<text x="918" y="427" font-weight="bold" fill="#c2621b">z′</text>
+<text x="810" y="462" font-size="12" fill="#444">to the vector generator;</text>
+<text x="810" y="478" font-size="12" fill="#444">z′ also sets brightness</text>
+<text x="24" y="514" font-family="Menlo, monospace" font-size="13">x′ = PS·DX + (PS·SC·x)·R11 + (PS·SC·y)·R12 + (PS·SC·z)·R13 = PS [ DX + SC (R11 x + R12 y + R13 z) ]</text>
+<text x="24" y="540">Each box is a multiplying DAC: a 15-bit code held in its register (blue) times the voltage coming in (orange).</text>
+<text x="24" y="558">The point enters as codes too: converting x, y and z to voltages is itself a multiplication, by PS·SC. Each row's products</text>
+<text x="24" y="576">meet on one line and an amplifier sums them. Nine multiplications rotate, seven scale (SC, DX–DZ, X–Z), twelve sums.</text>
+<text x="24" y="598" font-size="12" fill="#666">After FJCC68 Fig. 9 and p. 751: all within 4 µs a point. PS converts a reference voltage; SC is the scale, D the displacement, PS the picture scale.</text>
+</svg>

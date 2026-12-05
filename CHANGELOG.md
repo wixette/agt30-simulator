@@ -4,6 +4,7 @@ What changed in each release. Versions follow `package.json` and are tagged `vX.
 
 ## Unreleased
 
+- **The array drawn as Adage drew it.** The overview's figure of the hybrid array follows FJCC68's Fig. 9: a chain of sixteen multiplying DACs, the point entering as codes, so that converting it is already a multiplication, and the paper's count of nine multiplications to rotate, seven to scale and twelve sums. It had shown the scale, displacement and picture scale after the sums.
 - **The README's pictures show their subject large.** The Room in a taller window with a short Teletype, zoomed in a step; the Screen and the Tube square, the dock folded, so that the picture, the cut-open scope and the beam's signals fill the frame; and two more viewpoints, the Console and the Panel (with LIFE running in the Processor tab). `pnpm shots` gives each shot its own window size, dock and zoom.
 - **QUBIC's and LIFE's cards say who wrote them**, in N. England's words on his history of the NCSU lab, quoted and linked: D. Ogden's 3-D tic-tac-toe for an AI class, and LIFE, as he thinks, D. Wooten's.
 
