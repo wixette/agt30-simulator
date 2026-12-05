@@ -2,6 +2,10 @@
 
 What changed in each release. Versions follow `package.json` and are tagged `vX.Y.Z` ([docs/development.md](docs/development.md), *Branches, versions and releases*). Versions 0.0.x are pre-releases. The decisions cited (D1, U8, R14, …) are in [docs/ui-design.md](docs/ui-design.md), [design/architecture.md](design/architecture.md) and [design/reconstructions.md](design/reconstructions.md).
 
+## Unreleased
+
+- **QUBIC's and LIFE's cards say who wrote them**, in N. England's words on his history of the NCSU lab, quoted and linked: D. Ogden's 3-D tic-tac-toe for an AI class, and LIFE, as he thinks, D. Wooten's.
+
 ## 0.0.8
 
 What M. Howard's reply of December 1 showed us: NCSU's disk drive rebuilt from his photographs of it, the 1969 brochure's and the same drive's in ICL's 1901A at the Science Museum, its two packs on one shaft, the heads' plate, the seek motor and the controls where they were, and its seeks as slow as the period's; the console keyboard sunk into the desk, as at NCSU. QUBIC's thinking time, which he had wondered at, and the display's refresh, were measured against the manual's speeds and kept.

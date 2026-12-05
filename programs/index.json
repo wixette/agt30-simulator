@@ -47,6 +47,7 @@
     {
       "id": "life",
       "game": "life",
+      "by": true,
       "source": "MH25",
       "statements": [],
       "controls": [
@@ -84,6 +85,7 @@
     {
       "id": "qubic",
       "game": "qubic",
+      "by": true,
       "source": "MH25",
       "statements": [],
       "controls": [

@@ -39,6 +39,7 @@ function dynamicKeys() {
   const keys = new Set();
   for (const p of PROGRAMS.manifest.programs) {
     for (const k of ["title", "use", "what", "short"]) keys.add(`program.${p.id}.${k}`);
+    if (p.by) keys.add(`program.${p.id}.by`);
     for (const a of p.actions) keys.add(`program.action.${a.id}`);
     for (const g of p.toggles) keys.add(`program.toggle.${g.id}`);
   }

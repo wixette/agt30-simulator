@@ -7,6 +7,10 @@
 import { el, icon, setTip } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
 import { fromPack } from "../sim/programs.js";
+import { REFERENCES } from "./aboutData.js";
+
+/** N. England's history of the NCSU lab, which names the authors of some of its games (NCSU). */
+const NCSU_PAGE = REFERENCES.flatMap(([, items]) => items).find(([id]) => id === "ncsu")?.[1] ?? "";
 
 /** @typedef {import("../sim/programs.js").Program} Program */
 
@@ -72,11 +76,14 @@ export function renderProgramCard(host, p, sources, ops) {
   const files = p.files.map((f) =>
     el("details", {}, [el("summary", { text: t("program.source", { file: `${f}.adept` }) }), el("pre", { text: sources[f] ?? "" })]),
   );
+  // who wrote it, where someone who was there has said so, in their words and cited (NE26)
+  const by = !p.by ? null : el("p", { class: "by" }, [t("program.by", { words: t(`program.${p.id}.by`) }), el("a", { href: NCSU_PAGE, target: "_blank", rel: "noopener", text: t("program.by.page") }), "."]);
   host.replaceChildren(
     el("div", { class: "program-card" }, [
       el("div", { class: "program-head" }, [el("h2", { text: title }), unload]),
       el("p", { class: "rebuilds", text: p.monitor ? t("program.original.monitor", { source: p.source }) : p.game ? t("program.original", { source: p.source }) : t("program.rebuilds", { source: p.source }) }),
       el("p", { text: t(`program.${p.id}.what`) }),
+      by,
       el("h3", { text: t("program.use") }),
       el("p", { text: t(`program.${p.id}.use`) }),
       actions.length || toggles.length ? el("h3", { text: t("program.actions") }) : null,
