@@ -1,6 +1,6 @@
 # The Array viewpoint: a spec
 
-**Status:** draft for review, 2026-12-05. Nothing is built yet. Once it is approved, the decisions go into [../docs/ui-design.md](../docs/ui-design.md) (a new U entry and a row in the viewpoint table), and changes made while building are marked *(build)* here.
+**Status:** approved 2026-12-05, for v0.0.9, to be reviewed by M. Howard once released. Once it is approved, the decisions go into [../docs/ui-design.md](../docs/ui-design.md) (a new U entry and a row in the viewpoint table), and changes made while building are marked *(build)* here.
 
 The Tube shows what a vector display is. The Array is meant to show the AGT's other key idea: it turned 3D pictures in real time by doing the matrix arithmetic in analog hardware, between the processor and the beam. A student should come away able to say:
 
@@ -18,7 +18,8 @@ Related: [reconstructions.md](reconstructions.md) (R5, R22), [../docs/ui-design.
 | The formula, the counts (9 + 7 multiplications, 12 sums), under 4 µs a point | FJCC68 p. 751, eqs. 5–7 | |
 | The wiring: PS from a reference, SC and DX–DZ from PS, X, Y, Z from SC, each feeding its column of R's, a summing amplifier a row | FJCC68 Fig. 9 | The layout of the drawing |
 | MDACs: a digital code times an incoming voltage | FJCC68 p. 750, which cites Hagan and Treiber, AFIPS 1966, pp. 379–388 | |
-| Settling to 0.01 % in 2 µs | SRM5 GHA4 (the Model 5's array) | That the AGT-30's settled likewise; the shape of the settling drawn |
+| Settling to 0.01 % in 2 µs | SRM5 GHA4 (the Model 5's array) | That the AGT-30's settled likewise; the stage-by-stage ripple drawn, a teaching device (§7) |
+| Full scale ±10 V at the outputs, ±10 inches on the scope | DSPLY p. 22; SRM5 AVG1 | The inner wires shown as fractions of full scale, their voltages unknown |
 | Skewed text through the array | FJCC68 Fig. 11; AMRMX loads 0.25 into R12 (R22) | |
 | Depth cueing: z′ sets brightness, up to 10 : 1 | FJCC68 p. 753, Fig. 14; SRM5 AVG1-P2 | |
 | The vector generator's limits: 5–39 µs a vector; up to 1,660 3D vectors of 3 inches at 40 frames a second | SRM5 AVG1 pp. 1–2 | |
@@ -77,7 +78,7 @@ The view reads left to right, the way the signal flows: the point as stored, the
 
 - **The drawing** is Figure 6 of the overview, laid out the same: sixteen MDAC boxes, three summing amplifiers, the wires between.
 - **Each box** shows its register's value as a fraction (`R12 +0.250`); hovering or focusing it shows the code in octal and what it multiplies (`R12: 0.250 × the voltage from Y`).
-- **Each wire** shows its voltage, ±10 V full scale, in the orange, the line's thickness or brightness following its size. The outputs x′, y′, z′ are written large at the right.
+- **Each wire** shows its signal in the orange, as a fraction of full scale (`+0.31`), the line's brightness following its size: only the outputs' scale is documented (±10 V for ±10 inches, DSPLY p. 22), so the inner wires' voltages are not invented. The outputs x′, y′, z′ are written large at the right, as fractions and in volts.
 - **Unused parts are dimmed**: a coefficient of zero dims its box and its wire to the Σ, so that the identity matrix reads as three straight paths, x to x′, y to y′, z to z′.
 - **A note line** under the drawing names what the coefficients do now, one short clause each, only where they differ from the identity:
   - a rotation: "R11–R33 turn the picture about z by 30°" (when the 3 × 3 is a rotation within a tolerance);
@@ -120,7 +121,7 @@ The time chip has the Tube's three speeds (V5), and *Step* is added.
 
 - **Real time.** Points pass every few microseconds, far too fast to follow. The drawing holds the coefficients (which change at most once a sub-picture) and shows the voltages of the latest point, refreshed about ten times a second, with a line: "Real time: thousands of points a second."
 - **1/1,000.** The picture builds up a stroke at a time in Out; the drawing follows the points, updating with each.
-- **1/100,000** (on entry). One point at a time. When a point enters, its codes light the X, Y and Z boxes, and the change spreads along the wires in four steps, PS·SC to X, Y, Z, to the R's, to the Σ's, to the outputs, each settling over about half a microsecond of machine time (2 µs to 0.01 % in all, SRM5 GHA4). Each wire's value eases from the old to the new; the drawing of the settling is ours.
+- **1/100,000** (on entry). One point at a time. When a point enters, its codes light the X, Y and Z boxes, and the change spreads along the wires in four steps, PS·SC to X, Y, Z, to the R's, to the Σ's, to the outputs, each settling over about half a microsecond of machine time (2 µs to 0.01 % in all, SRM5 GHA4). Each wire's value eases from the old to the new. **The ripple is a teaching device, and the view says so:** in the real array every stage settles at once, continuously, the whole in about 2 µs; the four steps show the order in which the signal depends on what, not how the voltages moved.
 - **Step ▸** pauses time and moves on to the next point through the array, as the Tube's time stops in slowed time between strokes. Holding it repeats.
 - Waits in which nothing passes through the array are skipped in slowed time, as in the Tube (V5).
 
