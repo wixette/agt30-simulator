@@ -41,6 +41,10 @@ An AGT-30 filled a room: four racks of electronics, two 7-track tape drives, dis
 
 *Photographs: Nick England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm), used with his permission.*
 
+<p align="center"><img src="./images/readme/ncsu-lab-1978.jpg" width="640" alt="Marc Howard in 1978, seated at the AGT-30's console in the NCSU lab: the scope under its nameplate at the left, the console keyboard sunk into the desk in front of it, the racks behind, and a drum plotter behind him at the right"></p>
+
+*Marc Howard at the AGT-30's console in 1978, the console keyboard sunk into the desk, the racks behind him. Photograph: Marc Howard, used with his permission.*
+
 The simulator rebuilds the installation in 3D, after these photographs and Adage's brochures:
 
 ![The Room: the AGT-30 installation in 3D, a tunnel of squares on the scope, the console keyboard, dials and function keys on the desk, the Teletype at its left, the racks, the two tape drives and the disk drive behind, and the session on the Teletype's paper](./images/readme/room.jpg)
@@ -154,4 +158,4 @@ Every source is listed in [research/bibliography.md](research/bibliography.md).
 
 NCSU's system pack is included in [`packs/`](packs/NOTICE) with Marc Howard's permission, as historical software outside this repository's licenses. The simulator is built with [three.js](https://threejs.org/), [Roboto Flex](https://github.com/googlefonts/roboto-flex) and [Material Symbols](https://github.com/google/material-design-icons).
 
-**License.** The code is under the [Apache License 2.0](LICENSE); the documents, data and pictures of our own under [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). three.js is MIT, Roboto Flex is under the SIL Open Font License 1.1, and Material Symbols is Apache-2.0. NCSU's system pack in `packs/` is historical software under no license of ours; [packs/NOTICE](packs/NOTICE) says where it came from. The photographs of NCSU's lab are Nick England's, used with his permission ([LICENSES/LicenseRef-UsedWithPermission.txt](LICENSES/LicenseRef-UsedWithPermission.txt)). Each file's license is declared by [REUSE](https://reuse.software); see [docs/licensing.md](docs/licensing.md).
+**License.** The code is under the [Apache License 2.0](LICENSE); the documents, data and pictures of our own under [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). three.js is MIT, Roboto Flex is under the SIL Open Font License 1.1, and Material Symbols is Apache-2.0. NCSU's system pack in `packs/` is historical software under no license of ours; [packs/NOTICE](packs/NOTICE) says where it came from. The photographs of NCSU's lab are Nick England's and Marc Howard's, used with their permission ([LICENSES/LicenseRef-UsedWithPermission.txt](LICENSES/LicenseRef-UsedWithPermission.txt)). Each file's license is declared by [REUSE](https://reuse.software); see [docs/licensing.md](docs/licensing.md).

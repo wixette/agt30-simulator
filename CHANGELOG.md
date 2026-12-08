@@ -2,6 +2,10 @@
 
 What changed in each release. Versions follow `package.json` and are tagged `vX.Y.Z` ([docs/development.md](docs/development.md), *Branches, versions and releases*). Versions 0.0.x are pre-releases. The decisions cited (D1, U8, R14, …) are in [docs/ui-design.md](docs/ui-design.md), [design/architecture.md](design/architecture.md) and [design/reconstructions.md](design/reconstructions.md).
 
+## Unreleased
+
+- **The README shows Marc Howard at the AGT-30's console in 1978**, his photograph, used with his permission: the lab in color, the console keyboard sunk into the desk, the racks behind.
+
 ## 0.0.9
 
 The array at work: a new viewpoint draws the hybrid array as Adage's 1968 paper wires it, live, between the points going in and the screen, with a close-up of one multiplying DAC as Adage drew it in 1966, and the frame budget that made it worth building. And a README for newcomers, with N. England's photographs of NCSU's lab.

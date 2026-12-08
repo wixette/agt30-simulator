@@ -62,3 +62,11 @@ path = ["images/readme/ncsu-agt30.jpg", "images/readme/ncsu-lab.jpg", "images/re
 precedence = "override"
 SPDX-FileCopyrightText = "N. England, graphics-history.org"
 SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+# M. Howard's photograph of himself at NCSU's AGT-30 in 1978, used with his permission (a
+# message of 2026-12-08), credited to him; it is not ours to license.
+[[annotations]]
+path = "images/readme/ncsu-lab-1978.jpg"
+precedence = "override"
+SPDX-FileCopyrightText = "M. Howard"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
