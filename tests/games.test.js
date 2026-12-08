@@ -262,6 +262,19 @@ describe("NCSU's games", () => {
     assert.equal(w[0o352], 0, "ship 2 is not hit across the screen");
   });
 
+  it("A torpedo far from the other ship does not hit it: |dx| + |dy| overflows AR, the overflow interrupt runs Space War's handler through 77771, and the test sees its flag (R10)", () => {
+    const { agt, run } = start("spcwr", { date: "11/29/76" });
+    // the ships on the diagonal of their orbit, 2.2 s after the start, where the reader saw it
+    run(2200);
+    const w = agt.core.words;
+    agt.setKey(12, true);
+    run(80);
+    agt.setKey(12, false);
+    run(1200);
+    assert.equal(w[0o352], 0, "ship 2 is not hit");
+    assert.equal(w[0o155], 0, "nor ship 1");
+  });
+
   it("QUBIC after Space War, which leaves AMRMX's pivots overwritten, still runs: every game gets a fresh AMRMX", () => {
     const sw = start("spcwr");
     sw.run(3000);

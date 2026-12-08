@@ -179,7 +179,7 @@ The pivots the NCSU software uses ([../research/ncsu-tapes.md](../research/ncsu-
 | 77756, 77757 | end of vector, end of the display list |
 | 77760 | the light pen |
 | 77743 | PIPVT, the program interrupt |
-| 77771 | AR overflow |
+| 77771 | AR overflow (channel 0, the arithmetic unit; it holds an instruction, which an overflow executes: 0, a NOOP, if the program does not want it) |
 | 77776 | PULSE 1 |
 
 **The hardware window** (HWD1, an option) is clipping in hardware. The program sets six limits, the lowest and highest x, y and z, which define a box. Whenever the beam is driven outside the box, HWD1 blanks it, sets a bit telling which limit was crossed (sense lines S4[11, 12, 25–28]), and can interrupt on channel 9 (SRM5 HWD1; DPR2BD).

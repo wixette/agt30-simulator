@@ -16,7 +16,7 @@ import { timeXform } from "../sim/xform.js";
 import { ARRAY_RUN, Avg1, EOLPV, EOVPV, SELECTOR_REG } from "../sim/avg1.js";
 import { dumpRecords } from "../sim/bare.js";
 import { seekTime } from "../sim/dms2.js";
-import { assembleOp, CHANNEL, disassemble, Dpr2, onesAdd, OPS, PIPVT, rotl, TIME } from "../sim/dpr2.js";
+import { AROPV, assembleOp, CHANNEL, disassemble, Dpr2, onesAdd, OPS, PIPVT, rotl, TIME } from "../sim/dpr2.js";
 import { MAX_DEPTH, rotZYX, SR } from "../sim/dsply.js";
 import { framesPerSecond, tickUs } from "../sim/frameclock.js";
 import { AM, BY_NAME, COND, CONDITION, Core, decode, DT, WINDOW } from "../sim/image.js";
@@ -870,6 +870,44 @@ export const MODEL_CHECKS = [
       };
       equal(oct(read(true), 5), "40000", "bit 9 set: key 0 (FNS 1) at bit 0, and nothing for key 15");
       equal(oct(read(false), 5), "00003", "bit 9 clear: pedal 1 at bit 13, key 15 (FNS 16) at bit 14");
+    },
+  },
+  {
+    id: "CPU-16",
+    title: "An AR overflow asks for priority channel 0, the arithmetic unit, served by executing the instruction in AROPV, 77771: a NOOP there, as programs null it, does nothing; Space War's JPSR there flags the overflow (DPR2BD; MH25; R10)",
+    run(ctx) {
+      const agt = ctx.boot();
+      const cpu = agt.cpu;
+      const at = USER_AT;
+      // AE: 0.75 + 0.75 overflows into the sign
+      agt.core.write(at + 0o20, 0o3000000000);
+      agt.core.write(at, assembleOp("MDAE", at + 0o20));
+      agt.core.write(at + 1, assembleOp("NOOP", 0));
+      agt.core.write(AROPV, 0);
+      cpu.AR = 0o3000000000;
+      cpu.LC = at;
+      cpu.step();
+      ok(cpu.pri.pending.has(CHANNEL.EAU), "a request on channel 0");
+      cpu.step();
+      equal(oct(cpu.LC, 5), oct(at + 1, 5), "the NOOP in the pivot was executed and the program goes on");
+      equal(cpu.pri.service.length, 0, "no level is left in service");
+      // a handler as Space War's: JPSR to an entry word, OR AR into a flag, return through MDIR
+      const h = at + 0o40;
+      agt.core.write(AROPV, assembleOp("JPSR", h));
+      agt.core.write(h, assembleOp("JUMP", 0));
+      agt.core.write(h + 1, assembleOp("ARMD", h + 0o10, { O: true }));
+      agt.core.write(h + 2, assembleOp("MDIR", h));
+      agt.core.write(h + 0o10, 0);
+      cpu.AR = 0o3000000000;
+      cpu.LC = at;
+      for (let i = 0; i < 4; i++) cpu.step();
+      ok(agt.core.read(h + 0o10) >= 0o4000000000, "the handler flagged the overflow, AR negative");
+      equal(oct(cpu.LC, 5), oct(at + 1, 5), "and returned to the program");
+      agt.core.write(AROPV, 0);
+      cpu.AR = 0o0400000000;
+      cpu.LC = at;
+      cpu.step();
+      ok(!cpu.pri.pending.has(CHANNEL.EAU), "a sum in range, 0.0625 + 0.75, asks for nothing");
     },
   },
   {
