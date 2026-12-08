@@ -9,7 +9,7 @@
 ## 1. Goals
 
 1. **Any program.** One layer for every program, the simulator's and NCSU's: whatever reads the function keys, the pedals or the dials gets them from the keyboard, with no code of its own.
-2. **No clash with typing.** The keyboard already types to the machine, to the Teletype or the console keyboard (U20). At any moment it does one or the other, and the reader always sees which, and changes it with one key or one click.
+2. **No clash with typing, and never a lost key.** The keyboard already types to the machine, to the Teletype or the console keyboard (U20). At any moment it does one thing, and the reader sees which before typing and where each key went after it, where the eyes are: in the strip, at the destination, and when it changes (§3.1–§3.4). This answers an older trouble too: since v0.0.7 the only sign of where typing goes is a small label at the status bar's right, easily missed.
 3. **Easy to learn and to follow.** The controls show their keys on themselves while the keyboard drives them; a key held shows its control down, in the strip and in 3D, as a click does now.
 4. **Configurable** *(phase 2)*: the reader may bind any key to any control, and choose how each program starts.
 5. **All the inputs.** The function keys, PULSE 1, the pedals and the dials from the keyboard; the light pen stays on the pointer; gamepads *(phase 3)* for the dials, the joystick and the keys.
@@ -31,8 +31,8 @@ At any moment the keyboard is in one of two modes:
 
 1. **Each program starts in its own mode.** The manifest says which (`"keys": "controls"`); the default is Typing. Space War and LIFE start in Controls: they are played on the function keys and read no typing. AMRMX, QUBIC (moves typed on the console keyboard), BROSE (a statement) and the simulator's programs (statements on the Teletype, dials by the pointer) start in Typing. Unload and Reboot return to Typing. *(phase 2: the reader may change a program's start, remembered.)*
 2. **One key switches:** `` ` `` (the key left of 1, below Escape; by its position, `Backquote`, whatever the layout). It is the key games use for their console, and the only key left of the number row on most keyboards. It is not a character of the Teletype's or the console keyboard's: the ASR-35 has the 64 upper-case characters, `` ` `` not among them (until now it reached the machine as a code no program reads). It works in both modes, in every viewpoint, except in a text field or an open menu or dialog (U20, rule 3).
-3. **One click switches:** the switch in the strip (§3).
-4. **What still types in Controls.** A text field with the focus takes its keys (U20, rule 3). The Teletype's paper, clicked or reached with Tab, is the Teletype (U20, rule 2): a click on the paper is a plain wish to type there, so it types there whatever the mode, and the status bar says *Keys: Teletype*; a click on the machine's controls or the stage gives the keys back to the mode.
+3. **One click switches:** the switch in the strip's Keys group (§3.1).
+4. **What still types in Controls.** A text field with the focus takes its keys (U20, rule 3). The Teletype's paper, clicked or reached with Tab, is the Teletype (U20, rule 2): a click on the paper is a plain wish to type there, so it types there whatever the mode, and the Keys group says *→ Teletype*; a click on the machine's controls or the stage gives the keys back to the mode.
 5. **What still belongs to the page in Controls.** Tab and Shift-Tab, Escape, and keys with Cmd, Ctrl or Alt are the page's and the browser's, as in Typing (U20, rule 3): Ctrl-W would close the tab, and nothing of ours can stop it. So no default binding uses Ctrl, Alt or Cmd.
 6. **A key not bound in Controls** does nothing to the machine, and the status line says so the first time in a while: *In Controls, keys press the console's controls; `` ` `` to type.* A reader who forgot the mode learns it at the first key, not after a lost statement.
 7. **Nothing is left held.** A key auto-repeat is ignored; a control is released when its last key goes up, and every held control is released when the mode changes, the program changes, the page loses the focus (a click into another window, Cmd-Tab) or a dialog opens. A control held by a key and by the pointer at once is down until both let go.
@@ -40,23 +40,56 @@ At any moment the keyboard is in one of two modes:
 
 ## 3. The UI
 
-### 3.1 The switch, in the strip
+### 3.1 Where your keys go: the Keys group, in the strip
 
-The strip is the home of the console's controls (U5, P2), and the mode decides what the keyboard does to them, so the switch is in the strip, its first group, at the left, before the dials: it governs everything to its right, and is read first.
+**The problem it solves.** Since v0.0.7 typing goes to the device the running monitor reads, the Teletype or the console keyboard (U20), and the only sign of it is *Keys: …* at the right of the status bar. Readers do not look there when a key seems lost: they look at the picture, the paper and the controls. With Controls a third destination comes, and the question "where does my key go?" has to be answered where the eyes already are, before the key, and at the key.
+
+Three answers, one in each place the reader looks:
+1. **The Keys group** in the strip, its first group: the one home of the keyboard's state and its switch (this section).
+2. **The destination itself** shows that it receives, as a text editor's caret does (§3.2, §3.3).
+3. **A change the reader did not make is announced** at the moment it happens (§3.4).
+
+The strip is on screen in every viewpoint (but the Tube on a phone, P11), it is the home of the console's controls (U5, P2), and the mode decides what the keyboard does to them: so the group is there, leftmost, before the dials: it governs everything to its right, and is read first.
 
 ```
-╭ Keyboard ────────╮ ╭ Dials ──────────────────────╮ ╭ Function keys ─╮ ╭ Pedals ─╮ ╭ Light pen ──╮
-│ [⌨ Typing     ]  │ │  ◯    ◯    ◯    ◯    ◯    ◯ │ │      [P1]      │ │ [F1][F2] │ │ ✎ Screen    │
-│ [🕹 Controls   ]  │ │ ‹0›  ‹1›  ‹2›  ‹3›  ‹4›  ‹5› │ │ ▢ ▢ ▢   ▢      │ │          │ │   only      │
-│  ` switches      │ │                             │ │ ▢ ▢ ▢   ▢  …   │ │          │ │             │
-╰──────────────────╯ ╰─────────────────────────────╯ ╰────────────────╯ ╰──────────╯ ╰─────────────╯
+╭ Keys ──── ` ─────────────╮ ╭ Dials ─────────────────╮ ╭ Function keys ─╮ ╭ Pedals ─╮ ╭ Light pen ─╮
+│ [ ⌨ Typing | 🕹 Controls ] │ │  ◯   ◯   ◯   ◯   ◯   ◯ │ │      [P1]      │ │ [F1][F2] │ │ ✎ Screen   │
+│  → Console keyboard       │ │ ‹0› ‹1› ‹2› ‹3› ‹4› ‹5› │ │ ▢ ▢ ▢   ▢      │ │          │ │   only     │
+│    111▏                   │ │                        │ │ ▢ ▢ ▢   ▢  …   │ │          │ │            │
+╰──────────────────────────╯ ╰────────────────────────╯ ╰────────────────╯ ╰──────────╯ ╰────────────╯
 ```
 
-- **A two-way segmented button, stacked:** *Typing* and *Controls*, each with its icon, the current one filled (the theme's selected state). Under it, in the label's small type, *`` ` `` switches*. The group's label is **Keyboard**, the PC's: it is the one group of the strip that is not a console device, and it says so in its tooltip: *Your keyboard: typing to the machine, or pressing the console's controls (ours).*
+- **The switch:** a two-way segmented button, *⌨ Typing* and *🕹 Controls*, the current one filled (the theme's selected state). Its labels never change: it is the reader's choice. The label line shows the key that switches, a keycap *`` ` ``*.
+- **The destination line**, under it, in the strip's body type, not the labels' small type: an arrow and the name of what receives the keys now, as the console names it. It is the machine's answer, not the reader's choice, so it is text, not a button:
+
+| Situation | Switch | Destination line | Color |
+|---|---|---|---|
+| Typing, the monitor reads the Teletype (the simulator's monitor, AMRMX on the Teletype) | Typing | → Teletype | normal |
+| Typing, AMRMX on the console keyboard, and NCSU's games under it | Typing | → Console keyboard | normal |
+| Typing, AMRMX not reading it (IC bit 15 clear: BROSE's pause) | Typing | → Console keyboard · not read now | amber |
+| The paper has the focus, the monitor reading the console keyboard (U20, rule 2) | Typing or Controls | → Teletype · not read | amber |
+| A text field has the focus | (dimmed) | → Text field | dim |
+| Controls | Controls | → Console controls | accent |
+| Controls, keys held | Controls | → Console controls · 4 12 F1 | accent |
+
+- **The keys, at the key.** For three seconds after a key, the destination line shows the last keys typed (*→ Console keyboard · 111*), Return clearing them, as the status bar does today (U20, rule 6), and the line flashes softly with each key (honoring `prefers-reduced-motion`): the reader's eye, drawn to the strip by the key, finds where it went. In Controls it shows what is held, by the console's names, as long as it is held: the key tester for everyday use, where a keyboard that loses a third key held shows it at once (§6).
+- **Amber means "it went, but nobody listens."** A key typed while the line is amber flashes it amber, and the status line says why once (*AMRMX reads the console keyboard; keys on the paper go to the Teletype, which it does not read*, as today).
+- **The tooltip** of the group says the rules in two lines: *Your keyboard types to the device the program reads, or, in Controls, presses the console's controls (ours). `` ` `` switches.*
+- **The status bar's *Keys: …* moves here** (U20, rule 6, amended): one home for the keyboard's state (P2). The status line keeps its sentences for what happens (P7).
+- **For a screen reader,** the destination line is a live region, polite, announcing a change of destination or mode, but not each key.
 - *(phase 2)* **A small button** on the group's label line, *Edit keys* (icon `tune`), opens the bindings dialog (§5), as the Dials group's label line holds its reset button (U5).
-- **On a phone** the group is icons only, as the strip's other labels shrink there; it stays, for a phone with a keyboard.
+- **On a phone** the group is icons only, as the strip's other labels shrink there: the switch's two icons and the destination's icon (⌨ with a small *T* or *C*, 🕹), the destination in its tooltip; it stays, for a phone with a keyboard.
 
-### 3.2 Controls mode is seen on the controls themselves
+### 3.2 Typing: the device shows that it receives
+
+The device that receives the keys shows it, where the reader looks for the text:
+
+- **The Teletype's paper** has a print position already (the cell after the last character, `tty-cursor`). It becomes a caret that says so: **solid and blinking** while keys go to the Teletype and the monitor reads it; **hollow** while keys go to it unread (amber, as the line); **dim and still** while keys go elsewhere: the print head is there, but your keys are not.
+- **The Teletype's tab** in the dock, while the Teletype receives the keys and its paper is not on screen (another tab chosen, or the dock folded), carries a small keyboard badge that flashes with each key: the keys are printing where the reader cannot see. A click on the tab shows the paper, as now. The dock is not opened for the reader (P3).
+- **The console keyboard** on the desk in 3D: a key typed goes down there, as a function key pressed in the strip goes down on the desk (U5, P2), and the keyboard is lit softly while it receives. On the Screen, nothing is drawn over the picture (P1, P9): what AMRMX echoes is the machine's answer, and the destination line says the rest.
+- **A text field** has its own caret, the browser's.
+
+### 3.3 Controls: the controls wear their keys
 
 While the keyboard drives them, the controls wear their keys, like a game's on-screen key hints:
 
@@ -77,17 +110,12 @@ Typing                                Controls
 - **The strip's outline** takes the accent color in Controls, a quiet frame that says "the keyboard is here" without covering anything (P1).
 - **Held keys** press their controls visibly, as a click does: down in the strip, down and amber on the desk in 3D (U5, P2).
 
-### 3.3 The status bar
+### 3.4 When the destination changes by itself
 
-It already says where typing goes (U20, rule 6). It gains:
-- **Keys: controls**, and while keys are held, what they hold, by the console's names: *Keys: controls · held: 4, 12, F1*. This is the key tester for everyday use: a reader whose keyboard drops a third key held sees it here at once.
-- **Keys: Teletype** when the paper has the focus, whatever the mode (§2, rule 4).
-
-The status bar only reports: the switch has one home, in the strip (P2).
-
-### 3.4 When a program starts in Controls
-
-Loading Space War or LIFE switches to Controls, and the status line says so once, in a sentence that teaches the mode: *Space War is played on the function keys: your keyboard presses them now (1 Q A Z, - P L , and the Shift keys). `` ` `` to type.* The switch's new state is shown with a short highlight of the group (honoring `prefers-reduced-motion`).
+The lost keys come mostly from a change the reader did not make: AMRMX booting and taking the console keyboard, a program loading in Controls, BROSE pausing, Unload returning to the simulator's monitor. Each such change is announced where it is made visible:
+- **The Keys group** highlights once (a short accent pulse, honoring `prefers-reduced-motion`), its destination line already the new one.
+- **The status line** says it in a sentence that teaches: *Keys now go to the console keyboard: AMRMX reads it.* *Space War is played on the function keys: your keyboard presses them now (1 Q A Z, - P L , and the Shift keys). `` ` `` to type.* *Keys go to the Teletype again: the simulator's monitor reads it.*
+- A change the reader made (the switch, `` ` ``, a click on the paper) is not announced in the status line: the reader saw it happen.
 
 ### 3.5 The program card
 
@@ -121,7 +149,7 @@ One layout for every program, so that a reader learns it once: **the function-ke
 
 ## 5. The bindings dialog *(phase 2)*
 
-Opened by *Edit keys* in the strip's Keyboard group.
+Opened by *Edit keys* in the strip's Keys group.
 
 ```
 ┌ Keyboard: the console's controls ──────────────────────────────────────── ✕ ┐
@@ -148,13 +176,13 @@ Opened by *Edit keys* in the strip's Keyboard group.
 
 ## 6. Several keys at once
 
-Space War's players hold at most a turn, fire and thrust each: two keys and a Shift a player, four keys and both Shifts for two. A USB keyboard reports up to six keys besides its modifiers, and most report Shift apart from the matrix of the other keys, so the pedals on Shift are safe. Many keyboards, laptops' most, lose some combinations of three or four keys held together ("ghosting"), which depends on the keyboard; keys at opposite ends, as the two players' columns, collide least. The simulator cannot know a keyboard's limits, so it shows them (the status bar's *held*, §3.3; the dialog's tester, §5) and lets the reader move a key (§5). Gamepads (§7) are the real answer for two players, as for PC games.
+Space War's players hold at most a turn, fire and thrust each: two keys and a Shift a player, four keys and both Shifts for two. A USB keyboard reports up to six keys besides its modifiers, and most report Shift apart from the matrix of the other keys, so the pedals on Shift are safe. Many keyboards, laptops' most, lose some combinations of three or four keys held together ("ghosting"), which depends on the keyboard; keys at opposite ends, as the two players' columns, collide least. The simulator cannot know a keyboard's limits, so it shows them (the Keys group's held keys, §3.1; the dialog's tester, §5) and lets the reader move a key (§5). Gamepads (§7) are the real answer for two players, as for PC games.
 
 Windows opens its Sticky Keys prompt when Shift is pressed five times in a row; a pedal tapped so may bring it up. The card for Space War says how to turn the shortcut off (Windows' Accessibility settings) *(to verify on Windows)*.
 
 ## 7. Gamepads *(phase 3)*
 
-The same layer, a second source: through the browser's Gamepad API, each pad a player. Its standard mapping: the face and shoulder buttons a column of function keys and the player's pedal (a trigger), the left stick dial 0 and 1 (or the joystick, once it is in the strip), the right stick dials 2 and 3. The Keyboard group shows *🎮 2* when pads are connected. A design of its own when it comes.
+The same layer, a second source: through the browser's Gamepad API, each pad a player. Its standard mapping: the face and shoulder buttons a column of function keys and the player's pedal (a trigger), the left stick dial 0 and 1 (or the joystick, once it is in the strip), the right stick dials 2 and 3. The Keys group shows *🎮 2* when pads are connected. A design of its own when it comes.
 
 ## 8. The light pen and the joystick
 
@@ -162,7 +190,7 @@ The same layer, a second source: through the browser's Gamepad API, each pad a p
 
 ## 9. Phases
 
-1. **v0.0.10, phase 1:** the two modes, the switch and `` ` ``, each program's start in its manifest, the standard layout fixed, the keycaps and the strip's outline, the status bar's *Keys: controls · held*, the card's keyboard line, release on blur; U5 and U20 amended, a new U entry.
+1. **v0.0.10, phase 1:** the Keys group (switch, `` ` ``, destination line with the last keys and the held controls), the destination shown at the device (the paper's caret, the Teletype tab's badge, the 3D keyboard's keys), changes announced, the status bar's *Keys:* moved to the strip; the two modes, each program's start in its manifest, the standard layout fixed, the keycaps and the strip's outline, the card's keyboard line, release on blur; U5 and U20 amended, a new U entry.
 2. **Phase 2** (v0.0.10 if time allows, else after): the bindings dialog, the tester, each program's start chosen by the reader.
 3. **Phase 3:** gamepads.
 
@@ -174,13 +202,19 @@ The same layer, a second source: through the browser's Gamepad API, each pad a p
 - Loading Space War or LIFE starts Controls; Unload, Reboot and the other programs start Typing.
 - Blur, a mode change, a program change and an open dialog release every held control.
 - No binding uses a key the page or the browser keeps (Tab, Escape, Ctrl, Alt, Cmd, `` ` ``).
-- The status bar says *Keys: controls* and what is held.
+- The Keys group's destination line names the receiver in every row of §3.1's table, with the last keys typed and the controls held; the status bar no longer has *Keys:*.
+- The paper's caret is solid, hollow or dim as §3.2 says; the Teletype's tab carries the badge while it receives unseen; a key typed on the console keyboard goes down on the desk in 3D.
+- Booting AMRMX, loading Space War, BROSE's pause and Unload each announce the new destination once; the switch and `` ` `` do not.
 
 ## 11. Rejected
 
 - **A partial layer** that catches only its own keys and lets the rest type: a statement typed under AMRMX would press function keys (§2).
 - **Switching by what the program reads.** Every program that reads S5 would need watching, and AMRMX's own frame may read it too: the mode would change under the reader's hands. The program's manifest says how it starts; the reader changes it.
-- **The switch in the status bar**, where the mode is shown: far from the controls it changes, and a second home for one control (P2). The status bar reports; the strip switches.
+- **Where keys go only in the status bar** (since v0.0.7): at the screen's edge, in small type, after the reader's sentences, it is not where a reader looks when a key seems lost. Moved to the strip (§3.1).
+- **The switch in the status bar:** far from the controls it changes.
+- **An overlay on the stage** naming the destination: it covers the machine (P1).
+- **The Teletype's tab opened for the reader** when keys go to it unseen: it changes a layout the reader chose (P3); the tab's badge says it instead.
+- **A choice of device for typing** (Teletype or console keyboard, by hand): the device is the monitor's, as at the machine, and a key to a device no one reads is never what a reader wants; the paper's focus is the one exception, as at the machine (U20, rule 2).
 - **A held modifier as the switch** (Controls while Alt is held): two hands cannot play and hold it, and Alt is the browser's.
 - **One layout per program.** Space War's and LIFE's columns would differ, and a reader would learn each; one layout, the box across the keyboard, serves both, and M. Howard's two players fall out of it.
 - **Ctrl or Alt as pedals:** Ctrl with W closes the tab, and Alt opens Windows' menus.
