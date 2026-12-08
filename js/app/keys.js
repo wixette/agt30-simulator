@@ -61,13 +61,18 @@ export function typingGoesTo(agt, paper) {
  * @param {Agt30} agt
  * @param {HTMLElement} paper
  * @param {Controls} controls
+ * @param {boolean} [offPaper] where they would go if the paper did not have the focus
  * @returns {Destination}
  */
-export function destination(agt, paper, controls) {
+export function destination(agt, paper, controls, offPaper = false) {
   const to = typingGoesTo(agt, paper);
   if (to === "field") return "field";
   // the paper is the Teletype in either mode; AMRMX on the console keyboard does not read it
-  if (document.activeElement === paper) return agt.bare?.keyboard ? "tty-unread" : "tty";
+  if (document.activeElement === paper && !offPaper) return agt.bare?.keyboard ? "tty-unread" : "tty";
+  if (document.activeElement === paper) {
+    if (controls.mode === "controls") return "controls";
+    return agt.bare?.keyboard ? (agt.bare.keyboardRead ? "console" : "console-unread") : "tty";
+  }
   if (controls.mode === "controls") return "controls";
   // the console keyboard while AMRMX does not read it (IC bit 15 clear: BROSE's pause)
   if (to === "console") return agt.bare?.keyboardRead ? "console" : "console-unread";
@@ -95,14 +100,20 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown }) {
     tty: () => t("keys.to.tty"),
     "tty-unread": () => t("keys.to.tty-unread"),
     console: () => t("keys.to.console"),
-    "console-unread": () => t("keys.to.console-unread"),
+    // the device on the first line, "not read now" on the second: one line each, whatever the width
+    "console-unread": () => t("keys.to.console"),
     field: () => t("keys.to.field"),
     controls: () => t("keys.to.controls"),
   };
   const to = el("span", { class: "keys-to" });
   const typedEl = el("span", { class: "keys-typed" });
+  const note = el("span", { class: "keys-note", text: t("keys.unread"), hidden: true });
+  // the way off the paper, while the keys print there and would go elsewhere without it (U20, rule 2)
+  const leave = el("button", { class: "keys-leave", type: "button", hidden: true }, [el("kbd", { class: "keycap", text: "Esc" }), el("span")]);
+  leave.addEventListener("click", () => paper.blur());
   const dest = el("div", { class: "keys-dest", "aria-live": "polite" }, [to]);
-  const line = el("div", { class: "keys-line" }, [dest, typedEl]);
+  const sub = el("div", { class: "keys-sub" }, [note, typedEl, leave]);
+  const line = el("div", { class: "keys-line" }, [dest, sub]);
   const group = el("div", { class: "strip-group keys-group" }, [
     el("div", { class: "strip-label-row" }, [el("span", { class: "strip-label", text: t("keys.label") }), el("kbd", { class: "keycap", text: "`" })]),
     el("div", { class: "keys-switch", role: "radiogroup", "aria-label": t("keys.label") }, [typingSeg, controlsSeg]),
@@ -128,11 +139,19 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown }) {
   // does not echo its keys (QUBIC) shows nothing of them (ours, U20)
   let typed = "";
   let typedAt = 0;
+  // what was typed on the paper went to the Teletype: not shown as typed to the machine after it
+  paper.addEventListener("blur", () => (typed = ""));
   let hintAt = -Infinity;
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.isComposing || overlayOpen()) return;
     const a = document.activeElement;
     if (isTextField(a)) return;
+    // Escape leaves the paper: the keys go back to the machine (U20, rule 2); not a Teletype key
+    if (a === paper && e.key === "Escape") {
+      e.preventDefault();
+      paper.blur();
+      return;
+    }
     // ` switches the mode, in either (§2, rule 2)
     if (e.code === SWITCH_CODE && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
@@ -208,7 +227,10 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown }) {
       if (now - typedAt > TYPED_MS) typed = "";
       const held = controls.held();
       const extra = d === "controls" ? (held.length ? held.join(" ") : "") : d === "field" ? "" : typed;
-      const state = `${d}\u0000${extra}\u0000${controls.mode}\u0000${ttyShown()}`;
+      // on the paper: where Escape would send the keys, if that is not the Teletype anyway
+      const away = d.startsWith("tty") && document.activeElement === paper ? destination(agt, paper, controls, true) : "tty";
+      const back = away === "controls" ? "controls" : away.startsWith("console") ? "console" : "";
+      const state = `${d}\u0000${extra}\u0000${controls.mode}\u0000${ttyShown()}\u0000${back}`;
       // the machine's side of it: which device the monitor reads, and whether it reads it now
       const own = agt.bare?.keyboard ? (agt.bare.keyboardRead ? "console" : "console-unread") : "tty";
       if (own !== pending) {
@@ -221,6 +243,14 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown }) {
       if (state === shown) return d;
       shown = state;
       to.textContent = words[d]();
+      dest.title = to.textContent + (d === "console-unread" ? ` · ${t("keys.unread")}` : "");
+      note.hidden = d !== "console-unread";
+      leave.hidden = !back;
+      typedEl.hidden = !!back;
+      if (back) {
+        /** @type {HTMLElement} */ (leave.lastElementChild).textContent = back === "controls" ? t("keys.leave.controls") : t("keys.leave.console");
+        setTip(leave, t("keys.leave.tip"));
+      }
       typedEl.textContent = extra;
       typedEl.classList.toggle("held", d === "controls");
       group.dataset.to = d;

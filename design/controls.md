@@ -66,7 +66,7 @@ The strip is on screen in every viewpoint (but the Tube on a phone, P11), it is 
 |---|---|---|---|
 | Typing, the monitor reads the Teletype (the simulator's monitor, AMRMX on the Teletype) | Typing | → Teletype | normal |
 | Typing, AMRMX on the console keyboard, and NCSU's games under it | Typing | → Console keyboard | normal |
-| Typing, AMRMX not reading it (IC bit 15 clear: BROSE's pause) | Typing | → Console keyboard · not read now | amber |
+| Typing, AMRMX not reading it (IC bit 15 clear: BROSE's pause) | Typing | → Console keyboard, *not read now* under it | amber |
 | The paper has the focus, the monitor reading the console keyboard (U20, rule 2) | Typing or Controls | → Teletype · not read | amber |
 | A text field has the focus | (dimmed) | → Text field | dim |
 | Controls | Controls | → Console controls | accent |

@@ -562,9 +562,17 @@ code, pre, .mono { font-family: var(--mono); }
 .keys-seg .icon { width: 16px; height: 16px; flex: none; }
 .keys-seg:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
 .keys-seg[aria-checked="true"] { background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 600; }
-.keys-line { min-height: 32px; border-radius: 6px; padding: 1px 4px; margin: 0 -4px; }
-.keys-dest { font-size: 13px; line-height: 16px; color: var(--md-on-surface); }
-.keys-typed { display: block; min-height: 15px; font: 12px/15px var(--mono); color: var(--attention); letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* two lines of fixed height that never wrap: nothing the group says changes the strip's size */
+.keys-line { height: 33px; box-sizing: border-box; overflow: hidden; border-radius: 6px; padding: 1px 4px; margin: 0 -4px; }
+.keys-dest { height: 16px; font-size: 13px; line-height: 16px; color: var(--md-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.keys-sub { display: flex; align-items: center; gap: 6px; height: 15px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.keys-sub [hidden] { display: none; }
+.keys-note { flex: none; font-size: 12px; line-height: 15px; color: var(--attention); }
+.keys-typed { display: block; min-width: 0; font: 12px/15px var(--mono); color: var(--attention); letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.keys-leave { display: flex; align-items: center; gap: 4px; min-width: 0; height: 15px; padding: 0; border: 0; background: none; color: var(--md-primary-text); font: inherit; font-size: 12px; line-height: 15px; cursor: pointer; }
+.keys-leave span { overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-underline-offset: 2px; }
+.keys-leave .keycap { flex: none; font-size: 10px; line-height: 11px; }
+.keys-leave:hover span { color: var(--md-on-surface); }
 .keys-typed.held { color: var(--md-primary-text); }
 .keys-group[data-to="controls"] .keys-dest { color: var(--md-primary-text); }
 .keys-group[data-to$="-unread"] .keys-dest { color: var(--attention); }

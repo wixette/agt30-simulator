@@ -121,12 +121,11 @@ export function buildDock(onResize, onShow = () => {}) {
     }
     save();
     if (current === "tty") {
-      // the paper printed while hidden could not scroll: show its latest line
+      // the paper printed while hidden could not scroll: show its latest line. The keys stay where
+      // they went: a tab is a control, which leaves the focus where it was (U20, rule 4); a click on
+      // the paper is what types on the Teletype
       const paper = document.getElementById("tty-paper");
-      if (paper) {
-        paper.scrollTop = paper.scrollHeight;
-        if (!starting) paper.focus({ preventScroll: true });
-      }
+      if (paper) paper.scrollTop = paper.scrollHeight;
     }
     onShow(current);
   });
