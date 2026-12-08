@@ -1,6 +1,6 @@
 # The controls layer: the machine's inputs from a PC's keyboard
 
-**Status:** draft for review, 2026-12-08, for v0.0.10. Once approved, its decisions go into [../docs/ui-design.md](../docs/ui-design.md) (U5, U20 and a new U entry) and it stays here as the build's record, as [array-view.md](array-view.md) does.
+**Status:** draft for review, 2026-12-08, for v0.0.10. Decided so far: PULSE 1 on Backspace; phase 2 in v0.0.10. Once approved, its decisions go into [../docs/ui-design.md](../docs/ui-design.md) (U5, U20 and a new U entry) and it stays here as the build's record, as [array-view.md](array-view.md) does.
 
 **Why.** M. Howard asked for two people to play Space War from one keyboard (2026-12-08, [../research/correspondence.md](../research/correspondence.md)). Today a reader can press the machine's controls (the sixteen function keys, PULSE 1, the two foot pedals, the six dials) only with the pointer, one at a time, and a player of Space War holds three at once: a turn, fire and thrust. The real operator had both hands and both feet on them.
 
@@ -117,7 +117,27 @@ The lost keys come mostly from a change the reader did not make: AMRMX booting a
 - **The status line** says it in a sentence that teaches: *Keys now go to the console keyboard: AMRMX reads it.* *Space War is played on the function keys: your keyboard presses them now (1 Q A Z, - P L , and the Shift keys). `` ` `` to type.* *Keys go to the Teletype again: the simulator's monitor reads it.*
 - A change the reader made (the switch, `` ` ``, a click on the paper) is not announced in the status line: the reader saw it happen.
 
-### 3.5 The program card
+### 3.5 A shorter strip: compact groups, and the ones a program does not use folded
+
+The Keys group adds about 150 px to a strip of 744 (at a desktop's size; a phone's scrolls today, 640 px in 374). Measured on a mock in the page itself (2026-12-08):
+
+| Strip | Width |
+|---|---|
+| Today: Dials, Function keys, Pedals, Light pen | 744 px |
+| With Keys, and the dials and the pen made compact | 730 px |
+| Then, the cube: Function keys and Pedals folded | 640 px |
+| Then, Space War: Dials folded | 580 px |
+
+1. **Compact groups, always.**
+   - **The light pen** becomes an icon (40 px, not 140 of text): grayed off the Screen, its reason in its tooltip and, when used, in the status line, as now (P6).
+   - **The dials**: knobs of 34 px, not 42, their step arrows narrower; the six still in a row (308 → about 250 px).
+2. **A group the running program does not use is folded** to its label over a small chip (the group's outline, ›), by the manifest's `controls` (it already lists them: the cube `dials`, Space War `keys`, LIFE `keys` and `dial0`). A click on the chip unfolds it, until the program changes; a program that lists none (AMRMX, BROSE) folds nothing. Folded is not hidden (P6): the group is where it was, labeled, one click away, and its keys still work in Controls.
+3. **The Keys group on a phone** shows the switch's two icons and the destination's icon, its name in the tooltip (§3.1); the strip still scrolls sideways there when it must (P11).
+
+*Why folding by the program:* the standard ways to shorten a long toolbar are an overflow menu (Material's toolbars), wrapping to a second row, collapsible panels (Figma's, Blender's), and contextual toolbars that show what the task uses (a ribbon's contextual tabs, an editor's options bar). An overflow menu cannot hold a key down; a second row covers more of the machine (P1). Folding by context keeps the controls direct and puts what the program reads in front: the strip of the cube is its dials, the strip of Space War its keys and pedals, as the operator's hands went to them.
+*Rejected:* folding by the window's width (priority+): the same program's strip would change with the window, and the groups dropped first would be the ones a program needs.
+
+### 3.6 The program card
 
 Its *How to use* names keys as the console has them, as today, and a line under it, generated from the bindings, gives the PC's keys for the controls the program uses (the manifest's `controls`):
 
@@ -191,7 +211,7 @@ The same layer, a second source: through the browser's Gamepad API, each pad a p
 ## 9. Phases
 
 1. **v0.0.10, phase 1:** the Keys group (switch, `` ` ``, destination line with the last keys and the held controls), the destination shown at the device (the paper's caret, the Teletype tab's badge, the 3D keyboard's keys), changes announced, the status bar's *Keys:* moved to the strip; the two modes, each program's start in its manifest, the standard layout fixed, the keycaps and the strip's outline, the card's keyboard line, release on blur; U5 and U20 amended, a new U entry.
-2. **Phase 2** (v0.0.10 if time allows, else after): the bindings dialog, the tester, each program's start chosen by the reader.
+2. **v0.0.10, phase 2** (decided 2026-12-08): the bindings dialog, the tester, each program's start chosen by the reader; the strip made compact and folded by the program (§3.5).
 3. **Phase 3:** gamepads.
 
 ## 10. Checks
@@ -218,3 +238,4 @@ The same layer, a second source: through the browser's Gamepad API, each pad a p
 - **A held modifier as the switch** (Controls while Alt is held): two hands cannot play and hold it, and Alt is the browser's.
 - **One layout per program.** Space War's and LIFE's columns would differ, and a reader would learn each; one layout, the box across the keyboard, serves both, and M. Howard's two players fall out of it.
 - **Ctrl or Alt as pedals:** Ctrl with W closes the tab, and Alt opens Windows' menus.
+- **Escape as the switch.** It is the more familiar key for leaving a game, but it is taken: it climbs a viewpoint (U3), closes a menu or a dialog, cancels a binding (§5), and leaves full screen, where browsers keep it. As a two-way switch it would do two things at once; as a way out of Controls only, the reader would need a second key in. `` ` `` is free on every layout by position (`Backquote`), and is the games' console key.
