@@ -315,6 +315,13 @@ export class TerminalView {
     this.consolePressed = null;
     /** A key typed on the reader's keyboard to the console keyboard, shown going down a moment. */
     this.consoleEcho = { code: 0, until: 0 };
+    /** Whether the reader's keys go to the console keyboard: its well lit softly (ours, design/controls.md §3.2). */
+    this.keysHere = false;
+    this.kbWell = /** @type {THREE.Mesh | undefined} */ (this.built.root.getObjectByName("console.keyboard.panel"));
+    if (this.kbWell) {
+      this.kbWell.material = /** @type {THREE.MeshStandardMaterial} */ (this.kbWell.material).clone();
+      this.kbWell.userData.own = true;
+    }
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
   }
@@ -853,6 +860,11 @@ export class TerminalView {
       const down = k === this.consolePressed || (key.mod !== undefined && this.consoleHeld[key.mod]) || (echo !== null && (echo.key === key || (key.mod === "shift" && echo.shift) || (key.mod === "ctrl" && echo.ctrl)));
       k.position.y = k.userData.restY - (down ? KEY_TRAVEL_M : 0);
       /** @type {THREE.MeshStandardMaterial} */ (k.material).color.copy(down ? this.amber : k.userData.restColor);
+    }
+    if (this.kbWell) {
+      const m = /** @type {THREE.MeshStandardMaterial} */ (this.kbWell.material);
+      m.emissive.copy(this.amber);
+      m.emissiveIntensity = this.keysHere ? 0.22 : 0;
     }
     // the disk drive: NCSU's pack in it while AMRMX runs, its heads' plate following the cylinder
     // the heads are on (eased over a few frames, as a seek of 30 to 145 ms takes them), READY lit while the

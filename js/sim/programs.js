@@ -21,6 +21,7 @@
  * @property {string} source what it rebuilds, by bibliography key
  * @property {string[]} statements what the Programs menu types, in order
  * @property {string[]} controls what the visitor works: "dials", "dial0", "keys", "pen"
+ * @property {"controls"} [keys] the keyboard starts in Controls when it is loaded, its keys holding the console's controls; else in Typing (design/controls.md §2)
  * @property {Action[]} actions the card's buttons
  * @property {Toggle[]} toggles the card's switches
  * @property {string[]} files the source files its card shows, first its own

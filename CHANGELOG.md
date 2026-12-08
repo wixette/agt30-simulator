@@ -4,6 +4,8 @@ What changed in each release. Versions follow `package.json` and are tagged `vX.
 
 ## Unreleased
 
+- **Your keyboard can play the console's controls** (design/controls.md; U22; asked by M. Howard for two players of Space War). Two modes: *Typing*, to the Teletype or the console keyboard as before, and *Controls*, where a key held holds a function key, PULSE 1, a pedal, or turns a dial, laid out as the function-key box across the keyboard: `1 Q A Z`, `5 T G B`, `6 Y H N`, `- P L ,`, Backspace for PULSE 1, the Shift keys for the pedals, arrows and `[ ] ; '` for dials 0 to 3. Space War and LIFE start in Controls; `` ` `` switches, as does the new **Keys** group at the strip's left.
+- **Where your keys go is shown where you look**: in the Keys group (the destination, the keys just typed or held, amber when nothing reads them), at the Teletype's print position and on its tab, on the console keyboard in 3D, and in the status line when it changes by itself. The status bar's *Keys:* label is gone.
 - **The README shows Marc Howard at the AGT-30's console in 1978**, his photograph, used with his permission: the lab in color, the console keyboard sunk into the desk, the racks behind.
 
 ## 0.0.9

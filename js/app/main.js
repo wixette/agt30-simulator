@@ -13,6 +13,7 @@ import { Agt30, FAST_US_PER_CHAR } from "../sim/agt.js";
 import { tickUs } from "../sim/frameclock.js";
 import { fromPack, readPrograms } from "../sim/programs.js";
 import { timeXform } from "../sim/xform.js";
+import { Controls } from "./controls.js";
 import { wireKeys } from "./keys.js";
 import { applyIcons, applyL10n, showMenu } from "../ui/components.js";
 import { num, t } from "../l10n/l10n.js";
@@ -24,7 +25,7 @@ import { renderProgramCard, syncSwitches } from "./programCard.js";
 import { Runner } from "./runner.js";
 import { selftestRequested, runSelftest } from "./selftest.js";
 import { Stage } from "./stage.js";
-import { buildStrip } from "./strip.js";
+import { buildStrip, pressKey } from "./strip.js";
 import { buildPanel } from "./panel.js";
 import { buildProcessor } from "./processor.js";
 import { buildReferences } from "./references.js";
@@ -77,7 +78,29 @@ async function start() {
   let view = "room";
 
   const runner = new Runner(machine);
-  const strip = buildStrip(/** @type {HTMLElement} */ (document.getElementById("strip")), machine, say);
+  // the keyboard's mode, Typing or Controls, and the controls it holds (design/controls.md)
+  const controls = new Controls({
+    press: (id, down) => pressKey(agt, id, down, say),
+    getDial: (n) => agt.dev.dials[n],
+    setDial: (n, v) => {
+      agt.setDial(n, v);
+      say(t("status.dial", { n, v: agt.dev.dials[n].toFixed(3) }));
+    },
+  });
+  // typing goes to the machine, to the device its monitor reads, wherever the focus is (U20);
+  // in Controls the keys hold the console's controls; the strip's Keys group says which (U22)
+  const keys = wireKeys({
+    machine,
+    paper: /** @type {HTMLElement} */ (document.getElementById("tty-paper")),
+    say,
+    controls,
+    ttyTab: /** @type {HTMLElement} */ (document.getElementById("tab-tty")),
+    ttyShown: () => dock.ttyShown(),
+  });
+  const strip = buildStrip(/** @type {HTMLElement} */ (document.getElementById("strip")), machine, say, controls, keys.group);
+  strip.setCaps();
+  // the keycaps in the reader's own layout, where the browser tells it (Chromium)
+  /** @type {any} */ (navigator).keyboard?.getLayoutMap?.().then((/** @type {Map<string, string>} */ m) => strip.setCaps(m), () => {});
   const stage = new Stage(/** @type {any} */ (params), {
     machine,
     say,
@@ -112,8 +135,6 @@ async function start() {
       if (!dock.ttyShown()) dock.mark("tty");
     },
   );
-  // typing goes to the machine, to the device its monitor reads, wherever the focus is (U20)
-  const keys = wireKeys({ machine, paper: /** @type {HTMLElement} */ (document.getElementById("tty-paper")), say, status: /** @type {HTMLElement} */ (document.getElementById("keys")) });
   proc = buildProcessor(machine, say, () => dock.procShown());
   // ---- the real monitor (U19): NCSU's system pack, loaded once, when asked for ----
   /** @type {Promise<Uint32Array> | null} */
@@ -218,7 +239,11 @@ async function start() {
    * @param {Program} p
    */
   const load = (p) => {
+    // each program starts the keyboard in its own mode: Controls for a game played on the
+    // function keys, Typing for the rest (design/controls.md §2, rule 1)
+    const mode = p.keys === "controls" ? "controls" : "typing";
     if (fromPack(p)) {
+      controls.setMode(mode, "program");
       // AMRMX, or one of NCSU's games under it: the pack fetched if need be, AMRMX booted, the
       // game started (U19)
       agt.cancelTyping();
@@ -232,6 +257,7 @@ async function start() {
     }
     // the programs are the simulator's monitor's: back to it from the real one
     if (agt.bare) reboot();
+    controls.setMode(mode, "program");
     agt.cancelTyping();
     program = p;
     agt.type(p.statements.join(""), FAST_US_PER_CHAR);
@@ -252,6 +278,9 @@ async function start() {
    */
   const reboot = () => {
     const was = program;
+    // the keys were going elsewhere than the simulator's monitor's Teletype: say they are back
+    const back = Boolean(agt.bare?.keyboard) || controls.mode === "controls";
+    controls.setMode("typing", "program");
     agt = Agt30.boot(sources);
     program = null;
     drawCard();
@@ -259,7 +288,8 @@ async function start() {
     proc?.render(true);
     panel?.render(true);
     writeLink();
-    say(was ? t("status.unloaded", { title: t(`program.${was.id}.title`) }) : t("status.reset"));
+    const said = was ? t("status.unloaded", { title: t(`program.${was.id}.title`) }) : t("status.reset");
+    say(back ? `${said} ${t("status.keys.back")}` : said);
   };
   // the menu ticks the program loaded; Unload, the way back, comes first, in view however short
   // the window, and stays there, grayed, with none loaded (U17)
@@ -292,7 +322,7 @@ async function start() {
     strip.update();
     syncSwitches(programCard, agt);
     tty.render();
-    keys.render();
+    stage.setKeysHere(keys.render() === "console");
     proc?.render();
     panel?.render();
     if (agt.typing !== wasBusy) {

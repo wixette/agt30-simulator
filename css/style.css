@@ -302,11 +302,11 @@ code, pre, .mono { font-family: var(--mono); }
 .dial .pointer { stroke: #e8e2d6; stroke-width: 2.4; stroke-linecap: round; }
 .dial-steps .n { font-size: 10px; color: var(--md-outline); line-height: 1; min-width: 8px; text-align: center; }
 .dial:active { cursor: grabbing; }
-.keys { display: grid; grid-template-columns: repeat(3, 26px) 8px 26px; grid-template-rows: 13px 2px repeat(4, 13px); gap: 2px; }
+.keys { display: grid; grid-template-columns: repeat(3, 30px) 8px 30px; grid-template-rows: 13px 2px repeat(4, 13px); gap: 2px; }
 .pedals { display: flex; gap: 4px; }
 .fkey.pulse { background: #e8e2d6; font-weight: 700; }
 .fkey.pedal { width: 28px; height: 36px; background: #b9b4a8; }
-.fkey { width: 26px; height: 13px; padding: 0; border: 1px solid #3b4148; border-radius: 3px; background: #d9d6cc; color: #2b2e31; font-size: 8px; line-height: 11px; cursor: pointer; font-family: var(--mono); }
+.fkey { position: relative; width: 30px; height: 13px; padding: 0; border: 1px solid #3b4148; border-radius: 3px; background: #d9d6cc; color: #2b2e31; font-size: 8px; line-height: 11px; cursor: pointer; font-family: var(--mono); }
 .fkey[aria-pressed="true"] { background: var(--attention); border-color: var(--attention); }
 .pen { display: flex; align-items: center; gap: 8px; width: 140px; font-size: 12px; line-height: 1.3; color: var(--md-on-surface-variant); }
 .pen[aria-disabled="true"] { opacity: 0.55; }
@@ -330,6 +330,10 @@ code, pre, .mono { font-family: var(--mono); }
 .dock-tab[aria-selected="true"] { color: var(--md-primary-text); }
 .dock-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--md-primary); }
 .dock-tab .dot { position: absolute; top: 8px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--attention); }
+/* your keys print on paper not in view (U22) */
+.dock-tab .keys-badge { position: absolute; bottom: 3px; right: 0; display: flex; color: var(--attention); }
+.dock-tab .keys-badge .icon { width: 14px; height: 14px; }
+.dock-tab .keys-badge.hit { animation: keys-hit 0.4s ease-out; }
 .dock-pane { flex: 1; min-height: 0; overflow: auto; padding: 8px 16px 12px; }
 #dock.folded .dock-pane { display: none; }
 
@@ -453,7 +457,11 @@ code, pre, .mono { font-family: var(--mono); }
 #tty-paper:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
 #tty-text { margin: 0; white-space: pre; font: inherit; text-shadow: 0 0 0.7px rgba(42, 38, 32, 0.55); min-width: 72ch; }
 .tty-cursor { background: var(--tty-ink); color: var(--tty-paper); text-shadow: none; }
-#tty-paper:focus .tty-cursor { animation: tty-blink 1s step-end infinite; }
+/* the print position says whether your keys go to the Teletype (U22): blinking while they do and
+   the monitor reads it, hollow while they go to it unread, dim while they go elsewhere */
+#tty-paper[data-keys="live"] .tty-cursor { animation: tty-blink 1s step-end infinite; }
+#tty-paper[data-keys="unread"] .tty-cursor { background: transparent; color: var(--tty-ink); box-shadow: inset 0 0 0 1px var(--attention); }
+#tty-paper[data-keys="off"] .tty-cursor { opacity: 0.3; }
 @keyframes tty-blink { 50% { background: transparent; color: var(--tty-ink); } }
 .tty-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 90%); text-align: center; color: var(--tty-faint); font-family: var(--font); font-size: 14px; line-height: 1.6; pointer-events: none; }
 
@@ -473,9 +481,7 @@ code, pre, .mono { font-family: var(--mono); }
   text-overflow: ellipsis;
 }
 #status-text { overflow: hidden; text-overflow: ellipsis; }
-#status .status-keys { margin-left: auto; padding-left: 16px; white-space: nowrap; font-size: 12px; color: var(--md-outline); }
-#status .status-keys .typed { margin-left: 8px; padding: 1px 6px; border-radius: var(--radius-xs); font-family: var(--mono); color: var(--attention); border: 1px solid var(--attention); letter-spacing: 0.05em; }
-#status .fps { margin-left: 16px; font-family: var(--mono); font-size: 12px; color: var(--md-outline); }
+#status .fps { margin-left: auto; padding-left: 16px; font-family: var(--mono); font-size: 12px; color: var(--md-outline); }
 /* ---- narrower windows (P11) ---- */
 /* a phone, upright (P11): the same regions in the same order, packed down */
 @media (max-width: 700px) {
@@ -545,6 +551,46 @@ code, pre, .mono { font-family: var(--mono); }
   .strip-label { display: none; }
   .dial { width: 36px; height: 36px; }
   .dial svg { width: 32px; height: 32px; }
+}
+
+/* ---- the Keys group and the keycaps (U22; design/controls.md §3) ---- */
+.keys-group { width: 168px; }
+.keys-group .keycap, .keyboard-line kbd { display: inline-block; min-width: 14px; padding: 0 3px; border: 1px solid var(--md-outline); border-bottom-width: 2px; border-radius: 4px; font: 11px/12px var(--mono); text-align: center; color: var(--md-on-surface); }
+.keys-switch { display: flex; height: 30px; border: 1px solid var(--md-outline); border-radius: var(--radius-full); overflow: hidden; }
+.keys-seg { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; border: 0; background: none; color: var(--md-on-surface); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.keys-seg + .keys-seg { border-left: 1px solid var(--md-outline); }
+.keys-seg .icon { width: 16px; height: 16px; flex: none; }
+.keys-seg:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+.keys-seg[aria-checked="true"] { background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 600; }
+.keys-line { min-height: 32px; border-radius: 6px; padding: 1px 4px; margin: 0 -4px; }
+.keys-dest { font-size: 13px; line-height: 16px; color: var(--md-on-surface); }
+.keys-typed { display: block; min-height: 15px; font: 12px/15px var(--mono); color: var(--attention); letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.keys-typed.held { color: var(--md-primary-text); }
+.keys-group[data-to="controls"] .keys-dest { color: var(--md-primary-text); }
+.keys-group[data-to$="-unread"] .keys-dest { color: var(--attention); }
+.keys-group[data-to="field"] .keys-dest, .keys-group[data-to="field"] .keys-switch { opacity: 0.55; }
+.keys-line.hit { animation: keys-hit 0.4s ease-out; }
+.keys-line.unread { animation: keys-unread 0.6s ease-out; }
+.keys-group.changed { animation: keys-changed 1.2s ease-out; }
+@keyframes keys-hit { from { background: color-mix(in srgb, var(--md-primary) 28%, transparent); } }
+@keyframes keys-unread { from { background: color-mix(in srgb, var(--attention) 35%, transparent); } }
+@keyframes keys-changed { 0%, 40% { box-shadow: 0 0 0 2px var(--md-primary); border-radius: 8px; } 100% { box-shadow: 0 0 0 2px transparent; } }
+/* Controls: the strip outlined, each control wearing its key */
+#strip.controls { border-color: var(--md-primary); box-shadow: 0 0 0 1px var(--md-primary), 0 6px 24px rgba(0, 0, 0, 0.4); }
+.cap { display: none; pointer-events: none; }
+#strip.controls .fkey { text-align: left; padding-left: 2px; }
+#strip.controls .fkey .cap { display: block; position: absolute; top: 1px; right: 1px; padding: 0 1px; border-radius: 2px; background: var(--md-primary); color: var(--md-on-primary); font: 700 7px/9px var(--mono); }
+#strip.controls .fkey.pedal .cap { top: auto; bottom: 2px; }
+#strip.controls .fkey[aria-pressed="true"] .cap { background: var(--md-on-primary); color: var(--attention); }
+#strip.controls .fkey.pulse .cap { top: 1px; }
+#strip.controls .dial-step:has(.cap) .icon { display: none; }
+#strip.controls .dial-step .cap { display: block; font: 700 11px/16px var(--mono); color: var(--md-primary-text); }
+@media (prefers-reduced-motion: reduce) {
+  .keys-line.hit, .keys-line.unread, .keys-group.changed, .dock-tab .keys-badge.hit, #tty-paper[data-keys="live"] .tty-cursor { animation: none; }
+}
+@media (max-width: 700px) {
+  .keys-group { width: 124px; }
+  .keys-seg span { display: none; }
 }
 
 /* ---- menus, tooltips, dialogs (P10), the series' ---- */

@@ -10,6 +10,7 @@ import { el, icon, setTip } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
 import { DIALS, KEYS } from "../sim/agt.js";
 import { DIAL_TRAVEL_DEG } from "../scene/viewer.js";
+import { capOf, codeFor } from "./controls.js";
 
 /** Closer than this to a knob's center, in pixels, the pointer's angle is too unsteady to follow. */
 const DEAD_PX = 4;
@@ -61,7 +62,8 @@ const REPEAT_DELAY_MS = 400;
 const REPEAT_MS = 70;
 
 /** @typedef {import("../sim/agt.js").Agt30} Agt30 */
-/** @typedef {number | "pulse1" | "pedal0" | "pedal1"} KeyId a function key, 0-15, PULSE 1, or a foot pedal */
+/** @typedef {import("./controls.js").KeyId} KeyId */
+/** @typedef {import("./controls.js").Controls} Controls */
 
 /**
  * Presses or releases a key of the function switch box, from the strip or the desk in 3D (P2),
@@ -86,14 +88,25 @@ export function pressKey(agt, id, down, say) {
 }
 
 /**
- * Builds the strip.
+ * A keycap: the PC key a control answers to in Controls, shown on it there (design/controls.md §3.3).
+ * @param {string | undefined} code
+ * @returns {HTMLElement | null}
+ */
+const cap = (code) => (code ? el("span", { class: "cap", "data-code": code, "aria-hidden": "true" }) : null);
+
+/**
+ * Builds the strip: the Keys group first, governing the rest (design/controls.md §3.1).
  * @param {HTMLElement} host
  * @param {() => Agt30} machine
  * @param {(msg: string) => void} say the status line
- * @returns {{ update: () => void; setPen: (on: boolean) => void }}
+ * @param {Controls} controls the keyboard's mode and what it holds
+ * @param {HTMLElement} keysGroup
+ * @returns {{ update: () => void; setPen: (on: boolean) => void; setCaps: (layout?: Map<string, string>) => void }}
  */
-export function buildStrip(host, machine, say) {
+export function buildStrip(host, machine, say, controls, keysGroup) {
   host.setAttribute("aria-label", t("part.console.desk"));
+  /** @type {[HTMLElement, string][]} each control's tooltip, to which its keycap is added */
+  const tips = [];
   /** @type {SVGLineElement[]} */
   const pointers = [];
   /** @type {HTMLButtonElement[]} */
@@ -104,6 +117,7 @@ export function buildStrip(host, machine, say) {
     b.innerHTML = `<svg viewBox="-20 -20 40 40" aria-hidden="true"><circle class="knob" r="16"/><line class="pointer" x1="0" y1="-4" x2="0" y2="-14"/></svg>`;
     pointers.push(/** @type {SVGLineElement} */ (b.querySelector(".pointer")));
     setTip(b, t("strip.dial.tip", { n }));
+    tips.push([b, t("strip.dial.tip", { n })]);
     /** @param {number} v */
     const set = (v) => {
       machine().setDial(n, v);
@@ -147,8 +161,9 @@ export function buildStrip(host, machine, say) {
     // number, up (U5)
     /** @param {number} sign @param {string} name */
     const arrow = (sign, name) => {
-      const a = el("button", { class: "dial-step", type: "button", tabindex: "-1" }, [icon(/** @type {"chevron_left" | "chevron_right"} */ (name))]);
+      const a = el("button", { class: "dial-step", type: "button", tabindex: "-1" }, [icon(/** @type {"chevron_left" | "chevron_right"} */ (name)), cap(codeFor({ dial: n, dir: sign < 0 ? -1 : 1 }))]);
       setTip(a, t(sign < 0 ? "strip.dial.down" : "strip.dial.up", { n }));
+      tips.push([a, t(sign < 0 ? "strip.dial.down" : "strip.dial.up", { n })]);
       /** @type {ReturnType<typeof setTimeout> | undefined} */
       let timer;
       const step = () => set(machine().dev.dials[n] + sign * ARROW_STEP);
@@ -180,27 +195,29 @@ export function buildStrip(host, machine, say) {
     const pulse = id === "pulse1";
     const pedal = id === "pedal0" ? 1 : id === "pedal1" ? 2 : 0;
     const label = pulse ? t("strip.pulse") : pedal ? t("strip.pedal", { n: pedal }) : t("strip.key", { n: id });
-    const b = el("button", { class: pulse ? "fkey pulse" : pedal ? "fkey pedal" : "fkey", type: "button", "aria-pressed": "false", "aria-label": label, text: pulse ? "P1" : pedal ? `F${pedal}` : String(id) });
+    const b = el("button", { class: pulse ? "fkey pulse" : pedal ? "fkey pedal" : "fkey", type: "button", "aria-pressed": "false", "aria-label": label }, [el("span", { class: "n", text: pulse ? "P1" : pedal ? `F${pedal}` : String(id) }), cap(codeFor(id))]);
     if (row) b.style.gridRow = String(row);
     if (col) b.style.gridColumn = String(col);
-    setTip(b, pulse ? t("strip.pulse.tip") : pedal ? t("strip.pedal.tip", { n: pedal }) : t("strip.key.tip", { n: id }));
-    /** @param {boolean} down */
-    const press = (down) => pressKey(machine(), id, down, say);
+    const tip = pulse ? t("strip.pulse.tip") : pedal ? t("strip.pedal.tip", { n: pedal }) : t("strip.key.tip", { n: id });
+    setTip(b, tip);
+    tips.push([b, tip]);
+    // held by the pointer, or by Space or Enter on the key reached with Tab: down while any of
+    // them, or a PC key in Controls, holds it (design/controls.md §2, rule 7)
     b.addEventListener("pointerdown", (e) => {
       b.setPointerCapture(e.pointerId);
-      press(true);
+      controls.hold(id, "pointer", true);
     });
-    for (const ev of ["pointerup", "pointercancel"]) b.addEventListener(ev, () => press(false));
+    for (const ev of ["pointerup", "pointercancel"]) b.addEventListener(ev, () => controls.hold(id, "pointer", false));
     b.addEventListener("keydown", (e) => {
       if ((e.key === " " || e.key === "Enter") && !e.repeat) {
         e.preventDefault();
-        press(true);
+        controls.hold(id, "focus", true);
       }
     });
     b.addEventListener("keyup", (e) => {
-      if (e.key === " " || e.key === "Enter") press(false);
+      if (e.key === " " || e.key === "Enter") controls.hold(id, "focus", false);
     });
-    b.addEventListener("blur", () => b.getAttribute("aria-pressed") === "true" && press(false));
+    b.addEventListener("blur", () => controls.hold(id, "focus", false));
     keyButtons.set(id, b);
     box.append(b);
   };
@@ -222,9 +239,20 @@ export function buildStrip(host, machine, say) {
   const penText = el("span", { text: t("strip.pen.off") });
   const pen = el("div", { class: "pen", "aria-disabled": "true" }, [icon("edit"), penText]);
   setTip(pen, t("strip.pen.tip"));
+  /** @param {Map<string, string>} [layout] */
+  const setCaps = (layout) => {
+    for (const c of host.querySelectorAll(".cap")) c.textContent = capOf(/** @type {HTMLElement} */ (c).dataset.code ?? "", layout);
+    // a control's tooltip names its key in Controls, in either mode (§3.3)
+    for (const [e, tip] of tips) {
+      const c = /** @type {HTMLElement | null} */ (e.querySelector(".cap"));
+      setTip(e, c ? t("strip.cap.tip", { tip, cap: c.textContent ?? "" }) : tip);
+    }
+  };
   pen.addEventListener("click", () => pen.getAttribute("aria-disabled") === "true" && say(t("status.penOff")));
 
   host.replaceChildren(
+    keysGroup,
+    el("div", { class: "strip-sep" }),
     el("div", { class: "strip-group" }, [el("div", { class: "strip-label-row" }, [el("span", { class: "strip-label", text: t("strip.dials") }), center]), dials]),
     el("div", { class: "strip-sep" }),
     el("div", { class: "strip-group" }, [el("span", { class: "strip-label", text: t("strip.keys") }), keys]),
@@ -247,6 +275,7 @@ export function buildStrip(host, machine, say) {
         if (b.getAttribute("aria-pressed") !== down) b.setAttribute("aria-pressed", down);
       }
     },
+    setCaps,
     setPen(on) {
       pen.setAttribute("aria-disabled", String(!on));
       penText.textContent = t(on ? "strip.pen.on" : "strip.pen.off");

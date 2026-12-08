@@ -602,6 +602,14 @@ export class Stage {
     this.setArrayTimeShown?.(id);
   }
 
+  /**
+   * Whether the reader's keys go to the console keyboard, which lights softly on the desk (U22).
+   * @param {boolean} on
+   */
+  setKeysHere(on) {
+    if (this.view3d) this.view3d.keysHere = on;
+  }
+
   // ---- painting ----
 
   /**

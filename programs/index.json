@@ -47,6 +47,7 @@
     },
     {
       "id": "life",
+      "keys": "controls",
       "game": "life",
       "by": true,
       "source": "MH25",
@@ -67,6 +68,7 @@
     },
     {
       "id": "space-war",
+      "keys": "controls",
       "game": "spcwr",
       "source": "MH25",
       "statements": [],

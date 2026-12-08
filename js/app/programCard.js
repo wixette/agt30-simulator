@@ -8,6 +8,7 @@ import { el, icon, setTip } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
 import { fromPack } from "../sim/programs.js";
 import { REFERENCES } from "./aboutData.js";
+import { capOf, codeFor } from "./controls.js";
 
 /** N. England's history of the NCSU lab, which names the authors of some of its games (NCSU). */
 const NCSU_PAGE = REFERENCES.flatMap(([, items]) => items).find(([id]) => id === "ncsu")?.[1] ?? "";
@@ -86,6 +87,7 @@ export function renderProgramCard(host, p, sources, ops) {
       by,
       el("h3", { text: t("program.use") }),
       el("p", { text: t(`program.${p.id}.use`) }),
+      keyboardLine(p),
       actions.length || toggles.length ? el("h3", { text: t("program.actions") }) : null,
       actions.length || toggles.length ? el("div", { class: "actions" }, [...toggles, ...actions]) : null,
       el("h3", { text: t("program.ours") }),
@@ -108,4 +110,23 @@ export function syncSwitches(host, agt) {
     const on = sw.dataset.toggle === "depth" ? agt.dsply.view.dim !== 0 : false;
     if (sw.getAttribute("aria-checked") !== String(on)) sw.setAttribute("aria-checked", String(on));
   }
+}
+
+/**
+ * The card's line on the PC keys for the controls the program uses, from the bindings
+ * (design/controls.md §3.6): null for a program that uses none.
+ * @param {Program} p
+ * @returns {HTMLElement | null}
+ */
+function keyboardLine(p) {
+  const pair = (/** @type {number} */ n) => [-1, 1].map((dir) => capOf(codeFor({ dial: n, dir: /** @type {-1 | 1} */ (dir) }) ?? "")).join(" ");
+  /** @type {string[]} */
+  const parts = [];
+  if (p.controls.includes("keys")) {
+    const cols = [0, 1, 2, 3].map((c) => [0, 1, 2, 3].map((r) => capOf(codeFor(r * 4 + c) ?? "")).join(" "));
+    parts.push(t("program.keyboard.keys", { cols: cols.join(" · ") }));
+  }
+  if (p.controls.includes("dials")) parts.push(t("program.keyboard.dials", { pairs: [0, 1, 2, 3].map(pair).join(" · ") }));
+  else if (p.controls.includes("dial0")) parts.push(t("program.keyboard.dial0", { pair: pair(0) }));
+  return parts.length ? el("p", { class: "keyboard-line", text: t("program.keyboard", { parts: parts.join("; ") }) }) : null;
 }
