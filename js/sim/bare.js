@@ -51,12 +51,16 @@ export const LIFE_SECTOR = 34 * CYLINDER_SECTORS + 90;
  * BROSE is a FORTRAN subroutine of three arguments, run as a statement: its dump, whole on the
  * games tape, is restored, and AMRMX calls it by its name in the dump's symbol table, as the lab
  * typed it; the statement typed is ours, an example (research/amrmx.md).
+ * Space War is run as a statement too, `SPCWR!`, its dump restored from the pack: it reads its
+ * arguments after the call, and with none (a +0 word there) keeps its own gravity, torpedo and
+ * the like. Entered by our loader, with the return into AMRMX's main loop, it took three of
+ * AMRMX's instructions for them, and its star pushed the ships away (2026-12-08).
  * @typedef {{ file: string; sector?: number; entry?: number; tape?: boolean; call?: string; dials?: Record<number, number> }} Game
  * @type {Record<string, Game>}
  */
 export const GAMES = {
   life: { file: "LIFE", sector: LIFE_SECTOR, entry: 0o120 },
-  spcwr: { file: "SPCWR", sector: 0o1451, entry: 0o1266 },
+  spcwr: { file: "SPCWR", sector: 0o1451, entry: 0o1266, call: "SPCWR!" },
   qubic: { file: "QUBIC", sector: 0o1040, entry: 0o222, dials: { 0: 0.12, 1: 0.08, 3: 0.6 } },
   brose: { file: "BROSE", tape: true, call: "BROSE(7,500,3)!" },
 };

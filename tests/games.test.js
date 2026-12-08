@@ -238,6 +238,30 @@ describe("NCSU's games", () => {
     assert.match(text(), /MY MOVE IS \d\d\d/, `it answered: ${JSON.stringify(text().slice(-80))}`);
   });
 
+  it("Space War is called by AMRMX with no arguments, so it keeps its own gravity: the ships fall round the star, and a torpedo leaves the nose without a ship blowing up (R24)", () => {
+    const { agt, run } = start("spcwr", { date: "11/29/76" });
+    run(1500);
+    const w = agt.core.words;
+    assert.deepEqual([w[0o120], w[0o125], w[0o150]], [0o40, 0o141, 0o200], "its own settings, not AMRMX's instructions");
+    // restart: the ships at (-13000, 0) and (13000, 0)
+    agt.setKey(1, true);
+    run(40);
+    agt.setKey(1, false);
+    const s15 = (/** @type {number} */ h) => (h & 0o40000 ? -(~h & 0o77777) : h);
+    const r = () => Math.hypot(s15(w[0o1047] & 0o77777), s15(w[0o1050] & 0o77777));
+    const r0 = r();
+    run(1000);
+    assert.ok(r() < r0, `ship 1 falls toward the star: ${Math.round(r0)} -> ${Math.round(r())}`);
+    // fire, player 1: a torpedo is spent, and neither ship explodes
+    const left = w[0o171];
+    agt.setKey(12, true);
+    run(40);
+    agt.setKey(12, false);
+    run(300);
+    assert.notEqual(w[0o171], left, "a torpedo is fired");
+    assert.equal(w[0o352], 0, "ship 2 is not hit across the screen");
+  });
+
   it("QUBIC after Space War, which leaves AMRMX's pivots overwritten, still runs: every game gets a fresh AMRMX", () => {
     const sw = start("spcwr");
     sw.run(3000);

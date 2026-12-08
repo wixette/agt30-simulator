@@ -16,7 +16,7 @@
 
 import { assemble } from "./adept.js";
 import { TTY } from "./amoscode.js";
-import { Bare, BR_KEYBOARD, GAMES } from "./bare.js";
+import { Bare, BR_KEYBOARD, dumpRecords, GAMES } from "./bare.js";
 
 import { assembleOp, Dpr2 } from "./dpr2.js";
 import { loadFigures } from "./figures.js";
@@ -193,11 +193,12 @@ export class Agt30 extends Terminal {
     this.bootPack(pack);
     const bare = /** @type {Bare} */ (this.bare);
     if (g.call) {
-      const tape = from.tape;
-      if (!tape) throw new Error(`${g.file}: no tape`);
+      // from the games tape (BROSE), or from the pack (Space War)
+      const records = g.tape ? from.tape : g.sector !== undefined ? dumpRecords(pack, g.sector) : undefined;
+      if (!records) throw new Error(`${g.file}: no tape`);
       this.type(`${from.date ?? "1/1/76"}\r`);
       // restored once AMRMX has its date and is ready for the statement (Bare.then)
-      bare.then(() => bare.restore(tape));
+      bare.then(() => bare.restore(records));
       this.type(`${g.call}\r`);
     } else {
       // started once AMRMX has the date and waits at its prompt: before that, PULSE 1's pivot
