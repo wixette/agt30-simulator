@@ -33,17 +33,16 @@ An AGT-30 filled a room: four racks of electronics, two 7-track tape drives, dis
 
 <table>
 <tr>
-<td width="33%"><img src="./images/readme/ncsu-lab.jpg" alt="The NCSU graphics lab: the AGT-30's racks along the back wall; in front, the AGT's scope at the left, a plotter, a tablet and a raster display on the desks"><br>The lab: the AGT-30's racks behind; in front, its scope at the left, then plotters, a tablet and a raster display.</td>
-<td width="33%"><img src="./images/readme/ncsu-console-wooten.jpg" alt="Dave Wooten typing at the AGT-30's console, lines of text on its scope, the dial box and the function switch box beside it, tape reels behind"><br>Dave Wooten at the console, the dial box and the function keys beside him.</td>
-<td width="33%"><img src="./images/readme/ncsu-tape-drive.jpg" alt="Ed Tripp leaning on one of the AGT-30's 7-track tape drives, its door marked 0, a reel behind the glass"><br>Ed Tripp and one of the AGT-30's 7-track tape drives.</td>
+<td width="50%"><img src="./images/readme/ncsu-lab.jpg" alt="The NCSU graphics lab: the AGT-30's racks along the back wall; in front, the AGT's scope at the left, a plotter, a tablet and a raster display on the desks"><br>The lab: the AGT-30's racks behind; in front, its scope at the left, then plotters, a tablet and a raster display.</td>
+<td width="50%"><img src="./images/readme/ncsu-lab-1978.jpg" alt="Marc Howard in 1978, seated at the AGT-30's console in the NCSU lab: the scope under its nameplate at the left, the console keyboard sunk into the desk in front of it, the racks behind, and a drum plotter behind him at the right"><br>Marc Howard at the console in 1978, the console keyboard sunk into the desk, the racks behind him.</td>
+</tr>
+<tr>
+<td width="50%"><img src="./images/readme/ncsu-console-wooten.jpg" alt="Dave Wooten typing at the AGT-30's console, lines of text on its scope, the dial box and the function switch box beside it, tape reels behind"><br>Dave Wooten at the console, the dial box and the function keys beside him.</td>
+<td width="50%"><img src="./images/readme/ncsu-tape-drive.jpg" alt="Ed Tripp leaning on one of the AGT-30's 7-track tape drives, its door marked 0, a reel behind the glass"><br>Ed Tripp and one of the AGT-30's 7-track tape drives.</td>
 </tr>
 </table>
 
-*Photographs: Nick England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm), used with his permission.*
-
-<p align="center"><img src="./images/readme/ncsu-lab-1978.jpg" width="640" alt="Marc Howard in 1978, seated at the AGT-30's console in the NCSU lab: the scope under its nameplate at the left, the console keyboard sunk into the desk in front of it, the racks behind, and a drum plotter behind him at the right"></p>
-
-*Marc Howard at the AGT-30's console in 1978, the console keyboard sunk into the desk, the racks behind him. Photograph: Marc Howard, used with his permission.*
+*Photographs: Nick England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm); top right, Marc Howard. Used with their permission.*
 
 The simulator rebuilds the installation in 3D, after these photographs and Adage's brochures:
 
