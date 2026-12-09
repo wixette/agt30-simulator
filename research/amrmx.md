@@ -174,6 +174,22 @@ Read and run on 2026-11-29, from the games tape: the pack's copy ends where the 
 - **When it is restored.** The dump restores the monitor's state as it was when BROSE was dumped (blocks at 71422–72441, 76326, 73777). Restored before AMRMX's own start is over, that state is overwritten: BROSE then computes its rose and pauses with AVG1 off, nothing on the screen. Restored after AMRMX has taken the date, as the operator's statement begins, the rose stays on the screen through the pause. The simulator restores it so (`Bare.then`).
 - **No dials.** Its display package reads the dials only when the program asks; BROSE does not, and neither the dials, the function keys nor the pedals change its picture.
 
+## What the cut dump costs the simulator (2026-12-09)
+
+The pack's dump holds its first 984 sectors of the 2,896 its volumes use, cut by the 2022 capture ([ncsu-tapes.md](ncsu-tapes.md), *The 2022 reading stopped short*). Checked against what the simulator runs:
+
+- **AMRMX** comes whole from the system cylinders, sectors 0–543: the resident monitor, its overlays, the symbol table, the table of system programs and their macros (sectors 416–422), the volume table and every volume's directory. `LISTV` and `LISTF` list volumes 20–37 from their directories, though their files' sectors were not read.
+- **The games.** QUBIC (sectors 544–633), LIFE (634–808) and Space War (809–837) lie wholly inside the dump, each ending with its zero word. BROSE's copy on the pack is cut, and the simulator restores it from the games tape, whose copy is whole. LIFE's save writes sector 1018, past the cut, where AMRMX's allocation map (sector 1, inside it) finds room; on the real pack that sector lay in volume 10's last third.
+- **What cannot run, because of the cut:** any file of volume 10's last 200 sectors (BROSE's end, LSECO) or of volumes 20–37 (the lunar lander, Pong, GRID, the aircraft simulation, FTN02, FTN03): AMRMX would read zeros there. None of them was a feature.
+- **The system programs**, each typed as a statement after the date (`NAME!`), the sectors read logged:
+  - work: MESSAGE (its message), OSC2 (part of the same), GTST (asks `NEW PACK/VOL =`); LF0, LF1, E1, EMAC, LODE and LAG print nothing in 8 seconds;
+  - `PROGRAM NOT IN MEMORY`: EN, GGA, OSC1, TCC, BRIND, REST, EIDT, DCK, DCP1, FX;
+  - on pack 1 (they read sectors from 4,096, the second drive, and answer `VOLUME 110`, `120` or `130 NOT DEFINED`): AGTRT, DPRPM, MCLK, ED1, LD1; CRDIN answers `VOLUME 7 NOT DEFINED`;
+  - `DISK ERROR: 00010 0000`: FORT4, ADEPT, ADPET, AC, ACL, ACLG, ACLRS, EDIT, FCLK, FLY. Their macros start with `RESET("FORT4",5)`, `RESET("ADEPT",5)` or `RESET("EDIT",5)`; the last disk operation before the message reads sector 136, an overlay, into 70000, and nothing past sector 984 is asked for. So the cut is not their direct cause; what the error's 00010 names, and where volume 5's programs were (pack 1, or the cut part of pack 0), is not yet found.
+- **LIFE's figure library.** Three of the macros are LIFE's own statements: OSC1 is `PARAM("OSC",130,77,77,0)`, OSC2 `PARAM("OSC",130,%1,%2,0)` and GGA `PARAM("GLIDERGUN",130,77,77,0)`, a figure loaded at (77, 77) octal, the board's center. So the lab kept figures, an oscillator and a glider gun among them, on volume 130: pack 1, volume 30, of which no copy survives. Typed without LIFE in core they answer `PROGRAM NOT IN MEMORY`.
+
+So nothing the simulator offers is affected: AMRMX, the four games and LIFE's save and load use only what was read, or the games tape.
+
 ## Still open
 
 - **PINT.** Settled: a request on priority channel 14 ([dpr2-manual.md](dpr2-manual.md)), through the pivot at 77743 (above).
