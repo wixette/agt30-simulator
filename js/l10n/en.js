@@ -202,7 +202,7 @@ export default {
   "bind.name.dial.up": "dial {n} up",
   "keys.unread": "not read now",
   "keys.hint.read": "read by the machine",
-  "keys.hint.controls": "hold a key to press it",
+  "keys.hint.controls": "keys work the controls",
   "keys.hint.field": "click the machine to return",
   "keys.leave": "leave the paper",
   "keys.leave.tip": "Your keys print on the Teletype's paper, whatever the mode. Esc, `, or a click here gives them back to the mode the switch shows",
