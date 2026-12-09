@@ -601,17 +601,19 @@ code, pre, .mono { font-family: var(--mono); }
 .keys-typed.held { color: var(--md-primary-text); }
 .keys-group[data-to="controls"] .keys-dest { color: var(--md-primary-text); }
 .keys-group[data-to$="-unread"] .keys-dest { color: var(--attention); }
-.keys-group[data-to="field"] .keys-dest, .keys-group[data-to="field"] .keys-switch { opacity: 0.55; }
+.keys-group[data-to="field"] .keys-dest, .keys-group[data-to="field"] .keys-switch, .keys-group[data-paper="true"] .keys-switch { opacity: 0.55; }
+/* Controls chosen: its segment amber, the one place the mode is shown, with the keycaps on the controls */
+.keys-seg[aria-checked="true"]:last-child { background: var(--md-primary); color: var(--md-on-primary); }
 .keys-line.hit { animation: keys-hit 0.4s ease-out; }
 .keys-line.unread { animation: keys-unread 0.6s ease-out; }
-/* the ring stands clear of the group's contents, inside the strip's padding (which clips it) */
-.keys-group { border-radius: 8px; outline: 2px solid transparent; outline-offset: 4px; }
-.keys-group.changed { animation: keys-changed 1.2s ease-out; }
+/* a change the reader did not make pulses the thing that changed: the switch, or the destination line */
+.keys-switch.changed { animation: keys-changed 1.2s ease-out; }
+.keys-line.changed { animation: keys-line-changed 1.2s ease-out; }
 @keyframes keys-hit { from { background: color-mix(in srgb, var(--md-primary) 28%, transparent); } }
 @keyframes keys-unread { from { background: color-mix(in srgb, var(--attention) 35%, transparent); } }
-@keyframes keys-changed { 0%, 40% { outline-color: var(--md-primary); } 100% { outline-color: transparent; } }
+@keyframes keys-changed { 0%, 40% { box-shadow: 0 0 0 2px var(--md-primary); } 100% { box-shadow: 0 0 0 2px transparent; } }
+@keyframes keys-line-changed { 0%, 40% { background: color-mix(in srgb, var(--md-primary) 30%, transparent); } }
 /* Controls: the strip outlined, each control wearing its key */
-#strip.controls { border-color: var(--md-primary); box-shadow: 0 0 0 1px var(--md-primary), 0 6px 24px rgba(0, 0, 0, 0.4); }
 .cap { display: none; pointer-events: none; }
 #strip.controls .fkey { text-align: left; padding-left: 2px; }
 #strip.controls .fkey .cap { display: block; position: absolute; top: 1px; right: 1px; padding: 0 1px; border-radius: 2px; background: var(--md-primary); color: var(--md-on-primary); font: 700 7px/9px var(--mono); }
@@ -622,7 +624,7 @@ code, pre, .mono { font-family: var(--mono); }
 #strip.controls .dial-step:has(.cap:not(:empty)) .icon { display: none; }
 #strip.controls .dial-step .cap { display: block; font: 700 11px/16px var(--mono); color: var(--md-primary-text); }
 @media (prefers-reduced-motion: reduce) {
-  .keys-line.hit, .keys-line.unread, .keys-group.changed, .dock-tab .keys-badge.hit, #tty-paper[data-keys="live"] .tty-cursor { animation: none; }
+  .keys-line.hit, .keys-line.unread, .keys-switch.changed, .keys-line.changed, .dock-tab .keys-badge.hit, #tty-paper[data-keys="live"] .tty-cursor { animation: none; }
 }
 @media (max-width: 700px) {
   .keys-group { width: 124px; }

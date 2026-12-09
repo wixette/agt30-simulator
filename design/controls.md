@@ -95,8 +95,8 @@ While the keyboard drives them, the controls wear their keys, like a game's on-s
 
 ```
 Typing                                Controls
-╭ Function keys ──────╮               ╭ Function keys ─────────────╮  (the strip's outline in the
-│        [P1]         │               │         [P1 ⌫]             │   accent color)
+╭ Function keys ──────╮               ╭ Function keys ─────────────╮  (the switch's Controls
+│        [P1]         │               │         [P1 ⌫]             │   segment amber)
 │  0   1   2     3    │               │  0 1   1 5   2 6     3 -   │
 │  4   5   6     7    │               │  4 Q   5 T   6 Y     7 P   │  each key's binding a small
 │  8   9   10    11   │               │  8 A   9 G  10 H    11 L   │  keycap in its corner
@@ -107,13 +107,13 @@ Typing                                Controls
 ```
 
 - **Keycaps.** Each bound control shows its key in a small keycap, in its corner (a key, a pedal) or on its arrows (a dial). The keycap shows the character of the reader's own layout where the browser tells it (`navigator.keyboard.getLayoutMap()`, in Chromium), else the US one. In Typing the keycaps are gone, and a control's tooltip still names its key (*Key 4 · Q in Controls*).
-- **The strip's outline** takes the accent color in Controls, a quiet frame that says "the keyboard is here" without covering anything (P1).
+- **The Controls segment** of the switch is amber while it is chosen: the mode shown in one place, the keycaps on the controls saying the rest. *(Built at first as an accent outline round the whole strip; dropped on 2026-12-09, the reader finding a frame always on distracting, and doubled by the Keys group's ring.)*
 - **Held keys** press their controls visibly, as a click does: down in the strip, down and amber on the desk in 3D (U5, P2).
 
 ### 3.4 When the destination changes by itself
 
 The lost keys come mostly from a change the reader did not make: AMRMX booting and taking the console keyboard, a program loading in Controls, BROSE pausing, Unload returning to the simulator's monitor. Each such change is announced where it is made visible:
-- **The Keys group** highlights once (a short accent pulse, honoring `prefers-reduced-motion`), its destination line already the new one.
+- **The thing that changed pulses once** (honoring `prefers-reduced-motion`): the switch, when a program sets the mode; the destination line, when the machine's destination changes. *(Built at first as a ring round the whole Keys group; changed on 2026-12-09.)*
 - **The status line** says it in a sentence that teaches: *Keys now go to the console keyboard: AMRMX reads it.* *Space War is played on the function keys: your keyboard presses them now (1 Q A Z, - P L , and the Shift keys). `` ` `` to type.* *Keys go to the Teletype again: the simulator's monitor reads it.*
 - A change the reader made (the switch, `` ` ``, a click on the paper) is not announced in the status line: the reader saw it happen.
 

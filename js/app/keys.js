@@ -109,7 +109,8 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown, onEd
   const typedEl = el("span", { class: "keys-typed" });
   const note = el("span", { class: "keys-note", text: t("keys.unread"), hidden: true });
   // the way off the paper, while the keys print there and would go elsewhere without it (U20, rule 2)
-  const leave = el("button", { class: "keys-leave", type: "button", hidden: true }, [el("kbd", { class: "keycap", text: "Esc" }), el("span")]);
+  const leave = el("button", { class: "keys-leave", type: "button", hidden: true }, [el("kbd", { class: "keycap", text: "Esc" }), el("span", { text: t("keys.leave") })]);
+  setTip(leave, t("keys.leave.tip"));
   leave.addEventListener("click", () => paper.blur());
   const dest = el("div", { class: "keys-dest", "aria-live": "polite" }, [to]);
   // a quiet hint while nothing else is to be said, so that the second line is never empty
@@ -129,9 +130,10 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown, onEd
   const edit = el("button", { class: "strip-mini", type: "button" }, [icon("tune")]);
   setTip(edit, t("keys.edit"));
   edit.addEventListener("click", onEdit);
+  const switchEl = el("div", { class: "keys-switch", role: "radiogroup", "aria-label": t("keys.label") }, [typingSeg, controlsSeg]);
   const group = el("div", { class: "strip-group keys-group" }, [
     el("div", { class: "strip-label-row" }, [el("span", { class: "keys-title" }, [el("span", { class: "strip-label", text: t("keys.label") }), el("kbd", { class: "keycap", text: "`" })]), edit]),
-    el("div", { class: "keys-switch", role: "radiogroup", "aria-label": t("keys.label") }, [typingSeg, controlsSeg]),
+    switchEl,
     line,
   ]);
   setTip(group, t("keys.tip"));
@@ -147,7 +149,7 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown, onEd
   };
   // a change the reader did not make is shown on the group (§3.4)
   controls.listeners.push((_mode, by) => {
-    if (by === "program") flash(group, "changed");
+    if (by === "program") flash(switchEl, "changed");
   });
 
   // what the reader has just typed, shown under the destination for a moment, as a program that
@@ -170,7 +172,9 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown, onEd
     // ` switches the mode, in either (§2, rule 2)
     if (e.code === SWITCH_CODE && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
-      if (!e.repeat) controls.toggle();
+      // on the paper it leaves the paper, as Escape does: back to the mode the switch shows
+      if (a === paper) paper.blur();
+      else if (!e.repeat) controls.toggle();
       return;
     }
     // Space and Enter press a control reached with Tab (U20, rule 3)
@@ -245,14 +249,14 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown, onEd
       // on the paper: where Escape would send the keys, if that is not the Teletype anyway
       const away = d.startsWith("tty") && document.activeElement === paper ? destination(agt, paper, controls, true) : "tty";
       const back = away === "controls" ? "controls" : away.startsWith("console") ? "console" : "";
-      const state = `${d}\u0000${extra}\u0000${controls.mode}\u0000${ttyShown()}\u0000${back}`;
+      const state = `${d}\u0000${extra}\u0000${controls.mode}\u0000${ttyShown()}\u0000${back}\u0000${document.activeElement === paper}`;
       // the machine's side of it: which device the monitor reads, and whether it reads it now
       const own = agt.bare?.keyboard ? (agt.bare.keyboardRead ? "console" : "console-unread") : "tty";
       if (own !== pending) {
         pending = own;
         pendingAt = now;
       } else if (own !== settled && now - pendingAt > SETTLE_MS) {
-        if (settled !== null && controls.mode === "typing") flash(group, "changed");
+        if (settled !== null && controls.mode === "typing") flash(line, "changed");
         settled = own;
       }
       if (state === shown) return d;
@@ -265,13 +269,11 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown, onEd
       hint.textContent = hints[d]();
       hint.hidden = !!back || !!extra || !hint.textContent;
       sub.title = back ? "" : [note.hidden ? "" : note.textContent, extra || hint.textContent].filter(Boolean).join(" ");
-      if (back) {
-        /** @type {HTMLElement} */ (leave.lastElementChild).textContent = back === "controls" ? t("keys.leave.controls") : t("keys.leave.console");
-        setTip(leave, t("keys.leave.tip"));
-      }
       typedEl.textContent = extra;
       typedEl.classList.toggle("held", d === "controls");
       group.dataset.to = d;
+      // the paper has the keys whatever the mode: the switch is suspended, as for a text field
+      group.dataset.paper = String(document.activeElement === paper);
       typingSeg.setAttribute("aria-checked", String(controls.mode === "typing"));
       controlsSeg.setAttribute("aria-checked", String(controls.mode === "controls"));
       group.closest("#strip")?.classList.toggle("controls", controls.mode === "controls");
