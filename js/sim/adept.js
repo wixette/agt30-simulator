@@ -27,7 +27,7 @@
 import { amosCode, packText } from "./amoscode.js";
 import { assembleOp, isInstruction } from "./dpr2.js";
 import { AM, BY_NAME, Core, DT, encodeOp } from "./image.js";
-import { M15, M30, toAngle, toFrac, toOnes15, word } from "./words.js";
+import { M15, M30, fromOnes30, toAngle, toFrac, toOnes15, word } from "./words.js";
 
 /**
  * @typedef {object} Assembly
@@ -326,7 +326,7 @@ function literal(text) {
  * @returns {number}
  */
 function rotate(v, n) {
-  const w = v >= 0 ? v % 2 ** 30 : M30 - (-v % 2 ** 30);
+  const w = bits(v);
   return (w * 2 ** n) % 2 ** 30 + Math.floor(w / 2 ** (30 - n));
 }
 
@@ -337,15 +337,6 @@ function rotate(v, n) {
  */
 function bits(v) {
   return v >= 0 ? v % 2 ** 30 : M30 - (-v % 2 ** 30);
-}
-
-/**
- * The signed value of a 30-bit word, ones' complement.
- * @param {number} w
- * @returns {number}
- */
-function signed(w) {
-  return w >= 2 ** 29 ? -(M30 - w) : w;
 }
 
 /**
@@ -361,7 +352,7 @@ function logical(a, b, op) {
   const y = bits(b);
   // the halves one at a time: JavaScript's bitwise operators take 32 bits, signed
   const half = (/** @type {number} */ p, /** @type {number} */ q) => (op === "&" ? p & q : op === "'" ? p ^ q : p | q);
-  return signed(half(Math.floor(x / 2 ** 15), Math.floor(y / 2 ** 15)) * 2 ** 15 + half(x % 2 ** 15, y % 2 ** 15));
+  return fromOnes30(half(Math.floor(x / 2 ** 15), Math.floor(y / 2 ** 15)) * 2 ** 15 + half(x % 2 ** 15, y % 2 ** 15));
 }
 
 /**
@@ -531,8 +522,8 @@ export function assemble(core, src, origin, opts = {}) {
      */
     const statement = (text, st) => {
       const op = firstWord(text);
-      const delimitedOp = /^(TEXT|STRING|ASCII|TYPEOUT)$/.test(op);
-      if (delimitedOp) {
+      const delimited = /^(TEXT|STRING|ASCII|TYPEOUT)$/.test(op);
+      if (delimited) {
         // what follows the string on the line is the next statement: STRING '...'  ENDC
         const r = text.slice(text.toUpperCase().indexOf(op) + op.length).trimStart();
         const end = r[0] ? r.indexOf(r[0], 1) : -1;
@@ -617,7 +608,6 @@ export function assemble(core, src, origin, opts = {}) {
         if (op === "MACRO" || (op === "MACRO1" && pass === 1) || (op === "MACRO2" && pass === 2)) macros.set(name, { params, body });
         return;
       }
-      const delimited = /^(TEXT|STRING|ASCII|TYPEOUT)$/.test(op);
       if (!delimited && /\bTYPEIN\b/i.test(text)) {
         const line = typein.shift();
         if (line === undefined) throw new Error("TYPEIN: nothing typed");
@@ -751,7 +741,7 @@ export function assemble(core, src, origin, opts = {}) {
         const v = evaluate(body, late(), decimal, at).value;
         // a positive number is the word's bits as written (7777777776 is -1); a negative one is
         // the ones' complement of its 30 bits: -(60400!H) is 1737777777
-        return [v >= 0 ? v % 2 ** 30 : M30 - (-v % 2 ** 30)];
+        return [bits(v)];
       } catch (e) {
         if (pass === 2) result.errors.push({ line: st.line, message: /** @type {Error} */ (e).message });
         return /^([A-Z0-9.]*[A-Z][A-Z0-9.]*)\s*=/i.test(body) ? null : [0];
