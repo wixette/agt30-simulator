@@ -571,7 +571,11 @@ code, pre, .mono { font-family: var(--mono); }
 }
 
 /* ---- the Keys group and the keycaps (U22; design/controls.md §3) ---- */
-.keys-group { width: 168px; }
+/* the Keys group: the label row at the top, level with the other groups'; the switch a fixed step
+   under it, clear of the keycap; the two status lines at the bottom, ending where the function
+   keys and the dials' arrows end; what height is left falls between the switch and them */
+.keys-group { width: 168px; justify-content: flex-start; gap: 8px; }
+.keys-group > .keys-line { margin-block: auto 0; }
 .keys-group .keycap, .keyboard-line kbd { display: inline-block; min-width: 14px; padding: 0 3px; border: 1px solid var(--md-outline); border-bottom-width: 2px; border-radius: 4px; font: 11px/12px var(--mono); text-align: center; color: var(--md-on-surface); }
 .keys-title { display: flex; align-items: center; gap: 6px; }
 /* the switch's keycap: ` is a small glyph high in its cell, so a larger one, set lower, clear of the border */
@@ -583,11 +587,12 @@ code, pre, .mono { font-family: var(--mono); }
 .keys-seg:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
 .keys-seg[aria-checked="true"] { background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 600; }
 /* two lines of fixed height that never wrap: nothing the group says changes the strip's size */
-.keys-line { height: 33px; box-sizing: border-box; overflow: hidden; border-radius: 6px; padding: 1px 4px; margin: 0 -4px; }
+.keys-line { display: flex; flex-direction: column; gap: 2px; height: 35px; box-sizing: border-box; overflow: hidden; border-radius: 6px; padding: 1px 4px; margin-inline: -4px; }
 .keys-dest { height: 16px; font-size: 13px; line-height: 16px; color: var(--md-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .keys-sub { display: flex; align-items: center; gap: 6px; height: 15px; min-width: 0; white-space: nowrap; overflow: hidden; }
 .keys-sub [hidden] { display: none; }
 .keys-note { flex: none; font-size: 12px; line-height: 15px; color: var(--attention); }
+.keys-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 15px; color: var(--md-on-surface-variant); }
 .keys-typed { display: block; min-width: 0; font: 12px/15px var(--mono); color: var(--attention); letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .keys-leave { display: flex; align-items: center; gap: 4px; min-width: 0; height: 15px; padding: 0; border: 0; background: none; color: var(--md-primary-text); font: inherit; font-size: 12px; line-height: 15px; cursor: pointer; }
 .keys-leave span { overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-underline-offset: 2px; }

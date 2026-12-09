@@ -112,7 +112,18 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown, onEd
   const leave = el("button", { class: "keys-leave", type: "button", hidden: true }, [el("kbd", { class: "keycap", text: "Esc" }), el("span")]);
   leave.addEventListener("click", () => paper.blur());
   const dest = el("div", { class: "keys-dest", "aria-live": "polite" }, [to]);
-  const sub = el("div", { class: "keys-sub" }, [note, typedEl, leave]);
+  // a quiet hint while nothing else is to be said, so that the second line is never empty
+  const hint = el("span", { class: "keys-hint" });
+  /** each destination's hint @type {Record<Destination, () => string>} */
+  const hints = {
+    tty: () => t("keys.hint.read"),
+    "tty-unread": () => "",
+    console: () => t("keys.hint.read"),
+    "console-unread": () => "",
+    field: () => t("keys.hint.field"),
+    controls: () => t("keys.hint.controls"),
+  };
+  const sub = el("div", { class: "keys-sub" }, [note, typedEl, hint, leave]);
   const line = el("div", { class: "keys-line" }, [dest, sub]);
   // Edit keys: the bindings, the key tester and each program's start (design/controls.md §5)
   const edit = el("button", { class: "strip-mini", type: "button" }, [icon("tune")]);
@@ -250,7 +261,10 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown, onEd
       dest.title = to.textContent + (d === "console-unread" ? ` · ${t("keys.unread")}` : "");
       note.hidden = d !== "console-unread";
       leave.hidden = !back;
-      typedEl.hidden = !!back;
+      typedEl.hidden = !!back || !extra;
+      hint.textContent = hints[d]();
+      hint.hidden = !!back || !!extra || !hint.textContent;
+      sub.title = back ? "" : [note.hidden ? "" : note.textContent, extra || hint.textContent].filter(Boolean).join(" ");
       if (back) {
         /** @type {HTMLElement} */ (leave.lastElementChild).textContent = back === "controls" ? t("keys.leave.controls") : t("keys.leave.console");
         setTip(leave, t("keys.leave.tip"));
