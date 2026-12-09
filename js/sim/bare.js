@@ -13,6 +13,7 @@
 import { Avg1 } from "./avg1.js";
 import { CYLINDER_SECTORS, Dms2, PACK_FULL_WORDS, SECTOR_WORDS, sessionPack } from "./dms2.js";
 import { TtyLine } from "./ttyline.js";
+import { assemble } from "./adept.js";
 import { assembleOp } from "./dpr2.js";
 
 /** The console's alphanumeric keyboard (ANK2), channel 6, through its pivot (DPR2BD; AMRMX). */
@@ -60,7 +61,7 @@ export const LIFE_SECTOR = 34 * CYLINDER_SECTORS + 90;
  * arguments after the call, and with none (a +0 word there) keeps its own gravity, torpedo and
  * the like. Entered by our loader, with the return into AMRMX's main loop, it took three of
  * AMRMX's instructions for them, and its star pushed the ships away (2026-12-08).
- * @typedef {{ file: string; sector?: number; entry?: number; tape?: boolean; call?: string; dials?: Record<number, number> }} Game
+ * @typedef {{ file: string; sector?: number; entry?: number; tape?: boolean; call?: string; dials?: Record<number, number>; source?: boolean; origin?: number }} Game
  * @type {Record<string, Game>}
  */
 export const GAMES = {
@@ -68,8 +69,10 @@ export const GAMES = {
   spcwr: { file: "SPCWR", sector: 0o1451, entry: 0o1266, call: "SPCWR!" },
   qubic: { file: "QUBIC", sector: 0o1040, entry: 0o222, dials: { 0: 0.12, 1: 0.08, 3: 0.6 } },
   brose: { file: "BROSE", tape: true, call: "BROSE(7,500,3)!" },
+  // ours, not NCSU's: assembled from programs/ by our ADEPT and entered as the dumps are (R26)
+  lpen: { file: "LPEN", source: true, origin: 0o1000 },
 };
-/** @typedef {"life" | "spcwr" | "qubic" | "brose"} GameId */
+/** @typedef {"life" | "spcwr" | "qubic" | "brose" | "lpen"} GameId */
 /** A dump's first record is its descriptor (two words at 70730, and the name and bounds at 70732), not core to load. */
 const DESCRIPTOR = [0o70730, 0o70732];
 /**
@@ -139,6 +142,8 @@ export class Bare {
     const cpu = agt.cpu;
     this.avg = new Avg1(cpu, agt.array);
     this.avg.clear();
+    // the machine's one light pen, pointed by the page: AVG1 sees the pen DSPLY sees (R26)
+    this.avg.pen = agt.dsply.pen;
     /** The console keyboard: keys waiting, the one held down (7 bits, 0 for none), when it is let
      * go and when the next may be pressed; and whether typing goes to it (AMRMX started with
      * keyboard 1 in BR) or to the Teletype. */
@@ -209,9 +214,32 @@ export class Bare {
    * @returns {number} the records loaded
    */
   startDump(sector, entry) {
+    const n = this.restore(dumpRecords(this.disk.pack, sector));
+    this.enter(entry);
+    return n;
+  }
+
+  /**
+   * Starts one of the simulator's own programs under AMRMX as startDump starts a game: its source
+   * assembled into core by our ADEPT, and entered at its first word, which is given the return to
+   * the monitor (LPEN, R26).
+   * @param {string} src ADEPT
+   * @param {number} origin where it is assembled, and its entry word
+   */
+  startSource(src, origin) {
+    const r = assemble(this.agt.core, src, origin);
+    if (r.errors.length) throw new Error(r.errors.map((e) => `line ${e.line}: ${e.message}`).join("; "));
+    this.enter(origin);
+  }
+
+  /**
+   * Enters a program in core as AMRMX calls one: its entry word given the return to the monitor,
+   * the processor on at the word after it, no interrupt pending or open.
+   * @param {number} entry
+   */
+  enter(entry) {
     const cpu = this.agt.cpu;
     const core = this.agt.core;
-    const n = this.restore(dumpRecords(this.disk.pack, sector));
     core.write(entry, (Math.floor(core.read(entry) / 0o100000) & 0o77777) * 0o100000 + MONITOR_RETURN);
     // entered with no arguments: a FORTRAN main program, QUBIC's, reports ARGUMENT ERROR if AR's
     // lower half is not +0 (its run-time library, 4EROR)
@@ -220,7 +248,6 @@ export class Bare {
     cpu.pri.pending.clear();
     cpu.pri.service = [];
     cpu.pri.frozen = false;
-    return n;
   }
 
   /**

@@ -12,7 +12,7 @@ import { PACK_URL, TAPE_URL } from "./aboutData.js";
 import { dumpOf, readTape } from "../sim/amostape.js";
 import { Agt30, FAST_US_PER_CHAR } from "../sim/agt.js";
 import { tickUs } from "../sim/frameclock.js";
-import { fromPack, readPrograms } from "../sim/programs.js";
+import { fromPack, ncsu, readPrograms } from "../sim/programs.js";
 import { timeXform } from "../sim/xform.js";
 import { Controls, STORAGE_KEY } from "./controls.js";
 import { openBindings } from "./bindings.js";
@@ -338,7 +338,7 @@ async function start() {
         label: t(`program.${p.id}.title`),
         checked: p === program,
         run: () => load(p),
-        divider: i === 0 || fromPack(all[i - 1]) !== fromPack(p) ? t(fromPack(p) ? "programs.group.ncsu" : "programs.group.ours") : undefined,
+        divider: i === 0 || ncsu(all[i - 1]) !== ncsu(p) ? t(ncsu(p) ? "programs.group.ncsu" : "programs.group.ours") : undefined,
       })),
     ]),
   );

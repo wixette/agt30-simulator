@@ -1,0 +1,358 @@
+[ LPEN: THE LIGHT PEN AT REGISTER LEVEL, UNDER AMRMX (OURS; R26).  NO
+[ PROGRAM OF NCSU'S THAT SURVIVES READS THE PEN; THIS ONE SHOWS WHAT THE
+[ HARDWARE GAVE ONE: PEN 1 IS ENABLED BY D10 BIT 10; SEEING THE BEAM, IT
+[ SETS ITS HIT BIT (IC 16 HERE) AND INTERRUPTS WITH JPSR'I 77760, AND THE
+[ PROGRAM RESETS THE BIT (SRM5 LPN1).  WHICH WORD WAS BEING DRAWN IS IN
+[ THE END-OF-VECTOR PIVOT, 77756, AND WHICH LIST IN LI.
+[
+[ THE PICTURE IS SIX LISTS, DRAWN IN TURN, EACH ENDING WITH THE END-OF-
+[ LIST FLAG, ONE FRAME A TICK OF THE DISPLAY CLOCK (120 A SECOND):
+[   0 HOME, A MOVE;  1-3 A SQUARE, A TRIANGLE, A DIAMOND;  4 THE TRAIL;
+[   5 THE TRACKING CROSS, PLACED BY THE ARRAY'S DX AND DY.
+[ A HIT ON A SHAPE PICKS IT, AND IT BLINKS.  A HIT ON AN ARM OF THE CROSS
+[ MOVES IT TOWARD THE PEN, SO THAT IT FOLLOWS THE PEN HELD ON IT; ITS
+[ CENTER IS BLANK, SO THAT IT STAYS PUT UNDER A PEN THAT DOES NOT MOVE.
+[ ONE HIT A FRAME: THE CLOCK RESETS THE HIT BIT AS IT STARTS ONE.
+[ FUNCTION KEY 0 CLEARS THE TRAIL AND THE PICK; KEY 1 TURNS THE TRAIL
+[ ON OR OFF.  THE DEMO DOES NOT RETURN: PULSE 1 GOES BACK TO AMRMX.
+[
+[ COORDINATES: A VECTOR WORD HOLDS X AND Y AS 14-BIT FRACTIONS OF FULL
+[ SCALE (10 INCHES), 819 AN INCH; DX, DY, CX AND CY ARE 15-BIT, 1638.
+
+MACRO V (X, Y, D)                [ A VECTOR WORD: X, Y, DRAW (1) OR MOVE
+ ((X&37777)!H!B) + ((Y&37777)!B) + D
+ENDM
+MACRO VE (X, Y, D)               [ AND THE LAST OF A LIST
+ ((X&37777)!H!B) + 100000 + ((Y&37777)!B) + D
+ENDM
+
+[ START (P): START LIST LI, THE ARRAY PLACING IT AT THE ORIGIN, OR, THE
+[ CROSS, AT CX, CY.  P IS A WORD OF SCRATCH.
+MACRO START (P)
+        MDAR LI
+        MDAS'F MSK
+        ARMD P
+        MDAR CX
+        MDAR'A'I P              [ CX'S LOWER HALF FOR THE CROSS, ELSE 0
+        MDAR'O KDX
+        ARMX                    [ TO DX, REGISTER 15
+        MDAR CY
+        MDAR'A'I P
+        MDAR'O KDY
+        ARMX                    [ TO DY, 16
+        MDAR LI
+        MDAS'F LST
+        ARMD P
+        MDAR'I P
+        ARMD 77756              [ THE PIVOT: MDXY, THE LIST'S FIRST WORD
+        MDIR 77756              [ AND THE FIRST VECTOR
+ENDM
+
+[ BUILD (T): AR = A VECTOR WORD TO CX, CY, MOVE, NOT LAST.  T IS SCRATCH.
+MACRO BUILD (T)
+        MDAR CX
+        MDAR'A K14
+        ARAR'H                  [ X TO THE UPPER HALF
+        ARMD T
+        MDAR CY
+        MDAR'A K14
+        MDAR'O T
+ENDM
+
+LPEN:   0                       [ AMRMX'S RETURN, NOT TAKEN
+        FPRI
+        MDIC'A ICINI            [ IC 10 CLEAR, D07 TO THE ARRAY; NO HIT
+        MDAR'L; EOL
+        ARMD 77757              [ THE END-OF-LIST PIVOT
+        MDAR'L; CLK
+        ARMD 77755              [ THE DISPLAY CLOCK'S
+        MDAR'L; PEN
+        ARMD 77760              [ THE PEN'S
+        MDMX'L; 100!H           [ THE ARRAY RESET: IDENTITY, AT THE ORIGIN
+        ARMD'O TON              [ THE TRAIL ON
+        ARMD'O DONE             [ THE FIRST TICK STARTS A FRAME
+        MD10'L; 61420!H         [ ON, THE CLOCK, SCOPE 1, PEN 1
+        UPRI
+IDLE:   JUMP IDLE               [ ALL THE REST IS DONE BY INTERRUPTS
+
+[ THE DISPLAY CLOCK, 120 A SECOND: THE KEYS, THE TRAIL, THE NEXT FRAME.
+CLK:    0
+        ARMD C.AR
+        MDAR FR
+        MDAS'F 1
+        ARMD FR
+        FPRI                    [ S5 GIVES THE FUNCTION KEYS WITH IC 9 SET
+        MDIC'O ICK9
+        S5AR
+        MDIC'A NOT9
+        UPRI
+        ARMD KEYS
+        MDAR'N OLD
+        MDAR'A KEYS             [ THE KEYS JUST PRESSED
+        ARMD NEW
+        MDAR KEYS
+        ARMD OLD
+        MDAR NEW
+        JPAN C.CLR              [ KEY 0, BIT 0
+C.K1:   MDAR NEW
+        ARAR'B
+        JPAN C.TOG              [ KEY 1
+        JUMP C.TRL
+C.CLR:  MDAR K7
+        ARMD SEL                [ NO SHAPE PICKED
+        BUILD (C.W)
+        MDAR'O KEOL
+        ARMD TRL                [ THE TRAIL: A MOVE TO THE CROSS, ALONE
+        MDAR K1
+        ARMD TN
+        ARMD TD
+        MDAR ZERO
+        ARMD MOVED              [ AND NOTHING TO ADD TO IT YET
+        JUMP C.K1
+C.TOG:  MDAR'N TON
+        ARMD TON
+        MDAR ZERO
+        ARMD TD                 [ THE NEXT POINT A MOVE
+[ A POINT ON THE TRAIL EVERY FOURTH TICK, IF THE CROSS HAS MOVED
+C.TRL:  MDAR FR
+        MDAR'A K3
+        JPLS C.FRM
+        MDAR TON
+        JPAN C.T1
+        JUMP C.FRM
+C.T1:   MDAR MOVED
+        JPAN C.T2
+        JUMP C.FRM
+C.T2:   MDAR TN
+        MDAS'N'F TMAX-1
+        JPAN C.T3               [ ROOM LEFT
+        JUMP C.FRM
+C.T3:   MDAR ZERO
+        ARMD MOVED
+        BUILD (C.W)
+        MDAR'O TD
+        MDAR'O KEOL
+        ARMD C.W                [ THE NEW LAST WORD
+        MDAR TN
+        MDAS'F TRL
+        ARMD C.P
+        MDAR C.W
+        ARMD'I C.P
+        MDAR C.P
+        MDAS'N'F 1
+        ARMD C.P
+        MDAR'I C.P
+        MDAR'A NOEOL
+        ARMD'I C.P              [ THE ONE BEFORE NOT LAST NOW
+        MDAR TN
+        MDAS'F 1
+        ARMD TN
+        MDAR K1
+        ARMD TD
+[ THE NEXT FRAME, IF THE LAST IS DONE
+C.FRM:  MDAR DONE
+        JPAN C.GO
+        JUMP C.OUT
+C.GO:   MDAR ZERO
+        ARMD DONE
+        ARMD LI
+        MDIC'A NOHIT            [ THE PEN'S HIT BIT RESET
+        START (C.P)
+C.OUT:  MDAR C.AR
+        JUMP'I CLK
+
+[ THE END OF A LIST: THE NEXT, BUT THE PICKED SHAPE HALF THE TIME.
+EOL:    0
+        ARMD E.AR
+        MDAR LI
+E.NXT:  MDAS'F 1
+        ARMD LI
+        MDAS'N'F NL-1
+        JPAN E.GO
+        ARMD'O DONE             [ ALL DRAWN: THE CLOCK STARTS THE NEXT
+        JUMP E.OUT
+E.GO:   MDAR LI
+        MDXO SEL
+        JPLS E.ST               [ NOT THE PICKED SHAPE
+        MDAR FR
+        MDAR'A BLINK
+        JPLS E.SKP              [ ITS DARK HALF
+        JUMP E.ST
+E.SKP:  MDAR LI
+        JUMP E.NXT
+E.ST:   START (E.P)
+E.OUT:  MDAR E.AR
+        JUMP'I EOL
+
+[ THE PEN: A SHAPE IS PICKED; THE CROSS MOVES BY THE STEP FOR THE WORD
+[ BEING DRAWN; THE TRAIL IS IGNORED.
+PEN:    0
+        ARMD P.AR
+        MDAR LI
+        MDAS'N'F 4              [ LI - 4: NEGATIVE BUT FOR THE CROSS
+        JPAN P.SHP
+        MDAR 77756
+        MDAR'A LO15             [ THE WORD BEING DRAWN
+        MDAS'N'F CRS
+        MDAS'F DXT
+        ARMD P.P
+        MDAR'I P.P
+        MDAE CX
+        ARMD CX
+        MDAR P.P
+        MDAS'F DYT-DXT
+        ARMD P.P
+        MDAR'I P.P
+        MDAE CY
+        ARMD CY
+        ARMD'O MOVED
+        JUMP P.OUT
+P.SHP:  MDAR LI
+        MDAS'N'F 3              [ LI - 3: NEGATIVE FOR A SHAPE
+        JPAN P.PCK
+        JUMP P.OUT
+P.PCK:  MDAR LI
+        ARMD SEL
+P.OUT:  MDAR P.AR
+        JUMP'I PEN
+
+NL = 6                          [ LISTS
+TMAX = 300.                     [ WORDS OF TRAIL
+C.AR:   0
+C.P:    0
+C.W:    0
+E.AR:   0
+E.P:    0
+P.AR:   0
+P.P:    0
+FR:     0                       [ TICKS
+LI:     0                       [ THE LIST BEING DRAWN
+DONE:   0                       [ -0 WHEN A FRAME IS DONE
+SEL:    7                       [ THE SHAPE PICKED, 1-3
+KEYS:   0
+OLD:    0
+NEW:    0
+TON:    0                       [ -0 WHEN THE TRAIL IS ON
+TD:     1                       [ THE NEXT POINT'S DRAW BIT
+TN:     1                       [ WORDS IN THE TRAIL
+MOVED:  0                       [ -0 WHEN THE CROSS HAS MOVED
+CX:     3277.                   [ THE CROSS'S CENTER, 2 INCHES RIGHT
+CY:     0
+ZERO:   0
+K1:     1
+K3:     3
+K7:     7
+BLINK:  20                      [ 16 TICKS ON, 16 OFF
+K14:    77776                   [ A 15-BIT VALUE'S TOP 14 BITS
+LO15:   77777
+KEOL:   100000                  [ THE END-OF-LIST FLAG
+NOEOL:  -100000
+KDX:    15!H
+KDY:    16!H
+ICK9:   40!H                    [ IC 9
+NOT9:   -(40!H)
+NOHIT:  -20000                  [ IC 16
+ICINI:  -(20!H + 20000)         [ IC 10 AND 16
+LST:    MDXY HOME               [ THE LISTS
+        MDXY SQ
+        MDXY TRI
+        MDXY DIA
+        MDXY TRL
+        MDXY CRS
+MSK:    0                       [ WHICH THE ARRAY MOVES: THE CROSS
+        0
+        0
+        0
+        0
+        77777
+HOME:   VE (0, 0, 0)
+SQ:     V (-3768., 2540., 0)    [ A SQUARE
+        V (-2785., 2540., 1)
+        V (-2785., 1556., 1)
+        V (-3768., 1556., 1)
+        VE (-3768., 2540., 1)
+TRI:    V (-3277., 573., 0)     [ A TRIANGLE
+        V (-2785., -410., 1)
+        V (-3768., -410., 1)
+        VE (-3277., 573., 1)
+DIA:    V (-3277., -1475., 0)   [ A DIAMOND
+        V (-2703., -2048., 1)
+        V (-3277., -2621., 1)
+        V (-3850., -2048., 1)
+        VE (-3277., -1475., 1)
+CRS:    V (147., 0., 0)         [ THE CROSS: EIGHT ARMS, TWO STROKES EACH
+        V (270., 0., 1)
+        V (492., 0., 1)
+        V (0., 147., 0)
+        V (0., 270., 1)
+        V (0., 492., 1)
+        V (-147., 0., 0)
+        V (-270., 0., 1)
+        V (-492., 0., 1)
+        V (0., -147., 0)
+        V (0., -270., 1)
+        V (0., -492., 1)
+        V (104., 104., 0)
+        V (191., 191., 1)
+        V (348., 348., 1)
+        V (-104., 104., 0)
+        V (-191., 191., 1)
+        V (-348., 348., 1)
+        V (-104., -104., 0)
+        V (-191., -191., 1)
+        V (-348., -348., 1)
+        V (104., -104., 0)
+        V (191., -191., 1)
+        VE (348., -348., 1)
+DXT:    0.                      [ HOW FAR A HIT ON EACH WORD MOVES IT, X
+        49.
+        246.
+        0.
+        0.
+        0.
+        0.
+        -49.
+        -246.
+        0.
+        0.
+        0.
+        0.
+        35.
+        174.
+        0.
+        -35.
+        -174.
+        0.
+        -35.
+        -174.
+        0.
+        35.
+        174.
+DYT:    0.                      [ AND Y
+        0.
+        0.
+        0.
+        49.
+        246.
+        0.
+        0.
+        0.
+        0.
+        -49.
+        -246.
+        0.
+        35.
+        174.
+        0.
+        35.
+        174.
+        0.
+        -35.
+        -174.
+        0.
+        -35.
+        -174.
+TRL:    VE (1638., 0, 0)        [ THE TRAIL, FROM THE CROSS'S START
+        REPEAT TMAX-1
+        0
+        ENDR

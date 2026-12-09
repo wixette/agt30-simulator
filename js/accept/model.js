@@ -13,7 +13,7 @@ import { arrayNotes, turnAngles } from "../view/arraynotes.js";
 import { flipBit, mdacBranches, mdacSum } from "../view/mdac.js";
 import { framePoints } from "../view/arrayview.js";
 import { timeXform } from "../sim/xform.js";
-import { ARRAY_RUN, Avg1, EOLPV, EOVPV, SELECTOR_REG } from "../sim/avg1.js";
+import { ARRAY_RUN, Avg1, EOLPV, EOVPV, IC_PEN_HIT, LPPV, PEN_CHANNEL, SELECTOR_REG } from "../sim/avg1.js";
 import { dumpRecords } from "../sim/bare.js";
 import { seekTime } from "../sim/dms2.js";
 import { AROPV, assembleOp, CHANNEL, disassemble, Dpr2, onesAdd, OPS, PIPVT, rotl, TIME } from "../sim/dpr2.js";
@@ -23,7 +23,7 @@ import { AM, BY_NAME, COND, CONDITION, Core, decode, DT, WINDOW } from "../sim/i
 import { Teletype } from "../sim/teletype.js";
 import { BIT_PIVOT, BIT_US, LAST_PIVOT, SENSE_LINE, TtyLine, TTY_CHANNEL } from "../sim/ttyline.js";
 import { vectorTime } from "../sim/vecgen.js";
-import { bits, fromAngle, fromFrac, fromOnes15, hi, lo, oct, toFrac, toOnes15, word } from "../sim/words.js";
+import { M30, bits, fromAngle, fromFrac, fromOnes15, hi, lo, oct, toFrac, toOnes15, word } from "../sim/words.js";
 import { packText } from "../sim/amoscode.js";
 import { equal, load, near, ok, typeAndRun } from "./check.js";
 
@@ -1110,6 +1110,62 @@ export const MODEL_CHECKS = [
       equal(oct(lo(core.read(EOVPV)), 5), "02005", "the pointer stepped through the list, AVG1 asking for each word");
       equal(cpu.pri.served.get(11) ?? 0, 4, "three requests for words and the end of list, on channel 11");
       equal(oct(lo(core.read(0o3000)), 5), "01006", "the end-of-list routine was called from the idle loop");
+    },
+  },
+  {
+    id: "AVG-9",
+    title: "The light pen: enabled by D10 bit 10, its switch down, it sees the beam pass, sets its hit bit (IC 16) and interrupts with JPSR'I 77760 on channel 10, once until the program resets the bit (SRM5 LPN1; R26)",
+    run() {
+      /**
+       * A list refreshed for ever, one line across the pen, and a pen routine that counts.
+       * @param {number} d10 D10's upper half
+       * @param {boolean} reset whether the pen routine resets the hit bit
+       */
+      const trial = (d10, reset) => {
+        const { core, cpu, avg, run } = bareAvg();
+        const list = [vword(0.1, 0.3, false, false), vword(0.5, 0.3, true, true)];
+        list.forEach((w, i) => core.write(0o2000 + i, w));
+        core.write(EOVPV, assembleOp("MDXY", 0o2000));
+        // the end of the list starts it again
+        core.write(EOLPV, 0o3000);
+        core.write(0o3001, assembleOp("MDAR", 0o3005));
+        core.write(0o3002, assembleOp("ARMD", EOVPV));
+        core.write(0o3003, assembleOp("MDIR", EOVPV));
+        core.write(0o3004, assembleOp("JUMP", 0o3000, { I: true }));
+        core.write(0o3005, assembleOp("MDXY", 0o2000));
+        // the pen's routine, through its pivot
+        core.write(LPPV, 0o4000);
+        core.write(0o4001, reset ? assembleOp("MDIC", 0o4003, { A: true }) : assembleOp("NOOP", 0));
+        core.write(0o4002, assembleOp("JUMP", 0o4000, { I: true }));
+        core.write(0o4003, M30 - 2 ** (29 - IC_PEN_HIT));
+        core.write(0o1000, assembleOp("MD10", 0, { L: true }));
+        core.write(0o1001, word(d10, 0));
+        core.write(0o1002, assembleOp("MDIR", EOVPV));
+        core.write(0o1003, assembleOp("JUMP", 0o1003));
+        cpu.LC = 0o1000;
+        Object.assign(avg.pen, { x: 3, y: 3, pressed: true });
+        run(3000);
+        const segs = avg.take();
+        return { served: cpu.pri.served.get(PEN_CHANNEL) ?? 0, hit: avg.penHit, segs, at: core.read(0o4000) };
+      };
+      const on = trial(0o60420, false);
+      equal(on.served, 1, "pen enabled: one hit, the bit left set");
+      ok(on.hit, "its hit bit set in IC");
+      const lines = on.segs.filter((g) => g.vis);
+      ok(lines.length > 3, "the line drawn again and again");
+      const again = trial(0o60420, true);
+      ok(again.served >= lines.length - 2, `resetting the bit, a hit each time the line passes (${again.served} for ${lines.length})`);
+      equal(trial(0o60400, true).served, 0, "pen not enabled: no hit");
+      const { cpu, avg, run, core } = bareAvg();
+      core.write(0o1000, assembleOp("MD10", 0, { L: true }));
+      core.write(0o1001, word(0o60420, 0));
+      core.write(0o1002, assembleOp("MDXY", 0o2000));
+      core.write(0o1003, assembleOp("JUMP", 0o1003));
+      core.write(0o2000, vword(0.5, 0.3, true, true));
+      Object.assign(avg.pen, { x: 3, y: 3, pressed: false });
+      cpu.LC = 0o1000;
+      run(200);
+      equal(cpu.pri.served.get(PEN_CHANNEL) ?? 0, 0, "switch up: no hit");
     },
   },
   {

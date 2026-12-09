@@ -28,6 +28,7 @@
  * @property {string[]} reconstructions the R entries it rests on
  * @property {import("./bare.js").GameId} [game] one of NCSU's games on the system pack, started under AMRMX instead of typed (U19)
  * @property {boolean} [by] its author named by someone who was there, in their words (program.<id>.by), cited on its card (NE26)
+ * @property {boolean} [ours] one of the simulator's own programs, though run under AMRMX as a game is (LPEN)
  * @property {"keyboard" | "teletype"} [monitor] AMRMX itself, booted from the system pack, reading its statements from the console keyboard or the Teletype as BR bit 14 chooses (U19)
  */
 
@@ -35,6 +36,7 @@
  * @typedef {object} Manifest
  * @property {string[]} resident files assembled into core at start (R15)
  * @property {string[]} store files in the monitor's store, for ADEPT ("NAME")!
+ * @property {string[]} amrmx the simulator's own programs that run under AMRMX, as NCSU's games do (LPEN)
  * @property {Program[]} programs
  */
 
@@ -47,16 +49,23 @@ export async function readPrograms(read) {
   const manifest = /** @type {Manifest} */ (JSON.parse(await read("index.json")));
   /** @type {Record<string, string>} */
   const sources = {};
-  const names = [...manifest.resident, ...manifest.store];
+  const names = [...manifest.resident, ...manifest.store, ...manifest.amrmx];
   const texts = await Promise.all(names.map((n) => read(`${n}.adept`)));
   names.forEach((n, i) => (sources[n] = texts[i]));
   return { manifest, sources };
 }
 
 /**
- * Whether a program is NCSU's, run from the system pack under AMRMX (or AMRMX itself), rather
- * than the simulator's own, typed to its monitor.
+ * Whether a program runs from the system pack under AMRMX (or is AMRMX itself), rather than typed
+ * to the simulator's own monitor: NCSU's, or one of ours written for AMRMX (LPEN).
  * @param {Program} p
  * @returns {boolean}
  */
 export const fromPack = (p) => Boolean(p.game || p.monitor);
+
+/**
+ * Whether a program is NCSU's, for the Programs menu's groups.
+ * @param {Program} p
+ * @returns {boolean}
+ */
+export const ncsu = (p) => fromPack(p) && !p.ours;

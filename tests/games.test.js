@@ -381,3 +381,53 @@ describe("NCSU's games", () => {
     });
   }
 });
+
+describe("The light pen, our program under AMRMX (R26)", () => {
+  /** A word of LPEN's by its name, and CX or CY in inches. */
+  const at = (/** @type {import("../js/sim/agt.js").Agt30} */ agt, /** @type {string} */ name) => agt.core.read(/** @type {number} */ (agt.core.symbols.get(name)));
+  const inches = (/** @type {number} */ w) => {
+    const lo = w & 0o77777;
+    return (lo & 0o40000 ? -(0o77777 - lo) : lo) / 1638.4;
+  };
+
+  it("draws its six lists a tick of the display clock; the pen picks a shape and drags the cross, which leaves a trail; key 0 clears it; PULSE 1 returns to AMRMX", () => {
+    const { agt, bare, run } = start("lpen");
+    run(3000);
+    assert.equal(agt.cpu.stopped ?? null, null, "nothing unknown executed");
+    assert.equal((bare.avg.mode >> 4) & 1, 1, "pen 1 enabled: D10 bit 10");
+    const v0 = bare.avg.vectors;
+    run(1000);
+    assert.ok(Math.abs(bare.avg.vectors - v0 - 4800) < 100, `40 vectors a frame, 120 frames a second (${bare.avg.vectors - v0})`);
+    // the triangle's right edge, from (-4, 0.7) to (-3.4, -0.5)
+    agt.pen(-3.7, 0.1, true);
+    run(100);
+    agt.pen(0, 0, false);
+    assert.equal(at(agt, "SEL"), 2, "the triangle picked");
+    const drawn = () => {
+      const n = bare.avg.vectors;
+      run(300);
+      return bare.avg.vectors - n;
+    };
+    assert.ok(drawn() < 4800 * 0.3, "and blinking: drawn half the time");
+    // the cross, at (2, 0), dragged to (3, 1) on its arm
+    for (let k = 0; k <= 40; k++) {
+      agt.pen(2.2 + k * 0.02, k * 0.025, true);
+      run(20);
+    }
+    agt.pen(0, 0, false);
+    assert.ok(Math.hypot(inches(at(agt, "CX")) - 3, inches(at(agt, "CY")) - 1) < 0.25, `the cross followed the pen (${inches(at(agt, "CX")).toFixed(2)}, ${inches(at(agt, "CY")).toFixed(2)})`);
+    assert.ok(at(agt, "TN") > 10, `and left a trail (${at(agt, "TN")} words)`);
+    agt.setKey(0, true);
+    run(50);
+    agt.setKey(0, false);
+    run(50);
+    assert.equal(at(agt, "TN"), 1, "key 0 cleared the trail");
+    assert.equal(at(agt, "SEL"), 7, "and the pick");
+    agt.setPulse1(true);
+    run(100);
+    agt.setPulse1(false);
+    run(2000);
+    assert.ok(bare.ready(), "PULSE 1: AMRMX waits for a statement");
+    assert.equal((bare.avg.mode >> 4) & 1, 0, "and the pen is off");
+  });
+});

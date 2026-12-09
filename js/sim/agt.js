@@ -50,8 +50,6 @@ export const RESIDENT = ["RVCD", "DIALS", "PENHT", "A", "CUBE", "TUND", "RAND"];
 /** The function keys (FNS1), and the dials (VCD1). */
 export const KEYS = 16;
 export const DIALS = 6;
-/** The light pen's field of view at the screen, inches: its aperture (est). */
-export const PEN_APERTURE_IN = 0.15;
 
 /**
  * A routine on the CLOCK chain: DPR-2 code from ROUTINE until EXIT (DSPLY p. 9).
@@ -115,11 +113,12 @@ export class Agt30 extends Terminal {
     this.monitor = new Monitor(this);
     this.typeout = (/** @type {string} */ text) => this.print(text);
     this.dsply.machine = (addr) => this.callRoutine(addr);
-    this.dsply.pen.aperture = PEN_APERTURE_IN;
     /** The processor's operator's control panel (R21). */
     this.panel = new Panel(this);
     /** @type {Bare | null} the real monitor booted from the pack, with the devices it drives; null for the simulator's own (U19) */
     this.bare = null;
+    /** @type {Sources} every file in programs/, by name (boot) */
+    this.sources = {};
     this.cpu.breakAt = MONITOR_ENTRY;
   }
 
@@ -143,7 +142,10 @@ export class Agt30 extends Terminal {
       at = r.end;
     }
     if (at > CALL_AREA) throw new Error("the resident programs run into the monitor");
-    for (const [name, src] of Object.entries(sources)) if (!RESIDENT.includes(name)) agt.monitor.files.set(name, src);
+    // the programs run under AMRMX (LPEN) are kept for startGame, not put in the monitor's store
+    agt.sources = sources;
+    const underAmrmx = new Set(Object.values(GAMES).flatMap((g) => (g.source ? [g.file] : [])));
+    for (const [name, src] of Object.entries(sources)) if (!RESIDENT.includes(name) && !underAmrmx.has(name)) agt.monitor.files.set(name, src);
     // PULSE 1's pivot leads back to the monitor, so the PRI switches' usual MDIR 77776 does (R21)
     agt.core.write(PULSE1_PIVOT, assembleOp("JUMP", MONITOR_ENTRY));
     agt.monitor.loadAt = USER_AT;
@@ -192,7 +194,13 @@ export class Agt30 extends Terminal {
     // which goes through them, would never print
     this.bootPack(pack);
     const bare = /** @type {Bare} */ (this.bare);
-    if (g.call) {
+    if (g.source) {
+      // ours, assembled from programs/ (LPEN): started as a dump is, once AMRMX has the date
+      const src = this.sources[g.file];
+      if (src === undefined) throw new Error(`${g.file}: no source`);
+      this.type(`${from.date ?? "1/1/76"}\r`);
+      bare.atPrompt(() => bare.startSource(src, /** @type {number} */ (g.origin)));
+    } else if (g.call) {
       // from the games tape (BROSE), or from the pack (Space War)
       const records = g.tape ? from.tape : g.sector !== undefined ? dumpRecords(pack, g.sector) : undefined;
       if (!records) throw new Error(`${g.file}: no tape`);

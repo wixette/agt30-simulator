@@ -15,6 +15,7 @@
 // and transforms the next. A vector starts when both are ready.
 
 import { HybridArray } from "./array.js";
+import { LightPen } from "./lpn1.js";
 import { Core, decode } from "./image.js";
 import { CLAMP_IN, depthIntensity, INCH_PER_FS, SHORT_US, shortStroke, vectorTime, zm } from "./vecgen.js";
 import { bits, fromAngle, fromFrac, fromOnes15, hi, lo, M15, oct, toFrac } from "./words.js";
@@ -169,7 +170,8 @@ export class Dsply {
     /** @type {MachineCall | null} runs DPR-2 code for a JSR item whose routine has no stand-in */
     this.machine = null;
     /** The light pen: where it points (inches) and whether its fingertip switch is pressed. */
-    this.pen = { x: 0, y: 0, pressed: false, aperture: 0.15 };
+    /** The light pen (lpn1.js), the machine's one, which AVG1 shares under AMRMX. */
+    this.pen = new LightPen();
     /** @type {{ item: number; image: number }[]} the pen-hit table, newest last (16 entries, p. 30) */
     this.penHits = [];
     /** @type {{ x: number; y: number; z?: number; zf?: number }} the beam (inches; z also as a fraction), where the last vector left it */
@@ -368,7 +370,7 @@ export class Dsply {
       vectors++;
       if (visible) {
         drawn++;
-        if (!penSeen && this.pen.pressed && this.srBit(SR.PE) && near(this.pen, from.x, from.y, x, y)) {
+        if (!penSeen && this.pen.pressed && this.srBit(SR.PE) && this.pen.sees(from.x, from.y, x, y) !== null) {
           penSeen = true;
           this.setSr(SR.PD, true);
           this.penHits.push({ item, image: imageAt });
@@ -681,22 +683,5 @@ export class Dsply {
  */
 export function from14(v) {
   return (v & 0o20000 ? -(~v & 0o37777) : v) / 0o20000;
-}
-
-/**
- * Whether the light pen sees a stroke: its aperture is within reach of the segment.
- * @param {{ x: number; y: number; aperture: number }} pen
- * @param {number} x0
- * @param {number} y0
- * @param {number} x1
- * @param {number} y1
- * @returns {boolean}
- */
-function near(pen, x0, y0, x1, y1) {
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const l2 = dx * dx + dy * dy;
-  const u = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((pen.x - x0) * dx + (pen.y - y0) * dy) / l2));
-  return Math.hypot(pen.x - (x0 + u * dx), pen.y - (y0 + u * dy)) <= pen.aperture;
 }
 

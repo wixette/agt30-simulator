@@ -6,7 +6,7 @@
 
 import { el, icon, setTip } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
-import { fromPack } from "../sim/programs.js";
+import { fromPack, ncsu as isNcsu } from "../sim/programs.js";
 import { REFERENCES } from "./aboutData.js";
 import { capOf } from "./controls.js";
 
@@ -36,8 +36,8 @@ export function renderProgramCard(host, p, sources, ops) {
         })(),
       ]);
     // in the Programs menu's groups: NCSU's software, then the simulator's own
-    const ncsu = ops.programs.filter(fromPack);
-    const ours = ops.programs.filter((q) => !fromPack(q));
+    const ncsu = ops.programs.filter(isNcsu);
+    const ours = ops.programs.filter((q) => !isNcsu(q));
     host.replaceChildren(
       el("div", { class: "program-card picking" }, [
         el("p", { class: "empty", text: t("program.none") }),
@@ -82,7 +82,7 @@ export function renderProgramCard(host, p, sources, ops) {
   host.replaceChildren(
     el("div", { class: "program-card" }, [
       el("div", { class: "program-head" }, [el("h2", { text: title }), unload]),
-      el("p", { class: "rebuilds", text: p.monitor ? t("program.original.monitor", { source: p.source }) : p.game ? t("program.original", { source: p.source }) : t("program.rebuilds", { source: p.source }) }),
+      el("p", { class: "rebuilds", text: p.monitor ? t("program.original.monitor", { source: p.source }) : p.ours ? t("program.ours.amrmx") : p.game ? t("program.original", { source: p.source }) : t("program.rebuilds", { source: p.source }) }),
       el("p", { text: t(`program.${p.id}.what`) }),
       by,
       el("h3", { text: t("program.use") }),
