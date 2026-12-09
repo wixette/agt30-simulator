@@ -344,7 +344,7 @@ async function start() {
     // the picture's frame period: DSPLY's, or, for a program that drives the display itself,
     // the one it keeps (AVG1's periodUs), so that the eye sums whole frames of it (R14)
     const period = (agt.bare && agt.bare.avg.periodUs) || tickUs(agt.rate);
-    stage.paint(agt, eyeWindowUs(period, runner.scale), runner.scale < 0.05);
+    stage.paint(agt, eyeWindowUs(period, runner.scale), runner.scale < 0.05, period);
     strip.update();
     syncSwitches(programCard, agt);
     tty.render();

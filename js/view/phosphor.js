@@ -18,17 +18,30 @@
 // shows the beam drawing, its trail fading with the phosphor.
 //
 // A P7-like phosphor, the default (R14), has two parts: a cool white flash that fades as above,
-// and a yellow-green afterglow that lasts a large part of a second. The afterglow is not summed
-// stroke by stroke (a second of strokes, drawn again on every repaint, would be too many): each
-// stroke leaves its glow in a layer that fades by exp(-dt / tau) as time passes (crt.js). A
-// stroke refreshed every period P adds d each time and settles at d / (1 - exp(-P / tau)).
+// and a yellow-green afterglow. P7's afterglow layer is a sulfide, and sulfide phosphors fade by
+// a power law, (1 + t / a)^-b, not exponentially (Kuhn 2002, eq. 6): a long tail, so that a
+// picture refreshed once a second still glows between refreshes, as M. Howard remembers it.
+//
+// The light computed here is linear; a screen's values are not. Drawn as they are, an afterglow
+// a twentieth of the flash would show as black, where an eye in a darkened room sees it plainly.
+// So the afterglow is shown encoded, its light to the power 1 / GAMMA (the flash, mostly at full
+// brightness, is drawn as before). A canvas cannot apply that curve pixel by pixel in every
+// browser (Safari has no canvas filter), so the afterglow is kept in display values: each stroke
+// leaves its glow, encoded, in a few layers that each fade exponentially and are summed when
+// shown, fitted to the encoded decay, (1 + t / a)^(-b / GAMMA) (crt.js). A stroke drawn again
+// where it was holds the level a picture refreshed at its period settles at; a new one, a single
+// refresh's glow. The afterglow is not summed stroke by stroke (a second of strokes, drawn again
+// on every repaint, would be too many).
 
 /**
  * @typedef {object} Afterglow
- * @property {number} tauUs its decay time constant (simulated microseconds)
+ * @property {number} aUs its power law's time, (1 + t / a)^-b (simulated microseconds)
+ * @property {number} b its power law's exponent, above 1 so that its light is finite
+ * @property {{ w: number; tauUs: number }[]} terms its encoded decay as layers fading
+ *   exponentially, weights summing to 1, fitted to (1 + t / a)^(-b / GAMMA)
  * @property {string} color the token of its color
  * @property {number} level how bright it is under a steady 40-frames-a-second picture, relative
- *   to the flash at full brightness
+ *   to the flash at full brightness (linear)
  */
 
 /**
@@ -45,7 +58,24 @@
  * (R14). P31-like green (the default to 0.0.5) and P4-like white for comparison.
  */
 export const PHOSPHORS = /** @type {Phosphor[]} */ ([
-  { id: "p7", tauUs: 100, color: "--phosphor-p7", glow: { tauUs: 150000, color: "--phosphor-p7-glow", level: 0.3 } },
+  {
+    id: "p7",
+    tauUs: 100,
+    color: "--phosphor-p7",
+    // to 10 % in 218 ms, P7's long class (100 ms to 1 s; Margolin after Whitaker), to 1 % in
+    // 1.2 s; the times and the layers' fit are ours
+    glow: {
+      aUs: 60000,
+      b: 1.5,
+      terms: [
+        { w: 0.4816, tauUs: 60000 },
+        { w: 0.3214, tauUs: 300000 },
+        { w: 0.197, tauUs: 2500000 },
+      ],
+      color: "--phosphor-p7-glow",
+      level: 0.3,
+    },
+  },
   { id: "p31", tauUs: 1500, color: "--phosphor-p31" },
   { id: "p4", tauUs: 300, color: "--phosphor-p4" },
 ]);
@@ -115,10 +145,50 @@ export function gainFor(p) {
   return 1.5 / steadyLight(STEADY_US, 0, p.tauUs, eyeWindowUs(STEADY_US, 1));
 }
 
+/** A screen's encoding of light: linear light to the power 1 / GAMMA is what it shows. */
+export const GAMMA = 2.2;
+
 /**
- * The glow a fresh stroke leaves, so that a steady 40-frames-a-second picture's afterglow
- * settles at its level.
+ * What a screen shows of linear light, 0 to 1.
+ * @param {number} light
+ * @returns {number}
+ */
+export const shown = (light) => Math.min(1, Math.max(0, light)) ** (1 / GAMMA);
+
+/**
+ * The afterglow's light a time after a stroke, relative to its light when fresh (linear).
+ * @param {Afterglow} g
+ * @param {number} tUs
+ * @returns {number}
+ */
+export const glowDecay = (g, tUs) => (1 + tUs / g.aUs) ** -g.b;
+
+/**
+ * The afterglow's encoded decay as its layers draw it: the sum of their exponentials.
+ * @param {Afterglow} g
+ * @param {number} tUs
+ * @returns {number}
+ */
+export const glowLayers = (g, tUs) => g.terms.reduce((sum, { w, tauUs }) => sum + w * Math.exp(-tUs / tauUs), 0);
+
+/**
+ * The afterglow of a stroke refreshed every period, just after a refresh, in units of one
+ * refresh's: the sum of the power law over the past refreshes, its tail integrated.
+ * @param {Afterglow} g
+ * @param {number} periodUs
+ * @returns {number}
+ */
+export function glowSteady(g, periodUs) {
+  const N = 4000;
+  let sum = 0;
+  for (let k = 0; k < N; k++) sum += glowDecay(g, k * periodUs);
+  return sum + ((g.aUs / periodUs) * (1 + (N * periodUs) / g.aUs) ** (1 - g.b)) / (g.b - 1);
+}
+
+/**
+ * The glow a fresh stroke leaves (linear), so that a steady 40-frames-a-second picture's
+ * afterglow settles at its level.
  * @param {Afterglow} g
  * @returns {number}
  */
-export const glowDeposit = (g) => g.level * (1 - Math.exp(-STEADY_US / g.tauUs));
+export const glowDeposit = (g) => g.level / glowSteady(g, STEADY_US);

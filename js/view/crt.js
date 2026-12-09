@@ -5,16 +5,29 @@
 // resolution Screen viewpoint and the 3D scope face's texture, and finds where the light pen
 // points.
 
-import { gainFor, glowDeposit, light, PHOSPHORS } from "./phosphor.js";
+import { gainFor, glowDeposit, glowSteady, light, PHOSPHORS, shown, STEADY_US } from "./phosphor.js";
 import { rgbOf, token } from "./theme.js";
 
 /** @typedef {import("../sim/dsply.js").Seg} Seg */
 /** @typedef {import("./phosphor.js").Phosphor} Phosphor */
 
-/** The afterglow's layer holds its light this many times over and is shown at a third: with
- * fading in steps to 0.75, a pixel that rounding keeps from fading (1 of 255) shows as nothing. */
-const GLOW_SCALE = 3;
+/** An afterglow layer is faded only when its owed fading reaches this, so that its 8-bit pixels
+ * are not rounded at every repaint. */
 const GLOW_STEP = 0.75;
+/** The afterglow's levels of brightness, a path each. */
+const GLOW_LEVELS = 24;
+
+/**
+ * An afterglow layer (phosphor.js): one exponential of the encoded decay. Opaque black, its
+ * strokes in the glow's color scaled by their brightness, so that a stroke drawn again takes the
+ * brighter of the two (lighten) and fading scales every pixel.
+ * @typedef {object} GlowLayer
+ * @property {OffscreenCanvas} canvas
+ * @property {number} w its weight
+ * @property {number} tauUs its fading
+ * @property {number | null} at the simulated time it shows, null when empty
+ * @property {number} fade it holds its light divided by this, owed until GLOW_STEP
+ */
 
 /** Inches of the picture (12 in square; BRO68, R16). */
 export const FACE_IN = 12;
@@ -48,14 +61,14 @@ export class CrtView {
     this.gain = 1;
     /** The phosphor's color. */
     this.color = "#7dff9b";
-    /** The afterglow's layer (phosphor.js), its time, and the fading owed to it. */
-    /** @type {OffscreenCanvas | null} */
-    this.glow = null;
-    /** @type {number | null} the simulated time the layer shows, null when empty */
-    this.glowAt = null;
-    /** The layer holds its light divided by this; it is faded only when this falls to
-     * GLOW_STEP, so that 8-bit pixels are not rounded at every repaint. */
-    this.glowFade = 1;
+    /** The afterglow's layers (phosphor.js). @type {GlowLayer[]} */
+    this.glows = [];
+    /** When each stroke, by its ends, was last drawn: one drawn again where it was holds a
+     * steady picture's glow. @type {Map<string, number>} */
+    this.seen = new Map();
+    this.seenPruned = 0;
+    /** The glow's color at each level of brightness. @type {string[]} */
+    this.glowShades = [];
     this.glowColor = "#b6e35a";
     this.setPhosphor(PHOSPHORS[0]);
   }
@@ -66,7 +79,9 @@ export class CrtView {
     this.gain = gainFor(p);
     this.color = token(p.color, "#e6eeff");
     if (p.glow) this.glowColor = token(p.glow.color, "#b6e35a");
-    this.glowAt = null;
+    this.glowShades = shades(this.glowColor);
+    this.glows = [];
+    this.seen.clear();
   }
 
   /** Blanks the face: nothing lit (a surface left keeps no stale picture). */
@@ -75,75 +90,100 @@ export class CrtView {
     this.ctx.globalAlpha = 1;
     this.ctx.fillStyle = token("--crt-face", "#050806");
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    this.glowAt = null;
+    for (const l of this.glows) l.at = null;
+    this.seen.clear();
   }
 
   /**
-   * Brings the afterglow's layer to a time: what it held fades, the strokes ended since leave
+   * Brings the afterglow's layers to a time: what they held fades, the strokes ended since leave
    * their glow (phosphor.js).
    * @param {Seg[]} segs
    * @param {number} now
    * @param {number} k pixels an inch
    * @param {number} spot the spot's width, pixels
-   * @returns {OffscreenCanvas | null} the layer, or null for a phosphor without one
+   * @param {number} periodUs the picture's frame period
+   * @returns {GlowLayer[]} the layers, none for a phosphor without an afterglow
    */
-  afterglow(segs, now, k, spot) {
+  afterglow(segs, now, k, spot, periodUs) {
     const g = this.phosphor.glow;
-    if (!g) return null;
+    if (!g) return [];
     const S = this.canvas.width;
-    if (!this.glow || this.glow.width !== S) {
-      this.glow = new OffscreenCanvas(S, S);
-      this.glowAt = null;
+    if (this.glows.length !== g.terms.length || this.glows[0].canvas.width !== S) {
+      this.glows = g.terms.map(({ w, tauUs }) => ({ canvas: new OffscreenCanvas(S, S), w, tauUs, at: null, fade: 1 }));
     }
-    const gx = /** @type {OffscreenCanvasRenderingContext2D} */ (this.glow.getContext("2d"));
-    const tau = g.tauUs;
-    let since = this.glowAt;
-    if (since === null || now < since || now - since > 8 * tau) {
-      gx.globalCompositeOperation = "source-over";
-      gx.clearRect(0, 0, S, S);
-      this.glowFade = 1;
-      since = now - 8 * tau;
-    } else {
-      this.glowFade *= Math.exp(-(now - since) / tau);
-      if (this.glowFade <= GLOW_STEP) {
-        gx.globalCompositeOperation = "destination-out";
+    // each layer faded to now, and the time from which strokes are still to be added to it
+    const since = this.glows.map((l) => {
+      const gx = /** @type {OffscreenCanvasRenderingContext2D} */ (l.canvas.getContext("2d"));
+      let from = l.at;
+      if (from === null || now < from || now - from > 8 * l.tauUs) {
+        gx.globalCompositeOperation = "source-over";
         gx.globalAlpha = 1;
-        gx.fillStyle = `rgba(0,0,0,${1 - this.glowFade})`;
+        gx.fillStyle = "#000";
         gx.fillRect(0, 0, S, S);
-        this.glowFade = 1;
+        l.fade = 1;
+        from = now - 8 * l.tauUs;
+      } else {
+        l.fade *= Math.exp(-(now - from) / l.tauUs);
+        if (l.fade <= GLOW_STEP) {
+          gx.globalCompositeOperation = "source-over";
+          gx.globalAlpha = 1;
+          gx.fillStyle = `rgba(0,0,0,${1 - l.fade})`;
+          gx.fillRect(0, 0, S, S);
+          l.fade = 1;
+        }
       }
-    }
-    this.glowAt = now;
-    const LEVELS = 24;
-    const paths = Array.from({ length: LEVELS }, () => new Path2D());
-    const counts = new Array(LEVELS).fill(0);
-    const d = (GLOW_SCALE * glowDeposit(g)) / this.glowFade;
-    for (let n = segs.length - 1; n >= 0; n--) {
+      l.at = now;
+      return from;
+    });
+    const oldest = Math.min(...since);
+    let first = segs.length;
+    while (first > 0 && segs[first - 1].t1 > oldest) first--;
+    const D = glowDeposit(g);
+    const steady = glowSteady(g, Math.max(1000, periodUs));
+    /** @type {Path2D[][]} */
+    const paths = this.glows.map(() => Array.from({ length: GLOW_LEVELS }, () => new Path2D()));
+    const counts = this.glows.map(() => new Array(GLOW_LEVELS).fill(0));
+    // oldest first, so that a stroke drawn twice since the last repaint is seen as drawn again
+    for (let n = first; n < segs.length; n++) {
       const s = segs[n];
-      if (s.t1 <= since) break;
       if (s.t1 > now || !s.vis) continue;
-      const a = Math.min(1, d * Math.exp(-(now - s.t1) / tau) * Math.max(s.i0, s.i1));
-      if (a < 0.004) continue;
-      const lvl = Math.min(LEVELS - 1, Math.floor(Math.sqrt(a) * LEVELS));
+      const key = `${Math.round(s.x0 * 2000)},${Math.round(s.y0 * 2000)},${Math.round(s.x1 * 2000)},${Math.round(s.y1 * 2000)}`;
+      const last = this.seen.get(key);
+      const again = last !== undefined && s.t1 > last && s.t1 - last <= 1.5 * periodUs;
+      if (last === undefined || s.t1 > last) this.seen.set(key, s.t1);
+      const e = shown(D * (again ? steady : 1) * Math.max(s.i0, s.i1));
       const x0 = S / 2 + s.x0 * k;
       const y0 = S / 2 - s.y0 * k;
       const x1 = S / 2 + s.x1 * k;
       const y1 = S / 2 - s.y1 * k;
-      paths[lvl].moveTo(x0, y0);
-      paths[lvl].lineTo(x1 + (x1 === x0 && y1 === y0 ? 0.01 : 0), y1);
-      counts[lvl]++;
+      this.glows.forEach((l, j) => {
+        if (s.t1 <= since[j]) return;
+        const v = Math.min(1, (e * Math.exp(-(now - s.t1) / l.tauUs)) / l.fade);
+        if (v < 0.004) return;
+        const lvl = Math.min(GLOW_LEVELS - 1, Math.floor(v * GLOW_LEVELS));
+        paths[j][lvl].moveTo(x0, y0);
+        paths[j][lvl].lineTo(x1 + (x1 === x0 && y1 === y0 ? 0.01 : 0), y1);
+        counts[j][lvl]++;
+      });
     }
-    gx.globalCompositeOperation = "lighter";
-    gx.strokeStyle = this.glowColor;
-    gx.lineCap = "round";
-    gx.lineWidth = spot * 1.8;
-    for (let lvl = 0; lvl < LEVELS; lvl++) {
-      if (!counts[lvl]) continue;
-      gx.globalAlpha = ((lvl + 0.5) / LEVELS) ** 2;
-      gx.stroke(paths[lvl]);
+    this.glows.forEach((l, j) => {
+      const gx = /** @type {OffscreenCanvasRenderingContext2D} */ (l.canvas.getContext("2d"));
+      gx.globalCompositeOperation = "lighten";
+      gx.globalAlpha = 1;
+      gx.lineCap = "round";
+      gx.lineWidth = spot * 1.8;
+      for (let lvl = 0; lvl < GLOW_LEVELS; lvl++) {
+        if (!counts[j][lvl]) continue;
+        gx.strokeStyle = this.glowShades[lvl];
+        gx.stroke(paths[j][lvl]);
+      }
+    });
+    // strokes not drawn again for a while are forgotten
+    if (now - this.seenPruned > 2e6 || this.seen.size > 200000) {
+      for (const [key, t] of this.seen) if (now - t > 4 * periodUs + 1e6) this.seen.delete(key);
+      this.seenPruned = now;
     }
-    gx.globalAlpha = 1;
-    return this.glow;
+    return this.glows;
   }
 
   /** Matches the canvas's pixels to its size on screen. */
@@ -166,7 +206,8 @@ export class CrtView {
    * @param {Seg[]} segs strokes with absolute times, oldest first
    * @param {number} now simulated microseconds
    * @param {number} windowUs the eye's window, simulated microseconds (eyeWindowUs)
-   * @param {{ beam?: boolean }} [opts] beam: show the spot where the beam is now (slow motion)
+   * @param {{ beam?: boolean; periodUs?: number }} [opts] beam: show the spot where the beam is now
+   *   (slow motion); periodUs: the picture's frame period, for its afterglow (R14)
    */
   paint(segs, now, windowUs, opts = {}) {
     this.fit();
@@ -180,11 +221,13 @@ export class CrtView {
     ctx.fillStyle = token("--crt-face", "#050806");
     ctx.fillRect(0, 0, S, S);
     const spot = Math.max(1.1, 0.02 * k);
-    const glow = this.afterglow(segs, now, k, spot);
-    if (glow) {
+    const glows = this.afterglow(segs, now, k, spot, opts.periodUs ?? STEADY_US);
+    if (glows.length) {
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = this.glowFade / GLOW_SCALE;
-      ctx.drawImage(glow, 0, 0);
+      for (const l of glows) {
+        ctx.globalAlpha = l.w * l.fade;
+        ctx.drawImage(l.canvas, 0, 0);
+      }
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
     }
@@ -289,4 +332,18 @@ export class CrtView {
     const r = this.canvas.getBoundingClientRect();
     return [((clientX - r.left) / r.width - 0.5) * this.span, (0.5 - (clientY - r.top) / r.height) * this.span];
   }
+}
+
+/**
+ * A color at each of the afterglow's levels of brightness: its channels scaled.
+ * @param {string} color "#rrggbb"
+ * @returns {string[]}
+ */
+function shades(color) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color.trim());
+  const [r, g, b] = m ? [m[1], m[2], m[3]].map((h) => parseInt(h, 16)) : [182, 227, 90];
+  return Array.from({ length: GLOW_LEVELS }, (_, lvl) => {
+    const f = (lvl + 0.5) / GLOW_LEVELS;
+    return `rgb(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)})`;
+  });
 }
