@@ -66,6 +66,9 @@ const KEY_TRAVEL_M = 0.0035;
 /** How far a foot pedal's treadle turns down about its heel when pressed, radians: most of its rise. */
 const PEDAL_TRAVEL_RAD = 0.16;
 
+/** The pawl's lift for a seek, radians (ours). */
+const PAWL_LIFT = -0.2;
+const BLACK = new THREE.Color(0, 0, 0);
 /** A dial's travel each side of its center, degrees: a potentiometer's 300 degrees in all. */
 export const DIAL_TRAVEL_DEG = 150;
 
@@ -303,9 +306,17 @@ export class TerminalView {
         return { mesh: m, off: /** @type {THREE.MeshStandardMaterial} */ (m.material).color.clone() };
       };
       const heads = root.getObjectByName(`${name}.heads`) ?? null;
-      return { heads, at: heads?.userData.travel?.[0] ?? 0, pack: root.getObjectByName(`${name}.pack`) ?? null, ready: own(`${name}.lamp.ready`) };
+      return {
+        heads,
+        at: heads?.userData.travel?.[0] ?? 0,
+        pack: root.getObjectByName(`${name}.pack`) ?? null,
+        ready: own(`${name}.lamp.ready`),
+        spin: [own(`${name}.lamp.spin.0`), own(`${name}.lamp.spin.1`)],
+        pawl: root.getObjectByName(`${name}.heads.pawl`) ?? null,
+      };
     });
     this.lampOn = new THREE.Color(token("--lamp-on", "#ffd36b"));
+    this.lampWhiteOn = new THREE.Color(token("--lamp-white-on", "#fff3dc"));
     /** @type {Record<string, { n: number; at: number }>} the counts the cables' traffic is read from */
     this.traffic = { convert: { n: 0, at: 0 }, input: { n: 0, at: 0 }, disk: { n: 0, at: 0 } };
     this.lastFrame = performance.now();
@@ -756,7 +767,7 @@ export class TerminalView {
     const accent = token("--md-primary", "#9ecaff");
     this.built.root.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || o === this.built.face || o.name === "room.floor") return;
-      if (o.userData.glass || o.name.endsWith(".tube.funnel") || o.name.endsWith(".tube.neck")) return;
+      if (o.userData.glass || o.userData.glow || o.name.endsWith(".tube.funnel") || o.name.endsWith(".tube.neck")) return;
       const m = /** @type {THREE.MeshStandardMaterial} */ (o.material);
       if (!m.emissive) return;
       let inSel = false;
@@ -880,8 +891,18 @@ export class TerminalView {
         const goal = !disk ? (travel[2] ?? travel[0]) : travel[0] + ((travel[1] - travel[0]) * Math.min(disk.cylinder, DISK_CYLINDERS - 1)) / (DISK_CYLINDERS - 1);
         dv.at += (goal - dv.at) * Math.min(1, dt * 14);
         dv.heads.position.x = dv.at / 1000;
+        // the pawl lifted off the track while the heads move, fallen into its groove when they stop
+        if (dv.pawl) dv.pawl.rotation.z = Math.abs(goal - dv.at) > 0.2 ? PAWL_LIFT : 0;
       }
       if (dv.ready) /** @type {THREE.MeshStandardMaterial} */ (dv.ready.mesh.material).color.copy(disk ? this.lampOn : dv.ready.off);
+      // the left side's white lamps, lit while the packs spin (MH26)
+      for (const l of dv.spin) {
+        if (!l) continue;
+        const m = /** @type {THREE.MeshStandardMaterial} */ (l.mesh.material);
+        m.color.copy(disk ? this.lampWhiteOn : l.off);
+        m.emissive.copy(disk ? this.lampWhiteOn : BLACK);
+        m.emissiveIntensity = disk ? 0.9 : 0;
+      }
     });
     // a pedal held down, on the floor or in the strip, is down there too, its treadle amber
     this.treadles.forEach((p, n) => {
@@ -938,6 +959,10 @@ function palette() {
     boxBrown: token("--box-brown", "#3d2f28"),
     packBrown: token("--pack-brown", "#5b3a26"),
     packHub: token("--pack-hub", "#2e2a26"),
+    coverBlack: token("--cover-black", "#141414"),
+    boltOrange: token("--bolt-orange", "#ff9233"),
+    lampWhite: token("--lamp-white", "#9d998e"),
+    solenoid: token("--solenoid", "#8a5a32"),
     bayBowl: token("--bay-bowl", "#d8d4c8"),
     lockWhite: token("--lock-white", "#e6e4de"),
     motorWhite: token("--motor-white", "#d6d4cc"),
