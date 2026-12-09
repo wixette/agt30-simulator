@@ -1940,14 +1940,16 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     }
     part([PAWL_AT + 22, PAWL_AT + 34], [TRACK_Y + 12, TRACK_Y + 24], [cz - 40, cz - 25], "solenoid", `${p.name}.heads.solenoid`);
     {
-      // the track: a steel bar under the carriage, its top grooved where the tooth falls
+      // the track: a steel bar under the carriage, its top grooved where the tooth falls; ending 2 mm
+      // short of the box's side wall, so that no two faces coincide
       const top = cz - 25 - 8.5;
-      box(unit, [150, 10, 6], [cx + 200 + 75, TRACK_Y, top - 6], "metal", `${p.name}.track`);
+      const [t0, t1] = [cx + 200, cx + BOX_OUT - 4 - 2];
+      box(unit, [t1 - t0, 10, 6], [(t0 + t1) / 2, TRACK_Y, top - 6], "metal", `${p.name}.track`);
       const lo = cx + HEADS_OUT - HEADS_TRAVEL + PAWL_AT;
       const tex = grooves();
       const grooved = new THREE.Mesh(new THREE.PlaneGeometry((HEADS_TRAVEL + 1) / 1000, 10 / 1000), tex ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.5 }) : mat("metal"));
       grooved.rotation.x = -Math.PI / 2;
-      grooved.position.copy(v3(lo + HEADS_TRAVEL / 2, TRACK_Y, top + 0.3));
+      grooved.position.copy(v3(lo + HEADS_TRAVEL / 2, TRACK_Y, top + 0.6));
       grooved.name = `${p.name}.track.grooves`;
       unit.add(grooved);
     }
