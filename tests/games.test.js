@@ -402,7 +402,7 @@ describe("The light pen, our program under AMRMX (R26)", () => {
     agt.pen(-3.7, 0.1, true);
     run(100);
     agt.pen(0, 0, false);
-    assert.equal(at(agt, "SEL"), 2, "the triangle picked");
+    assert.equal(at(agt, "SEL"), 3, "the triangle picked: list 3");
     const drawn = () => {
       const n = bare.avg.vectors;
       run(300);
@@ -446,5 +446,34 @@ describe("The light pen, our program under AMRMX (R26)", () => {
       }
       assert.ok(worst < 0.8, `${speed} in/s at ${deg} degrees: the pen stays on the cross (${worst.toFixed(2)} in at most)`);
     }
+  });
+
+  it("the cross stays on the screen, follows a pen that turns back over its own trail, and the trail, full, drops its oldest points and goes on", () => {
+    const { agt, run } = start("lpen");
+    run(3000);
+    let t = agt.now;
+    const step = (/** @type {number} */ x, /** @type {number} */ y) => {
+      agt.pen(x, y, true);
+      agt.advanceTo((t += 1e6 / 60));
+    };
+    // to the right edge and held there: the arms past it would push the cross out
+    for (let k = 0; k <= 60; k++) step(2 + (k / 60) * 4, 0);
+    for (let k = 0; k < 60; k++) step(6, 0);
+    assert.ok(Math.abs(inches(at(agt, "CX")) - 5.3) < 0.01, `held at 5.3 in (${inches(at(agt, "CX")).toFixed(2)})`);
+    const held = at(agt, "TN");
+    for (let k = 0; k < 60; k++) step(6, 0);
+    assert.equal(at(agt, "TN"), held, "and no points added where it stands");
+    // back and forth along the axis, 3 in/s, 14 s: turning back over the trail, and more than it holds
+    let x = 5.3;
+    for (let k = 0; k < 60 * 14; k++) {
+      const ph = ((k / 60) * 3) % 6;
+      x = 5.3 - (ph < 3 ? ph : 6 - ph);
+      step(x, 0);
+      assert.ok(Math.abs(inches(at(agt, "CX")) - x) < 0.5, `with the pen at ${x.toFixed(2)} in, ${(k / 60).toFixed(2)} s in`);
+    }
+    const n = at(agt, "TN");
+    assert.ok(n > 200 && n <= 300, `the trail full and making room (${n} words)`);
+    const first = agt.core.read(/** @type {number} */ (agt.core.symbols.get("TRL")));
+    assert.equal(first & 1, 0, "its first word a move");
   });
 });

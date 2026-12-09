@@ -7,15 +7,22 @@
 [
 [ THE PICTURE IS SIX LISTS, DRAWN IN TURN, EACH ENDING WITH THE END-OF-
 [ LIST FLAG, ONE FRAME A TICK OF THE DISPLAY CLOCK (120 A SECOND):
-[   0 HOME, A MOVE;  1-3 A SQUARE, A TRIANGLE, A DIAMOND;  4 THE TRAIL;
-[   5 THE TRACKING CROSS, PLACED BY THE ARRAY'S DX AND DY.
+[   0 HOME, A MOVE;  1 THE TRACKING CROSS, PLACED BY THE ARRAY'S DX AND
+[   DY;  2-4 A SQUARE, A TRIANGLE, A DIAMOND;  5 THE TRAIL.
+[ THE PEN HAS ONE HIT A FRAME, SO THE CROSS COMES FIRST: A PEN ON IT IS
+[ NOT TAKEN BY A SHAPE OR BY THE TRAIL IT PASSES OVER.
 [ A HIT ON A SHAPE PICKS IT, AND IT BLINKS.  A HIT ON AN ARM OF THE CROSS
 [ MOVES IT TOWARD THE PEN, SO THAT IT FOLLOWS THE PEN HELD ON IT.  EACH
 [ ARM IS THREE STROKES, DRAWN OUTERMOST FIRST, SO THAT A PEN FAR OUT TAKES
 [ THE FRAME'S HIT ON THE STROKE NEAREST IT; A HIT MOVES THE CROSS BY THE
 [ STROKE'S NEAR END LESS THE PEN'S FIELD (0.15 IN), AS FAR AS IT CAN GO
 [ WITHOUT PASSING THE PEN.  ITS CENTER IS BLANK, SO THAT IT STAYS PUT
-[ UNDER A PEN THAT DOES NOT MOVE.
+[ UNDER A PEN THAT DOES NOT MOVE.  ITS CENTER STAYS WITHIN 5.3 INCHES OF
+[ THE MIDDLE, SO THAT ALL OF IT IS ON THE SCREEN: AN ARM PAST THE EDGE
+[ WOULD BE DRAWN ON THE EDGE, AND PUSH IT FURTHER OUT.
+[ THE TRAIL GETS A POINT EVERY FOURTH TICK THE CROSS HAS MOVED, UNLESS
+[ IT IS WHERE THE LAST ONE IS (THE CROSS HELD AT THE LIMIT); FULL,
+[ IT LOSES ITS OLDEST 60, WHICH THE MAIN LOOP COPIES DOWN OVER.
 [ ONE HIT A FRAME: THE CLOCK RESETS THE HIT BIT AS IT STARTS ONE.
 [ FUNCTION KEY 0 CLEARS THE TRAIL AND THE PICK; KEY 1 TURNS THE TRAIL
 [ ON OR OFF.  THE DEMO DOES NOT RETURN: PULSE 1 GOES BACK TO AMRMX.
@@ -77,7 +84,48 @@ LPEN:   0                       [ AMRMX'S RETURN, NOT TAKEN
         ARMD'O DONE             [ THE FIRST TICK STARTS A FRAME
         MD10'L; 61420!H         [ ON, THE CLOCK, SCOPE 1, PEN 1
         UPRI
-IDLE:   JUMP IDLE               [ ALL THE REST IS DONE BY INTERRUPTS
+[ THE MAIN LOOP: WHAT THE CLOCK ASKS FOR THAT TAKES LONGER THAN A TICK,
+[ OR THAT MUST NOT MEET THE TRAIL'S COPYING: CLEARING AND MAKING ROOM.
+IDLE:   MDAR CLRQ
+        JPAN M.CLR
+        MDAR FULL
+        JPAN M.SHF
+        JUMP IDLE
+M.CLR:  FPRI
+        MDAR K7
+        ARMD SEL                [ NO SHAPE PICKED
+        BUILD (M.W)
+        MDAR'O KEOL
+        ARMD TRL                [ THE TRAIL: A MOVE TO THE CROSS, ALONE
+        MDAR K1
+        ARMD TN
+        ARMD TD
+        MDAR ZERO
+        ARMD MOVED              [ AND NOTHING TO ADD TO IT YET
+        ARMD FULL
+        ARMD CLRQ
+        UPRI
+        JUMP IDLE
+M.SHF:  MDAR'L; TRL+DROP-1      [ THE OLDEST DROP WORDS GO: THE REST DOWN
+        ARMD M.S
+        MDAR'L; TRL-1
+        ARMD M.D
+M.LP:   MDAR'I'X M.S            [ 'X STEPS EACH POINTER FIRST
+        ARMD'I'X M.D
+        MDAR M.D
+        MDXO MEND
+        JPLS M.LP               [ UNTIL THE LAST WORD IS DOWN
+        FPRI
+        MDAR TN
+        MDAS'N'F DROP
+        ARMD TN                 [ THE LAST, WITH ITS END FLAG, WHERE IT ENDS
+        MDAR TRL
+        MDAR'A NODRAW
+        ARMD TRL                [ THE FIRST NOW A MOVE
+        MDAR ZERO
+        ARMD FULL
+        UPRI
+        JUMP IDLE
 
 [ THE DISPLAY CLOCK, 120 A SECOND: THE KEYS, THE TRAIL, THE NEXT FRAME.
 CLK:    0
@@ -102,16 +150,7 @@ C.K1:   MDAR NEW
         ARAR'B
         JPAN C.TOG              [ KEY 1
         JUMP C.TRL
-C.CLR:  MDAR K7
-        ARMD SEL                [ NO SHAPE PICKED
-        BUILD (C.W)
-        MDAR'O KEOL
-        ARMD TRL                [ THE TRAIL: A MOVE TO THE CROSS, ALONE
-        MDAR K1
-        ARMD TN
-        ARMD TD
-        MDAR ZERO
-        ARMD MOVED              [ AND NOTHING TO ADD TO IT YET
+C.CLR:  ARMD'O CLRQ              [ THE MAIN LOOP CLEARS
         JUMP C.K1
 C.TOG:  MDAR'N TON
         ARMD TON
@@ -127,13 +166,30 @@ C.TRL:  MDAR FR
 C.T1:   MDAR MOVED
         JPAN C.T2
         JUMP C.FRM
-C.T2:   MDAR TN
+C.T2:   MDAR FULL
+        JPAN C.FRM              [ ROOM BEING MADE
+        MDAR CLRQ
+        JPAN C.FRM              [ OR THE TRAIL ABOUT TO BE CLEARED
+        MDAR TN
         MDAS'N'F TMAX-1
         JPAN C.T3               [ ROOM LEFT
+        ARMD'O FULL             [ NONE: THE MAIN LOOP MAKES SOME
         JUMP C.FRM
 C.T3:   MDAR ZERO
         ARMD MOVED
         BUILD (C.W)
+        ARMD C.W
+        MDAR TN
+        MDAS'F TRL-1
+        ARMD C.P
+        MDAR'I C.P              [ THE LAST POINT
+        MDAR'A KXY
+        MDXO C.W
+        JPLS C.NEW
+        ARAR'H
+        JPLS C.NEW
+        JUMP C.FRM              [ THE SAME: THE CROSS HELD AT THE LIMIT
+C.NEW:  MDAR C.W
         MDAR'O TD
         MDAR'O KEOL
         ARMD C.W                [ THE NEW LAST WORD
@@ -188,13 +244,13 @@ E.ST:   START (E.P)
 E.OUT:  MDAR E.AR
         JUMP'I EOL
 
-[ THE PEN: A SHAPE IS PICKED; THE CROSS MOVES BY THE STEP FOR THE WORD
-[ BEING DRAWN; THE TRAIL IS IGNORED.
+[ THE PEN: THE CROSS MOVES BY THE STEP FOR THE WORD BEING DRAWN, WITHIN
+[ THE LIMIT; A SHAPE IS PICKED; THE TRAIL IS IGNORED.
 PEN:    0
         ARMD P.AR
         MDAR LI
-        MDAS'N'F 4              [ LI - 4: NEGATIVE BUT FOR THE CROSS
-        JPAN P.SHP
+        MDXO K1
+        JPLS P.SHP              [ NOT LIST 1, THE CROSS
         MDAR 77756
         MDAR'A LO15             [ THE WORD BEING DRAWN
         MDAS'N'F CRS
@@ -203,28 +259,56 @@ PEN:    0
         MDAR'I P.P
         MDAE CX
         ARMD CX
-        MDAR P.P
+        MDAS'N'F LIM
+        JPAN P.X1               [ NOT PAST THE RIGHT
+        MDAR KLIM
+        ARMD CX
+P.X1:   MDAR CX
+        MDAS'F LIM
+        JPAN P.X2               [ PAST THE LEFT
+        JUMP P.Y
+P.X2:   MDAR'N KLIM
+        ARMD CX
+P.Y:    MDAR P.P
         MDAS'F DYT-DXT
         ARMD P.P
         MDAR'I P.P
         MDAE CY
         ARMD CY
-        ARMD'O MOVED
+        MDAS'N'F LIM
+        JPAN P.Y1
+        MDAR KLIM
+        ARMD CY
+P.Y1:   MDAR CY
+        MDAS'F LIM
+        JPAN P.Y2
+        JUMP P.MV
+P.Y2:   MDAR'N KLIM
+        ARMD CY
+P.MV:   ARMD'O MOVED
         JUMP P.OUT
 P.SHP:  MDAR LI
-        MDAS'N'F 3              [ LI - 3: NEGATIVE FOR A SHAPE
-        JPAN P.PCK
-        JUMP P.OUT
-P.PCK:  MDAR LI
+        MDAS'N'F 4              [ LI - 4: NEGATIVE (OR -0) UP TO 4
+        JPAN P.S1
+        JUMP P.OUT              [ THE TRAIL
+P.S1:   MDAR LI
+        MDAS'N'F 1              [ LI - 1: POSITIVE FOR A SHAPE, 2-4
+        JPAN P.OUT              [ HOME
+        MDAR LI
         ARMD SEL
 P.OUT:  MDAR P.AR
         JUMP'I PEN
 
 NL = 6                          [ LISTS
 TMAX = 300.                     [ WORDS OF TRAIL
+DROP = 60.                      [ LOST WHEN IT IS FULL
+LIM = 8684.                     [ HOW FAR THE CROSS GOES: 5.3 INCHES
 C.AR:   0
 C.P:    0
 C.W:    0
+M.W:    0
+M.S:    0
+M.D:    0
 E.AR:   0
 E.P:    0
 P.AR:   0
@@ -232,7 +316,7 @@ P.P:    0
 FR:     0                       [ TICKS
 LI:     0                       [ THE LIST BEING DRAWN
 DONE:   0                       [ -0 WHEN A FRAME IS DONE
-SEL:    7                       [ THE SHAPE PICKED, 1-3
+SEL:    7                       [ THE SHAPE PICKED, 2-4
 KEYS:   0
 OLD:    0
 NEW:    0
@@ -240,6 +324,8 @@ TON:    0                       [ -0 WHEN THE TRAIL IS ON
 TD:     1                       [ THE NEXT POINT'S DRAW BIT
 TN:     1                       [ WORDS IN THE TRAIL
 MOVED:  0                       [ -0 WHEN THE CROSS HAS MOVED
+CLRQ:   0                       [ -0: KEY 0 PRESSED, TO CLEAR
+FULL:   0                       [ -0: THE TRAIL FULL, TO MAKE ROOM
 CX:     3277.                   [ THE CROSS'S CENTER, 2 INCHES RIGHT
 CY:     0
 ZERO:   0
@@ -251,6 +337,10 @@ K14:    77776                   [ A 15-BIT VALUE'S TOP 14 BITS
 LO15:   77777
 KEOL:   100000                  [ THE END-OF-LIST FLAG
 NOEOL:  -100000
+NODRAW: -1                      [ ALL BUT THE DRAW BIT
+KXY:    -100001                 [ ALL BUT IT AND THE END FLAG: X AND Y
+KLIM:   LIM
+MEND:   TRL+TMAX-DROP-1         [ THE LAST WORD COPIED TO
 KDX:    15!H
 KDY:    16!H
 ICK9:   40!H                    [ IC 9
@@ -258,17 +348,17 @@ NOT9:   -(40!H)
 NOHIT:  -20000                  [ IC 16
 ICINI:  -(20!H + 20000)         [ IC 10 AND 16
 LST:    MDXY HOME               [ THE LISTS
+        MDXY CRS
         MDXY SQ
         MDXY TRI
         MDXY DIA
         MDXY TRL
-        MDXY CRS
 MSK:    0                       [ WHICH THE ARRAY MOVES: THE CROSS
-        0
-        0
-        0
-        0
         77777
+        0
+        0
+        0
+        0
 HOME:   VE (0, 0, 0)
 SQ:     V (-3768., 2540., 0)    [ A SQUARE
         V (-2785., 2540., 1)
