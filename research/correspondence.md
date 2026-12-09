@@ -125,7 +125,7 @@ Held for the next message (v0.0.10), most important first; the rest of *Not yet 
 1. The drive's left side: was the face in the marked photograph the drive's left side, with a strip of lamps under the hood, and did the front also have the brochure's column? Which controls were on the strip (*The drive's left side*).
 2. Whether the drive as now drawn looks right: the pack's black cover disc and its notches, the shroud, the hub bolt, the sector counter (*The drive, redrawn*), once it is.
 3. Whether Space War plays as he remembers it, two players at one keyboard (*Space War, played*).
-4. Whether NCSU's array was wired as Fig. 9 draws it (*The array*; not answered on 2026-12-08).
+4. Whether NCSU's array was wired as Fig. 9 draws it (*The array*; not answered on 2026-12-08, though his DACs feeding the reference inputs of the 4 × 3 DACs agree with Fig. 9's chain). *(His times and the JFETs noted 2026-12-09: R25, the overview's vector times.)*
 5. What made the flicker look worse than real life: did lines go too dark between refreshes (more afterglow wanted), or did the flash blink too hard, or both? Did moving things leave trails? (*The flicker*).
 
 Not yet asked:

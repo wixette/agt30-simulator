@@ -100,7 +100,7 @@ At 1/1,000 and slower, a thin line joins the ring in In to the X, Y and Z boxes,
 ## 5. The MDAC close-up
 
 - One MDAC, the one clicked, drawn after HT66 Fig. 3, Adage's own figure of its multiplying element (found 2026-12-05, which the line below foresaw): the input voltage along the top; the sign's branch from an inverter through R; value bit k through 2^k R, 2R to 2^14 R; each bit's switch closing its branch onto one summing line; an amplifier with R in its feedback, e_out = −N e_in. Each closed branch shows what it adds, and the line under the drawing adds them up.
-- The figure draws four branches and "etc."; the close-up draws all fifteen bits the registers hold. Labeled: drawn after the 1966 figure, which FJCC68 cites for the array's MDACs; whether the AGT-30's were built just this way is not documented.
+- The figure draws four branches and "etc."; the close-up draws all fifteen bits the registers hold. Labeled: drawn after the 1966 figure, which FJCC68 cites for the array's MDACs; whether the AGT-30's were built just this way is not documented. M. Howard, who repaired them now and then, remembers them as fairly complex for the time, built on matched pairs of JFETs, more than a simple R-2R summing tree (MH26, 2026-12-08); how they were built has no bearing on what they compute, so the close-up keeps the 1966 figure and says so.
 - *(build)* The figure says "1's complement for negative numbers", but its sum, −1 for the sign plus the value bits, comes one step (2⁻¹⁴) below the ones' complement value for a negative code. The close-up shows the figure's sum and says so when the sign is set; the simulator's array keeps the ones' complement value.
 - *(build)* The amplifier inverts (−N e_in); the array's drawing shows the products with the formula's signs and leaves the inversions out, and the close-up says so.
 - **Try it:** the bits can be clicked to flip them. This changes a copy shown in the close-up, never the machine's register: the view only looks, as the Processor tab does (U15). A *Reset to the register* link puts the copy back.
@@ -112,7 +112,7 @@ A panel under the panes, folded by default (*Why hardware ▸*), with numbers on
 
 | | The array | The processor alone |
 |---|---|---|
-| One point | 16 multiplications, 12 additions, under 4 µs, while the previous vector is drawn (FJCC68 p. 751) | *measured* µs: our ADEPT routine on the simulated DPR-2 (below) |
+| One point | 16 multiplications, 12 additions, under 4 µs, while the previous vector is drawn (FJCC68 p. 751); about 4.7 µs as M. Howard remembers it (MH26) | *measured* µs: our ADEPT routine on the simulated DPR-2 (below) |
 | What limits a frame | the vector generator: 5–39 µs a vector; about 1,660 3D vectors of 3 inches at 40 frames a second (SRM5 AVG1) | the arithmetic: 25 ms a frame ÷ the time a point |
 | Points in one 25 ms frame | about 1,660 (the vector generator's limit) | *measured* |
 
