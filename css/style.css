@@ -29,9 +29,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 [hidden] { display: none !important; }
-/* what is read stays selectable (U6): cards, About, the paper, the status line */
-.card, .dialog-body, #status, #tty-paper, .program-card { user-select: text; -webkit-user-select: text; }
-.card button, .program-card button { user-select: none; -webkit-user-select: none; }
+/* what is read stays selectable (U6): cards, About, the paper, the status line, the Array view's
+   text; not its buttons, nor its drawings, whose boxes and bits are clicked */
+.card, .dialog-body, #status, #tty-paper, .program-card, #array-overlay { user-select: text; -webkit-user-select: text; }
+.card button, .program-card button, #array-overlay button, #array-overlay summary, #array-overlay svg, #array-overlay canvas { user-select: none; -webkit-user-select: none; }
 button, input, select { font: inherit; color: inherit; }
 a { color: var(--link); }
 :focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }

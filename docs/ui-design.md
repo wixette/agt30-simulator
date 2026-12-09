@@ -177,7 +177,7 @@ The joystick and the foot pedals are drawn in 3D but are not in v0.0.1's strip: 
 - **A part's card** gives the part's name, its buttons (its viewpoints and *Look closer*) right under the name, where they are in sight however long the text, then what it did and how sure its size is (documented, measured from photos, or estimated).
 - **The Program tab's card** follows U7.
 
-Cards are text that can be selected and copied.
+Cards are text that can be selected and copied. So is the Array view's text, its notes, the MDAC close-up's and the frame budget, but not its drawings, whose boxes and bits are clicked *(v0.0.10)*.
 
 ### U7. The program card
 
