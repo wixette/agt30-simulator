@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { dumpOf, readTape } from "../js/sim/amostape.js";
 import { ANK_CHANNEL, IC_ANK, readPack } from "../js/sim/bare.js";
+import { SECTOR_WORDS } from "../js/sim/dms2.js";
 import { boot } from "./boot.js";
 
 const ROOT = new URL("../", import.meta.url);
@@ -273,6 +274,59 @@ describe("NCSU's games", () => {
     run(1200);
     assert.equal(w[0o352], 0, "ship 2 is not hit");
     assert.equal(w[0o155], 0, "nor ship 1");
+  });
+
+  it("LIFE saves a figure to the pack, past the dump's end, and loads it back elsewhere (function keys 3 and 2; R24)", () => {
+    const { agt, bare, run, text } = start("life");
+    run(8000);
+    const key = (/** @type {number} */ n) => {
+      agt.setKey(n, true);
+      run(150);
+      agt.setKey(n, false);
+      run(300);
+    };
+    // the boxes drawn in the last frame, where the strokes start, in sixteenths of an inch
+    const boxes = () => {
+      const now = agt.now;
+      return new Set(agt.segs.filter((g) => g.vis && g.t1 > now - 25000).map((g) => `${Math.round(g.x0 * 16)},${Math.round(g.y0 * 16)}`));
+    };
+    const until = (/** @type {() => boolean} */ done, /** @type {number} */ ms) => {
+      for (let i = 0; i < ms / 500 && !done(); i++) run(500);
+    };
+    // the Teletype done printing: a key typed while it prints can spoil a character (research/amrmx.md)
+    const quiet = () => {
+      for (let n = -1, i = 0; i < 120 && n !== text().length; i++) {
+        n = text().length;
+        run(3000);
+      }
+    };
+    // three cells: set one, move, and so on
+    for (const k of [7, 10, 7, 10, 7]) key(k);
+    run(500);
+    const before = boxes();
+    key(3);
+    quiet();
+    assert.match(text(), /NAME\(NAME,PVV\)/, "LIFE asks for the figure's name and pack-volume");
+    agt.type("NAME(TEST,10)\r");
+    const sector = 1018 * SECTOR_WORDS;
+    until(() => bare.disk.pack.slice(sector, sector + SECTOR_WORDS).some((w) => w !== 0), 20000);
+    assert.ok(sector >= pack.length, "the sector lies past the dump's end");
+    // the figure: its number of cells, then each cell's x and y, 0-127, in a word's halves
+    assert.deepEqual([...bare.disk.pack.slice(sector, sector + 4)], [3, 0o7700077, 0o7700075, 0o7700073], "the figure written to sector 1018");
+    // the directory's entry is written after the figure
+    run(3000);
+    // the save's overlay ran through 73400, AMRMX's start, which it lends on: not a restart, and
+    // typing still goes to the console keyboard
+    assert.equal(bare.keyboard, true, "typing still goes to the console keyboard");
+    key(2);
+    quiet();
+    assert.match(text(), /PARAM\(NAME,PVV,XLOC,YLOC,ROTVAL\)/, "LIFE asks for the figure, where, and how turned");
+    agt.type("PARAM(TEST,10,30,30,0)\r");
+    // the figure is read and placed a few seconds after the statement, which shows meanwhile at
+    // the foot of the screen; (30, 30) of the 128-cell board is about 3.2 inches left and down
+    const placed = () => [...boxes()].filter((b) => !before.has(b) && b.split(",").every((v) => Math.abs(Number(v) + 51) < 8));
+    until(() => placed().length >= 12, 30000);
+    assert.equal(placed().length, 12, `the three cells loaded at (30, 30), each a square of four corners: ${placed().join(" ")}`);
   });
 
   it("QUBIC after Space War, which leaves AMRMX's pivots overwritten, still runs: every game gets a fresh AMRMX", () => {

@@ -11,7 +11,7 @@
 // enters it at 73400 with BR as the operator's buttons left it. AMLD0 itself is not copied.
 
 import { Avg1 } from "./avg1.js";
-import { CYLINDER_SECTORS, Dms2, SECTOR_WORDS } from "./dms2.js";
+import { CYLINDER_SECTORS, Dms2, SECTOR_WORDS, sessionPack } from "./dms2.js";
 import { TtyLine } from "./ttyline.js";
 import { assembleOp } from "./dpr2.js";
 
@@ -142,8 +142,8 @@ export class Bare {
     /** @type {(() => void)[]} done once AMRMX waits for a statement (atPrompt) */
     this.whenReady = [];
     this.line = new TtyLine(cpu, (code) => this.printed(code), (c) => this.keyed(c));
-    // a copy: AMRMX writes to its pack, and the pack fetched stays as it came
-    this.disk = new Dms2(cpu, pack.slice());
+    // a copy, the whole pack: AMRMX writes to its pack, and the pack fetched stays as it came
+    this.disk = new Dms2(cpu, sessionPack(pack));
     cpu.devices.write = (d, v, l) => this.avg.write(d, v, l);
     cpu.devices.icWritten = () => this.avg.endRun();
     cpu.devices.strobe = (b) => this.line.strobe(b);
@@ -320,8 +320,9 @@ export class Bare {
     this.pollKeyboard();
     if (this.whenReady.length && this.ready()) /** @type {() => void} */ (this.whenReady.shift())();
     // AMRMX reads BR as it starts, and takes its statements from keyboard 1 if bit 14 is set, else
-    // from the Teletype (ANKFG): typing follows what it will read
-    if (cpu.LC === MONITOR_START) this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
+    // from the Teletype (ANKFG): typing follows what it will read. Only its start: once started,
+    // AMRMX lends 73400 on to overlays, whose code may run through it (LIFE's save and load)
+    if (cpu.LC === MONITOR_START && cpu.core.read(MONITOR_START) === this.pack[2 * CYLINDER_WORDS]) this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
     cpu.stopped = null;
     return cpu.step();
   }
