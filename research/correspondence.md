@@ -82,7 +82,7 @@ What we have learned from people who knew the machine, and what they have allowe
   - **The drive's controls.** Adage's cabinet did not have ICL's vertical column of lights and buttons. Two white lamps showed that the two packs (front left, and the rear one out of sight) were spinning and working; there were, he thinks, two red lamps for a pack's error, a start/stop button, and two buttons that he thinks were the write-protects.
   - **The flicker** at real time looks worse than real life to him; perhaps the phosphor's persistence (R14).
   - **Two players for Space War**: map the function keys' left column to the keyboard's 1 Q A Z, the fourth column to - P L , and the pedals to the left and right Shift keys, or let the player choose.
-  - **AMRMX.** He means to check whether AMRMX responds beyond the date: he thought V! or VER printed the version, and that keys echoed on the screen. *(Checked 2026-12-08: under AMRMX on the Teletype, V! and VER! each answer PROGRAM NOT IN MEMORY, AMRMX's own reply for a name not in its table; what is typed is not echoed on the paper.)*
+  - **AMRMX.** He means to check whether AMRMX responds beyond the date: he thought V! or VER printed the version, and that keys echoed on the screen. *(Checked 2026-12-08: under AMRMX on the Teletype, V! and VER! each answer PROGRAM NOT IN MEMORY, AMRMX's own reply for a name not in its table; what is typed is not echoed on the paper. Checked again 2026-12-09: under AMRMX with the console keyboard, as the lab used it and as v0.0.7 on start it, AMRMX itself draws the line being typed at the foot of the screen, and clears it at `!`; on the Teletype, the paper prints the keys only because the Teletype at half duplex prints its own (R23). Keys typed on the Teletype's paper go to the Teletype, which AMRMX with the console keyboard does not read: nothing shows on the screen, which may be what he saw. AMRMX does answer beyond the date: `LISTV(10)!` lists the volume on the screen. Its symbol table has VERSN, in the overlay with AMRMX and SDAT; `VERSN!` also answers PROGRAM NOT IN MEMORY, and the code at its address types a header, PHYS LOG NAME BUF FILENAME, not a version, unless the overlay's sector is misread. The banner at the top of the screen gives the monitor's generation, 21 April 1976.)*
   - **Next.** A document scanner is on its way to him; he has not yet heard back from QUBIC's authors.
 
 ## Open questions
@@ -127,6 +127,7 @@ Held for the next message (v0.0.10), most important first; the rest of *Not yet 
 3. Whether Space War plays as he remembers it, two players at one keyboard (*Space War, played*).
 4. Whether NCSU's array was wired as Fig. 9 draws it (*The array*; not answered on 2026-12-08, though his DACs feeding the reference inputs of the 4 × 3 DACs agree with Fig. 9's chain). *(His times and the JFETs noted 2026-12-09: R25, the overview's vector times.)*
 5. What made the flicker look worse than real life: did lines go too dark between refreshes (more afterglow wanted), or did the flash blink too hard, or both? Did moving things leave trails? (*The flicker*).
+6. AMRMX's echo and version: which AMRMX he typed to, and where; with the console keyboard the line shows at the foot of the screen, and `LISTV(10)!` answers; was the version command VERSN, or another name (*AMRMX*, 2026-12-08)?
 
 Not yet asked:
 
