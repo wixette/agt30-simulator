@@ -130,7 +130,7 @@ The Keys group adds about 150 px to a strip of 744 (at a desktop's size; a phone
 | Then, Space War: Dials folded | 580 px |
 
 1. **Compact groups, always.**
-   - **The light pen** becomes an icon (40 px, not 140 of text): grayed off the Screen, its reason in its tooltip and, when used, in the status line, as now (P6).
+   - **The light pen** becomes an icon (40 px, not 140 of text): grayed off the Screen, its reason in its tooltip and, when used, in the status line, as now (P6). *Since v0.0.10* a small mouse or hand beside it says what plays the pen on this device (the primary pointer, then the last one pressed), and pressing or tapping it says how in the status line, which a touch screen shows where it shows no tooltip.
    - **The dials**: knobs of 34 px, not 42, their step arrows narrower; the six still in a row (308 → about 250 px).
 2. **A group the running program does not use is folded** to its label over a small chip (the group's outline, ›), by the manifest's `controls` (it already lists them: the cube `dials`, Space War `keys`, LIFE `keys` and `dial0`). A click on the chip unfolds it, until the program changes; a program that lists none (AMRMX, BROSE) folds nothing. Folded is not hidden (P6): the group is where it was, labeled, one click away, and its keys still work in Controls.
 3. **The Keys group on a phone** shows the switch's two icons and the destination's icon, its name in the tooltip (§3.1); the strip still scrolls sideways there when it must (P11).
@@ -207,7 +207,7 @@ The same layer, a second source: through the browser's Gamepad API, each pad a p
 
 ## 8. The light pen and the joystick
 
-**The light pen** stays on the pointer: on the Screen the pointer is the pen, and its button the fingertip switch (U5). This release takes it to register level; the layer only lists it in the dialog, unbound. **The joystick** is drawn in 3D but not in the strip (U5); it waits for a program that reads it, then for gamepads.
+**The light pen** stays on the pointer: on the Screen the pointer is the pen, and its button the fingertip switch (U5); on a touch screen the finger is the pen, touching closes the switch and lifting opens it. While the switch is down a ring on the picture shows the pen's field of view, to scale (since v0.0.10). This release takes it to register level; the layer only lists it in the dialog, unbound. **The joystick** is drawn in 3D but not in the strip (U5); it waits for a program that reads it, then for gamepads.
 
 ## 9. Phases
 

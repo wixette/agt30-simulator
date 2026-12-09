@@ -7,6 +7,7 @@
 
 import { pulseText } from "./panel.js";
 import { el, icon, setTip } from "../ui/components.js";
+import { currentHand, watchHand } from "./hand.js";
 import { t } from "../l10n/l10n.js";
 import { DIALS, KEYS } from "../sim/agt.js";
 import { DIAL_TRAVEL_DEG } from "../scene/viewer.js";
@@ -237,12 +238,19 @@ export function buildStrip(host, machine, say, controls, keysGroup) {
     say(t("status.dialsCentered"));
   });
 
-  // the light pen, an icon: its state in its tooltip and, when used off the Screen, the status
-  // line (design/controls.md §3.5)
-  const pen = el("div", { class: "pen", "aria-disabled": "true", role: "img", "aria-label": t("strip.pen") }, [icon("edit")]);
-  /** @param {boolean} on */
-  const penTip = (on) => setTip(pen, `${t(on ? "strip.pen.on" : "strip.pen.off")}. ${t("strip.pen.tip")}`);
-  penTip(false);
+  // the light pen, an icon, and beside it what plays it here, the mouse or a finger (hand.js):
+  // its state and how to use it in its tooltip and, pressed or tapped, in the status line, which
+  // a touch screen shows where it shows no tooltip (design/controls.md §3.5)
+  const handIcon = el("span", { class: "pen-hand" });
+  const pen = el("button", { class: "pen", type: "button", "aria-disabled": "true", "aria-label": t("strip.pen") }, [icon("edit"), handIcon]);
+  let penOn = false;
+  const howTo = () => (currentHand() === "touch" ? t("strip.pen.tip.touch") : t("strip.pen.tip.mouse"));
+  const penTip = () => {
+    handIcon.replaceChildren(icon(currentHand() === "touch" ? "touch_app" : "mouse"));
+    setTip(pen, penOn ? howTo() : `${t("strip.pen.off")}. ${howTo()}`);
+  };
+  penTip();
+  watchHand(penTip);
   /** @type {Map<string, string> | undefined} the reader's layout, once the browser has told it */
   let layout;
   /** @param {Map<string, string>} [from] the reader's keyboard layout */
@@ -260,7 +268,7 @@ export function buildStrip(host, machine, say, controls, keysGroup) {
     }
   };
   controls.changed.push(() => setCaps());
-  pen.addEventListener("click", () => pen.getAttribute("aria-disabled") === "true" && say(t("status.penOff")));
+  pen.addEventListener("click", () => say(!penOn ? t("status.penOff") : currentHand() === "touch" ? t("status.penHow.touch") : t("status.penHow.mouse")));
 
   // the strip's blocks, between its separators, fold as one: the dials; the function keys and the
   // pedals. A block the running program does not use is folded to its label over a chip, which
@@ -334,8 +342,9 @@ export function buildStrip(host, machine, say, controls, keysGroup) {
     },
     setCaps,
     setPen(on) {
+      penOn = on;
       pen.setAttribute("aria-disabled", String(!on));
-      penTip(on);
+      penTip();
     },
     setUses(uses) {
       // a program that lists none, and none loaded, fold nothing; the reader's folds end with it

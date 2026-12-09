@@ -314,9 +314,15 @@ code, pre, .mono { font-family: var(--mono); }
 .fkey { position: relative; width: 30px; height: 13px; padding: 0; border: 1px solid #3b4148; border-radius: 3px; background: #d9d6cc; color: #2b2e31; font-size: 8px; line-height: 11px; cursor: pointer; font-family: var(--mono); }
 .fkey[aria-pressed="true"] { background: var(--attention); border-color: var(--attention); }
 /* the light pen, an icon: its state in its tooltip (§3.5) */
-.pen { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-inline: auto; border-radius: var(--radius-full); color: var(--md-on-surface); }
+.pen { display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 40px; height: 40px; margin-inline: auto; padding: 0 6px; border: 0; border-radius: var(--radius-full); background: none; color: var(--md-on-surface); font: inherit; cursor: pointer; }
+.pen:hover { background: color-mix(in srgb, var(--md-on-surface) 12%, transparent); }
 .pen[aria-disabled="true"] { opacity: 0.45; }
 .pen .icon { width: 24px; height: 24px; flex: none; }
+.pen .pen-hand .icon { width: 16px; height: 16px; opacity: 0.8; }
+.pen-hand { display: flex; }
+/* the pen's field of view on the Screen, while its switch is down (stage.js) */
+.bezel { position: relative; }
+.pen-ring { position: absolute; box-sizing: border-box; min-width: 8px; min-height: 8px; border: 1.5px solid rgb(255 255 255 / 0.55); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 /* a block of groups, between the separators, that folds as one: its label over a chip that unfolds
    it; folded, its groups keep their height, unseen and of no width, so the strip keeps its height (§3.5) */
 .strip-block { display: flex; align-items: stretch; gap: var(--strip-gap, 16px); }

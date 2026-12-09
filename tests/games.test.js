@@ -408,7 +408,30 @@ describe("The light pen, our program under AMRMX (R26)", () => {
       run(300);
       return bare.avg.vectors - n;
     };
-    assert.ok(drawn() < 5760 * 0.3, "and blinking: drawn half the time");
+    // over 1.2 s, the triangle's four vectors missing a quarter of the time
+    const lit = drawn() + drawn() + drawn() + drawn();
+    assert.ok(Math.abs(5760 * 1.2 - lit - 4 * 120 * 1.2 * 0.25) < 30, `and blinking: dark a quarter of the time (${5760 * 1.2 - lit} vectors fewer)`);
+    // the pen held on it: still picked, though it blinks
+    agt.pen(-3.7, 0.1, true);
+    run(100);
+    const seen = new Set();
+    for (let k = 0; k < 30; k++) {
+      run(50);
+      seen.add(at(agt, "SEL"));
+    }
+    agt.pen(0, 0, false);
+    run(300);
+    assert.deepEqual([...seen], [7], "a new press on the picked shape dropped it, and holding the pen there did not pick it again");
+    const click = (/** @type {number} */ x, /** @type {number} */ y) => {
+      agt.pen(x, y, true);
+      run(60);
+      agt.pen(0, 0, false);
+      run(300);
+      return at(agt, "SEL");
+    };
+    assert.equal(click(-3.7, 0.1), 3, "a quick click picks it again");
+    assert.equal(click(-4.6, 2.5), 2, "a click on the square picks it instead");
+    assert.equal(click(-4.6, 2.5), 7, "and another drops it");
     // the cross, at (2, 0), dragged to (3, 1) on its arm
     for (let k = 0; k <= 40; k++) {
       agt.pen(2.2 + k * 0.02, k * 0.025, true);
