@@ -263,6 +263,18 @@ describe("NCSU's games", () => {
     assert.equal(w[0o352], 0, "ship 2 is not hit across the screen");
   });
 
+  it("Space War, played, never seems to wait for a statement: its code runs, not AMRMX's", () => {
+    const { agt, bare, run } = start("spcwr", { date: "11/29/76" });
+    let asked = false;
+    for (let i = 0; i < 40; i++) {
+      run(500);
+      if (bare.programRan) asked ||= bare.asking;
+      agt.setKey(i % 2 ? 1 : 6, i % 4 < 2);
+    }
+    assert.ok(bare.programRan, "the game ran");
+    assert.equal(asked, false);
+  });
+
   it("A torpedo far from the other ship does not hit it: |dx| + |dy| overflows AR, the overflow interrupt runs Space War's handler through 77771, and the test sees its flag (R10)", () => {
     const { agt, run } = start("spcwr", { date: "11/29/76" });
     // the ships on the diagonal of their orbit, 2.2 s after the start, where the reader saw it
@@ -304,8 +316,10 @@ describe("NCSU's games", () => {
     for (const k of [7, 10, 7, 10, 7]) key(k);
     run(500);
     const before = boxes();
+    assert.equal(bare.asking, false, "on its board LIFE asks for nothing");
     key(3);
     quiet();
+    assert.equal(bare.asking, true, "waiting for the name, LIFE waits on AMRMX: it asks (the keys switch to Typing)");
     assert.match(text(), /NAME\(NAME,PVV\)/, "LIFE asks for the figure's name and pack-volume");
     agt.type("NAME(TEST,10)\r");
     const sector = 1018 * SECTOR_WORDS;
@@ -318,6 +332,7 @@ describe("NCSU's games", () => {
     // the save's overlay ran through 73400, AMRMX's start, which it lends on: not a restart, and
     // typing still goes to the console keyboard
     assert.equal(bare.keyboard, true, "typing still goes to the console keyboard");
+    assert.equal(bare.asking, false, "answered, LIFE is back on its board");
     key(2);
     quiet();
     assert.match(text(), /PARAM\(NAME,PVV,XLOC,YLOC,ROTVAL\)/, "LIFE asks for the figure, where, and how turned");

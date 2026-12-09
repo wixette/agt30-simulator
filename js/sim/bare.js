@@ -30,6 +30,11 @@ const AMRMX_ABORT = assembleOp("JPSR", 0o74000);
 const KEY_DOWN_US = 20000;
 const KEY_GAP_US = 60000;
 
+/** Where AMRMX's code lies, resident and overlays: a program's lies below. */
+const MONITOR_CODE = 0o70000;
+/** How long the processor is watched to tell whether a program waits on AMRMX for a statement, us. */
+const ASK_WINDOW_US = 300000;
+
 /** The pack's size in words: 61.5 cylinders of 1,664 (research/amrmx.md). */
 export const PACK_WORDS = 102336;
 /** Where AMLD0 puts the resident monitor and enters it (MH25; research/amrmx.md). */
@@ -139,6 +144,12 @@ export class Bare {
      * keyboard 1 in BR) or to the Teletype. */
     this.ank = { keys: /** @type {(number | (() => void))[]} */ ([]), code: 0, release: 0, next: 0, lit: false };
     this.keyboard = false;
+    /** Whether a program's own code has run since AMRMX started: its code lies below AMRMX's. */
+    this.programRan = false;
+    /** Whether the program waits on AMRMX for a statement (watchAsking). */
+    this.asking = false;
+    /** The processor watched since `from`: instructions in AMRMX's code, and all. */
+    this.askWatch = { from: 0, monitor: 0, all: 0 };
     /** @type {(() => void)[]} done once AMRMX waits for a statement (atPrompt) */
     this.whenReady = [];
     this.line = new TtyLine(cpu, (code) => this.printed(code), (c) => this.keyed(c));
@@ -172,6 +183,7 @@ export class Bare {
     this.whenReady = [];
     this.line.keys = [];
     this.line.char = null;
+    this.resetAsking();
     const core = this.agt.core;
     core.words.fill(0);
     core.symbols = new Map();
@@ -311,9 +323,36 @@ export class Bare {
     else if (c >= 0o40 && c < 0o177) this.agt.paper.writeText(String.fromCharCode(c));
   }
 
+  /** Forgets whether a program has run and asks: AMRMX starts afresh. */
+  resetAsking() {
+    this.programRan = false;
+    this.asking = false;
+    this.askWatch = { from: this.agt.cpu.time, monitor: 0, all: 0 };
+  }
+
+  /**
+   * Watches where the processor runs: a program that has run and now waits on AMRMX for a
+   * statement, as LIFE does for a figure's name (function keys 2 and 3), spends its time in
+   * AMRMX's code, where on its board it spends none (ours; research/amrmx.md). Over each 0.3 s
+   * of the processor's time, more than nine instructions in ten in AMRMX's code is asking.
+   */
+  watchAsking() {
+    const cpu = this.agt.cpu;
+    const w = this.askWatch;
+    const inMonitor = cpu.LC >= MONITOR_CODE;
+    if (!inMonitor) this.programRan = true;
+    w.all++;
+    if (inMonitor) w.monitor++;
+    if (cpu.time - w.from >= ASK_WINDOW_US) {
+      this.asking = this.programRan && w.monitor > 0.9 * w.all;
+      this.askWatch = { from: cpu.time, monitor: 0, all: 0 };
+    }
+  }
+
   /** Polls the devices and obeys one instruction. @returns {number} us */
   step() {
     const cpu = this.agt.cpu;
+    this.watchAsking();
     this.avg.poll();
     this.line.poll();
     this.disk.poll();

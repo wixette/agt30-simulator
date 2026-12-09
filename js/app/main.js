@@ -75,6 +75,11 @@ async function start() {
   /** @type {Program | null} */
   let program = null;
   let wasBusy = false;
+  // a program played in Controls that waits on AMRMX for a statement (LIFE's figures) gets
+  // Typing until it is answered, then Controls back, unless the reader switched meanwhile
+  // (design/controls.md §2, rule 9)
+  let asked = false;
+  let typingForAsk = false;
   /** @type {View} */
   let view = "room";
 
@@ -87,6 +92,9 @@ async function start() {
       agt.setDial(n, v);
       say(t("status.dial", { n, v: agt.dev.dials[n].toFixed(3) }));
     },
+  });
+  controls.listeners.push((_mode, by) => {
+    if (by === "reader") typingForAsk = false;
   });
   // the reader's bindings and each program's start, kept in the browser (design/controls.md §5)
   try {
@@ -261,6 +269,7 @@ async function start() {
    * @param {Program} p
    */
   const load = (p) => {
+    typingForAsk = false;
     // each program starts the keyboard in its own mode: Controls for a game played on the
     // function keys, Typing for the rest (design/controls.md §2, rule 1)
     // the reader may choose another, kept with the bindings (§5)
@@ -302,6 +311,7 @@ async function start() {
    */
   const reboot = () => {
     const was = program;
+    typingForAsk = false;
     // the keys were going elsewhere than the simulator's monitor's Teletype: say they are back
     const back = Boolean(agt.bare?.keyboard) || controls.mode === "controls";
     controls.setMode("typing", "program");
@@ -348,6 +358,22 @@ async function start() {
     strip.update();
     syncSwitches(programCard, agt);
     tty.render();
+    const asking = Boolean(agt.bare?.asking);
+    if (asking !== asked) {
+      asked = asking;
+      const title = program ? t(`program.${program.id}.title`) : "";
+      if (asking && controls.mode === "controls") {
+        controls.setMode("typing", "program");
+        typingForAsk = true;
+        say(t("status.keys.asking", { title }));
+      } else if (!asking && typingForAsk) {
+        typingForAsk = false;
+        if (controls.mode === "typing") {
+          controls.setMode("controls", "program");
+          say(t("status.keys.answered", { title }));
+        }
+      }
+    }
     stage.setKeysHere(keys.render() === "console");
     proc?.render();
     panel?.render();

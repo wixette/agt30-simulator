@@ -37,6 +37,7 @@ At any moment the keyboard is in one of two modes:
 6. **A key not bound in Controls** does nothing to the machine, and the status line says so the first time in a while: *In Controls, keys press the console's controls; `` ` `` to type.* A reader who forgot the mode learns it at the first key, not after a lost statement.
 7. **Nothing is left held.** A key auto-repeat is ignored; a control is released when its last key goes up, and every held control is released when the mode changes, the program changes, the page loses the focus (a click into another window, Cmd-Tab) or a dialog opens. A control held by a key and by the pointer at once is down until both let go.
 8. **Shift is a control in Controls.** The pedals are the two Shift keys (§4); a key's binding does not change while Shift is held (keys are read by position, `KeyboardEvent.code`, not by the character Shift would make).
+9. **A program played in Controls that asks for a statement gets Typing until it is answered** *(v0.0.10)*. LIFE saves and loads figures through AMRMX (function keys 3 and 2): it prints its instructions on the Teletype and waits for a statement on the console keyboard. While it waits, the processor runs AMRMX's code, not LIFE's, which on its board it never does: more than nine instructions in ten in AMRMX's code over 0.3 s, once the program's own code has run, is a program waiting (ours, `Bare.watchAsking`). Then the keys switch to Typing, and back to Controls once it runs its own code again, unless the reader switched meanwhile; each switch is announced as §3.4 has it. Space War, played, never trips it.
 
 ## 3. The UI
 
@@ -112,7 +113,7 @@ Typing                                Controls
 
 ### 3.4 When the destination changes by itself
 
-The lost keys come mostly from a change the reader did not make: AMRMX booting and taking the console keyboard, a program loading in Controls, BROSE pausing, Unload returning to the simulator's monitor. Each such change is announced where it is made visible:
+The lost keys come mostly from a change the reader did not make: AMRMX booting and taking the console keyboard, a program loading in Controls, LIFE asking for a figure's name (§2, rule 9), BROSE pausing, Unload returning to the simulator's monitor. Each such change is announced where it is made visible:
 - **The thing that changed pulses once** (honoring `prefers-reduced-motion`): the switch, when a program sets the mode; the destination line, when the machine's destination changes. *(Built at first as a ring round the whole Keys group; changed on 2026-12-09.)*
 - **The status line** says it in a sentence that teaches: *Keys now go to the console keyboard: AMRMX reads it.* *Space War is played on the function keys: your keyboard presses them now (1 Q A Z, - P L , and the Shift keys). `` ` `` to type.* *Keys go to the Teletype again: the simulator's monitor reads it.*
 - A change the reader made (the switch, `` ` ``, a click on the paper) is not announced in the status line: the reader saw it happen.
