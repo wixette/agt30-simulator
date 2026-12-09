@@ -515,24 +515,11 @@ export class Stage {
   wirePen() {
     const canvas = this.screenCrt.canvas;
     let pressed = false;
-    // while its switch is down, a ring on the picture shows where the pen is and what it sees: its
-    // field of view, to scale; under a finger, around it
-    const ring = el("div", { class: "pen-ring", "aria-hidden": "true" });
-    ring.hidden = true;
-    /** @type {HTMLElement} */ (canvas.parentElement).append(ring);
     /** @param {PointerEvent} e */
     const aim = (e) => {
       const [x, y] = this.screenCrt.toInches(e.clientX, e.clientY);
-      const agt = this.ops.machine();
-      agt.pen(x, y, pressed);
-      ring.hidden = !pressed;
-      if (pressed) {
-        const box = /** @type {HTMLElement} */ (canvas.parentElement).getBoundingClientRect();
-        const r = canvas.getBoundingClientRect();
-        const d = (2 * agt.dsply.pen.aperture * r.width) / this.screenCrt.span;
-        Object.assign(ring.style, { width: `${d}px`, height: `${d}px`, left: `${e.clientX - box.left}px`, top: `${e.clientY - box.top}px` });
-        this.ops.say(t("status.pen", { x: x.toFixed(2), y: y.toFixed(2) }));
-      }
+      this.ops.machine().pen(x, y, pressed);
+      if (pressed) this.ops.say(t("status.pen", { x: x.toFixed(2), y: y.toFixed(2) }));
     };
     canvas.addEventListener("pointerdown", (e) => {
       canvas.focus({ preventScroll: true });
@@ -546,10 +533,7 @@ export class Stage {
         pressed = false;
         aim(/** @type {PointerEvent} */ (e));
       });
-    canvas.addEventListener("pointerleave", () => {
-      this.ops.machine().pen(0, 0, false);
-      ring.hidden = true;
-    });
+    canvas.addEventListener("pointerleave", () => this.ops.machine().pen(0, 0, false));
   }
 
   // ---- the Tube (V4, V5) ----

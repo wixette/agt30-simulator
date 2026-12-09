@@ -320,9 +320,6 @@ code, pre, .mono { font-family: var(--mono); }
 .pen .icon { width: 24px; height: 24px; flex: none; }
 .pen .pen-hand .icon { width: 16px; height: 16px; opacity: 0.8; }
 .pen-hand { display: flex; }
-/* the pen's field of view on the Screen, while its switch is down (stage.js) */
-.bezel { position: relative; }
-.pen-ring { position: absolute; box-sizing: border-box; min-width: 8px; min-height: 8px; border: 1.5px solid rgb(255 255 255 / 0.55); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 /* a block of groups, between the separators, that folds as one: its label over a chip that unfolds
    it; folded, its groups keep their height, unseen and of no width, so the strip keeps its height (§3.5) */
 .strip-block { display: flex; align-items: stretch; gap: var(--strip-gap, 16px); }

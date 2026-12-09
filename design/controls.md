@@ -207,7 +207,7 @@ The same layer, a second source: through the browser's Gamepad API, each pad a p
 
 ## 8. The light pen and the joystick
 
-**The light pen** stays on the pointer: on the Screen the pointer is the pen, and its button the fingertip switch (U5); on a touch screen the finger is the pen, touching closes the switch and lifting opens it. While the switch is down a ring on the picture shows the pen's field of view, to scale (since v0.0.10). This release takes it to register level; the layer only lists it in the dialog, unbound. **The joystick** is drawn in 3D but not in the strip (U5); it waits for a program that reads it, then for gamepads.
+**The light pen** stays on the pointer: on the Screen the pointer is the pen, and its button the fingertip switch (U5); on a touch screen the finger is the pen, touching closes the switch and lifting opens it. This release takes it to register level; the layer only lists it in the dialog, unbound. **The joystick** is drawn in 3D but not in the strip (U5); it waits for a program that reads it, then for gamepads.
 
 ## 9. Phases
 
