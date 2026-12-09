@@ -19,10 +19,12 @@
 // Ours (not in the manual): how a display item's arguments are written, "DRAW (Z, X, Y)" as the
 // DSPLY manual names them; "'DIR" or "'I" after an argument of an IRL list for its address
 // mode; fractions written with a point and digits after it (.5, -0.25); angles written in
-// degrees with DEG (30DEG). Not implemented: action operators (DEFINE), COMMON, TYPEIN, the #
+// degrees with DEG (30DEG). From the 1971 manual (ADEPT71), as Adage's FORTRAN IV compiler
+// uses them: the ' and ^ operators, the ]C and @C character terms, $$NAME, TYPEIN (the lines
+// typed given to the assembly), conditions on one line, and strict left-to-right evaluation. Not implemented: action operators (DEFINE), COMMON, the #
 // operators, relocatable output.
 
-import { packText } from "./amoscode.js";
+import { amosCode, packText } from "./amoscode.js";
 import { assembleOp, isInstruction } from "./dpr2.js";
 import { AM, BY_NAME, Core, DT, encodeOp } from "./image.js";
 import { M15, M30, toAngle, toFrac, toOnes15, word } from "./words.js";
@@ -39,7 +41,7 @@ import { M15, M30, toAngle, toFrac, toOnes15, word } from "./words.js";
 
 /** Statements that assemble to nothing here. */
 /** LINKAGE, which the manual does not list, names entry points as ENTRY does (DPIIO on the tripp tape). */
-const QUIET = new Set(["ENTRY", "LINKAGE", "TITLE", "EXPUNGE", "ABSOLUTE", "RELOCATE", "NOCARRET", "CARRET", "TYPEIN"]);
+const QUIET = new Set(["ENTRY", "LINKAGE", "TITLE", "EXPUNGE", "ABSOLUTE", "RELOCATE", "NOCARRET", "CARRET"]);
 /** Operations followed by a string between two of a character the programmer chooses. */
 const DELIMITED = /^(?:\s*[A-Z0-9.]+\s*:)*\s*(TEXT|STRING|ASCII|TYPEOUT)(\s*)$/i;
 /** A symbol: letters, digits and points, at least one a letter. */
@@ -131,6 +133,13 @@ class Scanner {
         break;
       }
       if (ch === '"') quoted = !quoted;
+      if (!quoted && (ch === "]" || ch === "@") && i + 1 < t.length && !"\n\"[\\#".includes(t[i + 1])) {
+        // ]C and @C take the character after them, a ; too (ADEPT71 pp. 12-13: ]; is a semicolon);
+        // not [, \, " or #, which keep their meanings: ]"#" quotes the #
+        out += ch + t[i + 1];
+        i += 2;
+        continue;
+      }
       out += ch;
       i++;
     }
@@ -168,6 +177,21 @@ class Scanner {
     }
     throw new Error(`no ${close.source.replace(/[^A-Z|]/g, "").split("|").join(" or ")}`);
   }
+}
+
+/**
+ * Where a text's first comma outside parentheses is, or -1.
+ * @param {string} s
+ * @returns {number}
+ */
+function topComma(s) {
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "(") depth++;
+    else if (s[i] === ")") depth--;
+    else if (s[i] === "," && depth === 0) return i;
+  }
+  return -1;
 }
 
 /**
@@ -307,9 +331,45 @@ function rotate(v, n) {
 }
 
 /**
+ * A value's 30-bit word: a negative one is the ones' complement of its magnitude.
+ * @param {number} v
+ * @returns {number}
+ */
+function bits(v) {
+  return v >= 0 ? v % 2 ** 30 : M30 - (-v % 2 ** 30);
+}
+
+/**
+ * The signed value of a 30-bit word, ones' complement.
+ * @param {number} w
+ * @returns {number}
+ */
+function signed(w) {
+  return w >= 2 ** 29 ? -(M30 - w) : w;
+}
+
+/**
+ * A logical operation on two values' words (ADEPT71 p. 11): & product, ' exclusive OR, ^
+ * inclusive OR.
+ * @param {number} a
+ * @param {number} b
+ * @param {string} op
+ * @returns {number}
+ */
+function logical(a, b, op) {
+  const x = bits(a);
+  const y = bits(b);
+  // the halves one at a time: JavaScript's bitwise operators take 32 bits, signed
+  const half = (/** @type {number} */ p, /** @type {number} */ q) => (op === "&" ? p & q : op === "'" ? p ^ q : p | q);
+  return signed(half(Math.floor(x / 2 ** 15), Math.floor(y / 2 ** 15)) * 2 ** 15 + half(x % 2 ** 15, y % 2 ** 15));
+}
+
+/**
  * Evaluates an expression to a signed number (ADEPT/PRM pp. 8-9 and our fraction and angle terms).
- * "." is the location of the statement; $NAME an external, looked up as such. Terms side by side
- * add, as the NCSU sources write a word's two halves: 77737!H 77777.
+ * "." is the location of the statement; $NAME an external, looked up as such, and $$NAME too (an
+ * external the loader links but does not fetch, ADEPT71 p. 21). Terms side by side add, as the
+ * NCSU sources write a word's two halves: 77737!H 77777. ]C is the AMOS code of the character C,
+ * and @C its ASCII code (ADEPT71 pp. 12-13); ' and ^ are exclusive and inclusive OR (p. 11).
  * @param {string} expr
  * @param {(name: string, external?: boolean) => number | undefined} lookup
  * @param {boolean} decimal the radix in force
@@ -317,7 +377,7 @@ function rotate(v, n) {
  * @returns {{ value: number; kind: "int" | "frac" }}
  */
 export function evaluate(expr, lookup, decimal, here) {
-  const tokens = expr.toUpperCase().match(/!H|!K|!B|\/\/|\d+DEG(?![A-Z0-9.])|\$?[0-9.]*[A-Z][A-Z0-9.]*|\d*\.\d+|\d+\.?|[-+&*/()]|\S/g) ?? [];
+  const tokens = expr.toUpperCase().match(/[\]@][\s\S]|!H|!K|!B|\/\/|\d+DEG(?![A-Z0-9.])|\$?\$?[0-9.]*[A-Z][A-Z0-9.]*|\d*\.\d+|\d+\.?|[-+&*/()'^]|\S/g) ?? [];
   let i = 0;
   let kind = /** @type {"int" | "frac"} */ ("int");
   /** @returns {number} */
@@ -344,20 +404,25 @@ export function evaluate(expr, lookup, decimal, here) {
       if (!decimal && /[89]/.test(t)) throw new Error(`${t} is not octal`);
       return parseInt(t, decimal ? 10 : 8);
     }
+    if (t.length === 2 && t[0] === "]") return amosCode(t[1]);
+    if (t.length === 2 && t[0] === "@") return t.charCodeAt(1) & 0o177;
     if (t === ".") {
       if (here === undefined) throw new Error("no location for .");
       return here;
     }
-    if (/^\$?[0-9.]*[A-Z]/.test(t)) {
+    if (/^\$?\$?[0-9.]*[A-Z]/.test(t)) {
       const ext = t.startsWith("$");
-      const v = lookup(ext ? t.slice(1) : t, ext);
+      const v = lookup(ext ? t.replace(/^\$\$?/, "") : t, ext);
       if (v === undefined) throw new Error(`${t} undefined`);
       return v;
     }
     throw new Error(`unexpected ${t}`);
   };
+  // the value is scanned left to right, each term combined with the value so far by the operator
+  // before it (ADEPT71 p. 11): .-4ITOR / 2 is (. - 4ITOR) / 2, as the FORTRAN compiler means it;
+  // the rotations act on the value so far, then as a space
   /** @returns {number} */
-  const product = () => {
+  const sum = () => {
     let v = term();
     for (;;) {
       const t = tokens[i];
@@ -367,18 +432,10 @@ export function evaluate(expr, lookup, decimal, here) {
       else if (t === "*") (i++, (v *= term()));
       else if (t === "/") (i++, (v = Math.trunc(v / term())));
       else if (t === "//") (i++, (v %= term()));
-      else return v;
-    }
-  };
-  /** @returns {number} */
-  const sum = () => {
-    let v = product();
-    for (;;) {
-      const t = tokens[i];
-      if (t === "+") (i++, (v += product()));
-      else if (t === "-") (i++, (v -= product()));
-      else if (t === "&") (i++, (v &= product()));
-      else if (t !== undefined && t !== ")" && !/^(!H|!K|!B|\*|\/|\/\/)$/.test(t)) v += product();
+      else if (t === "+") (i++, (v += term()));
+      else if (t === "-") (i++, (v -= term()));
+      else if (t === "&" || t === "'" || t === "^") (i++, (v = logical(v, term(), t)));
+      else if (t !== undefined && t !== ")") v += term();
       else return v;
     }
   };
@@ -424,9 +481,11 @@ function opField(body) {
  * @param {Core} core
  * @param {string} src
  * @param {number} origin where to start (LOC may move it)
- * @param {{ externals?: "monitor" | "chain" }} [opts] how $NAME resolves: from the monitor's
- *   symbols (the default), or chained as a relocatable binary holds it: each use gives the
- *   address of the previous use of the same name, the first 0
+ * @param {{ externals?: "monitor" | "chain"; typein?: string[] }} [opts] how $NAME resolves: from
+ *   the monitor's symbols (the default), or chained as a relocatable binary holds it: each use
+ *   gives the address of the previous use of the same name, the first 0; and what the console
+ *   operator types, a line for each TYPEIN in the order the assembly meets them, in each pass
+ *   (ADEPT71 p. 6: the line is read as if it stood in the source in TYPEIN's place)
  * @returns {Assembly}
  */
 export function assemble(core, src, origin, opts = {}) {
@@ -457,6 +516,7 @@ export function assemble(core, src, origin, opts = {}) {
     let at = origin;
     chain.clear();
     let decimal = false;
+    const typein = [...(opts.typein ?? [])];
     const scan = new Scanner(lines.join("\n"));
     /** Conditional translation: whether each open IF... is being scanned. */
     /** @type {boolean[]} */
@@ -471,6 +531,34 @@ export function assemble(core, src, origin, opts = {}) {
      */
     const statement = (text, st) => {
       const op = firstWord(text);
+      const delimitedOp = /^(TEXT|STRING|ASCII|TYPEOUT)$/.test(op);
+      if (delimitedOp) {
+        // what follows the string on the line is the next statement: STRING '...'  ENDC
+        const r = text.slice(text.toUpperCase().indexOf(op) + op.length).trimStart();
+        const end = r[0] ? r.indexOf(r[0], 1) : -1;
+        const tail = end < 0 ? "" : r.slice(end + 1);
+        if (tail.trim()) {
+          scan.push(tail, st.line);
+          return statement(text.slice(0, text.length - tail.length), st);
+        }
+      } else {
+        // ELSE and ENDC are words of their own wherever they stand (ADEPT71 p. 17): JPSR FOVRLY ENDC
+        const masked = text.replace(/"[^"]*"?|[\]@][^"[\\#]/g, (m) => " ".repeat(m.length));
+        const m = [...masked.matchAll(/\s(?:ELSE|ENDC)(?![A-Z0-9.])/gi)].find((x) => masked.slice(0, x.index).trim());
+        if (m && m.index !== undefined) {
+          scan.push(text.slice(m.index), st.line);
+          return statement(text.slice(0, m.index), st);
+        }
+      }
+      if (op === "IFZERO" || op === "IFNEGATIVE") {
+        // the expression may end with a comma, the statement after it the first of the string
+        const rest = text.trim().slice(op.length);
+        const k = topComma(rest);
+        if (k >= 0) {
+          if (rest.slice(k + 1).trim()) scan.push(rest.slice(k + 1), st.line);
+          return statement(`${op} ${rest.slice(0, k)}`, st);
+        }
+      }
       // conditional translation is followed even while a string is being ignored
       if (/^IF(ZERO|NEGATIVE|PASS1|SAME)$/.test(op)) {
         if (!scanning()) return void conds.push(false);
@@ -530,6 +618,11 @@ export function assemble(core, src, origin, opts = {}) {
         return;
       }
       const delimited = /^(TEXT|STRING|ASCII|TYPEOUT)$/.test(op);
+      if (!delimited && /\bTYPEIN\b/i.test(text)) {
+        const line = typein.shift();
+        if (line === undefined) throw new Error("TYPEIN: nothing typed");
+        return scan.push(text.replace(/\bTYPEIN\b/i, line), st.line);
+      }
       if (!delimited) {
         const expanded = expandFirst(text, macros);
         if (expanded !== null) return scan.push(expanded, st.line);

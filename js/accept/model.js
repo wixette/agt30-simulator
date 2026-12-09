@@ -1474,6 +1474,35 @@ export const MODEL_CHECKS = [
       equal([0, 1, 2, 3, 5].map((a) => hi(core.read(a)).toString(8)).join(" "), "1264 15300 30010 40100 560", "as the tapes show them");
     },
   },
+  {
+    id: "ASM-9",
+    title: "Adage's FORTRAN IV compiler's ADEPT: left to right, ' and ^, ]C and @C, $$NAME, TYPEIN, conditions on one line (ADEPT71 pp. 6, 11-13, 17, 21)",
+    run() {
+      const core = new Core();
+      core.symbols.set("EXT", 0o4321);
+      const src = [
+        "V = TYPEIN",
+        "X: 5'3",
+        " 5^3",
+        " -1&777",
+        " ]A",
+        " @A",
+        " ];",
+        " $$EXT",
+        "IFZERO V-2,\t7 ELSE 10 ENDC",
+        "IFZERO V-1,\t11 ELSE 12 ENDC",
+        "IFZERO V, STRING 'NO'  ENDC",
+        " 13",
+        " 12-4/2",
+      ].join("\n");
+      const r = assemble(core, src, 0, { typein: ["1"] });
+      equal(r.errors.length, 0, "assembled");
+      const at = core.addr("X");
+      const words = Array.from({ length: 11 }, (_, k) => core.read(at + k).toString(8)).join(" ");
+      // 12-4/2 is (12 - 4) / 2, octal, as the compiler's .-4ITOR / 2 means a half of a length
+      equal(words, `6 7 776 ${(packText("A")[0] / 64 ** 4).toString(8)} 101 ${(packText(";")[0] / 64 ** 4).toString(8)} 4321 10 11 13 3`, "the words");
+    },
+  },
 
   // ---- the Teletype ----
   {
