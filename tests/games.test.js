@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { dumpOf, readTape } from "../js/sim/amostape.js";
 import { ANK_CHANNEL, IC_ANK, readPack } from "../js/sim/bare.js";
-import { SECTOR_WORDS } from "../js/sim/dms2.js";
+import { SECTOR_WORDS, sessionPack } from "../js/sim/dms2.js";
 import { boot } from "./boot.js";
 
 const ROOT = new URL("../", import.meta.url);
@@ -137,6 +137,16 @@ describe("AMRMX's console keyboard (R18)", () => {
     agt.type("FOO!\r");
     run(5000);
     assert.match(text(), /PROGRAM NOT IN MEMORY/);
+  });
+
+  it("a whole pack given is the session's copy, written in place and kept from one boot to the next; a dump given is copied", () => {
+    const session = sessionPack(pack);
+    const agt = boot();
+    agt.bootPack(session);
+    assert.equal(agt.bare?.disk.pack, session, "the session's copy itself");
+    agt.bootPack(pack);
+    assert.notEqual(agt.bare?.disk.pack, pack, "the dump copied");
+    assert.ok((agt.bare?.disk.pack.length ?? 0) > pack.length, "to the whole pack");
   });
 
   it("with BR bit 14 clear AMRMX reads the Teletype, as the simulator's own monitor does", () => {

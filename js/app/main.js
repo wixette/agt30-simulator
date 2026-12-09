@@ -7,6 +7,7 @@
 import params from "../../params/terminal.json" with { type: "json" };
 import pkg from "../../package.json" with { type: "json" };
 import { GAMES, readPack } from "../sim/bare.js";
+import { sessionPack } from "../sim/dms2.js";
 import { PACK_URL, TAPE_URL } from "./aboutData.js";
 import { dumpOf, readTape } from "../sim/amostape.js";
 import { Agt30, FAST_US_PER_CHAR } from "../sim/agt.js";
@@ -166,7 +167,8 @@ async function start() {
   );
   proc = buildProcessor(machine, say, () => dock.procShown());
   // ---- the real monitor (U19): NCSU's system pack, loaded once, when asked for ----
-  /** @type {Promise<Uint32Array> | null} */
+  /** @type {Promise<Uint32Array> | null} the session's copy of the pack, the whole pack: what
+   * AMRMX writes to it (LIFE's figures) lasts until the page is reloaded, through every boot */
   let pack = null;
   /** @type {Promise<import("../sim/amostape.js").TapeFile[]> | null} the games tape's files */
   let tape = null;
@@ -201,7 +203,7 @@ async function start() {
    */
   const bootPack = async (game, keyboard = true) => {
     try {
-      if (!pack) pack = fetchPacked(PACK_URL, readPack);
+      if (!pack) pack = fetchPacked(PACK_URL, (b) => sessionPack(readPack(b)));
       const words = await pack;
       const g = game ? GAMES[game] : undefined;
       if (g?.tape && !tape) tape = fetchPacked(TAPE_URL, (b) => readTape(new Uint8Array(b)));

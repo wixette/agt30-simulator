@@ -11,7 +11,7 @@
 // enters it at 73400 with BR as the operator's buttons left it. AMLD0 itself is not copied.
 
 import { Avg1 } from "./avg1.js";
-import { CYLINDER_SECTORS, Dms2, SECTOR_WORDS, sessionPack } from "./dms2.js";
+import { CYLINDER_SECTORS, Dms2, PACK_FULL_WORDS, SECTOR_WORDS, sessionPack } from "./dms2.js";
 import { TtyLine } from "./ttyline.js";
 import { assembleOp } from "./dpr2.js";
 
@@ -153,8 +153,10 @@ export class Bare {
     /** @type {(() => void)[]} done once AMRMX waits for a statement (atPrompt) */
     this.whenReady = [];
     this.line = new TtyLine(cpu, (code) => this.printed(code), (c) => this.keyed(c));
-    // a copy, the whole pack: AMRMX writes to its pack, and the pack fetched stays as it came
-    this.disk = new Dms2(cpu, sessionPack(pack));
+    // the session's copy, the whole pack, which AMRMX writes to: a whole pack given is that copy,
+    // kept by the page from one boot to the next, so that what is saved lasts until the page is
+    // reloaded (LIFE's figures); a dump given is copied, and stays as it came
+    this.disk = new Dms2(cpu, pack.length >= PACK_FULL_WORDS ? pack : sessionPack(pack));
     cpu.devices.write = (d, v, l) => this.avg.write(d, v, l);
     cpu.devices.icWritten = () => this.avg.endRun();
     cpu.devices.strobe = (b) => this.line.strobe(b);
