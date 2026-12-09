@@ -11,9 +11,10 @@
 // enters it at 73400 with BR as the operator's buttons left it. AMLD0 itself is not copied.
 
 import { Avg1 } from "./avg1.js";
-import { CYLINDER_SECTORS, Dms2, PACK_FULL_WORDS, SECTOR_WORDS, sessionPack } from "./dms2.js";
+import { asFetched, CYLINDER_SECTORS, Dms2, PACK_FULL_WORDS, SECTOR_WORDS, sessionPack } from "./dms2.js";
 import { TtyLine } from "./ttyline.js";
 import { assemble } from "./adept.js";
+import { Core } from "./image.js";
 import { assembleOp } from "./dpr2.js";
 
 /** The console's alphanumeric keyboard (ANK2), channel 6, through its pivot (DPR2BD; AMRMX). */
@@ -170,7 +171,9 @@ export class Bare {
     this.frameStart = agt.now;
     this.frameVectors = 0;
     this.frameDrawn = 0;
-    this.pack = pack;
+    /** The pack as fetched: the monitor's image and the games' dumps are read from it, as each
+     * boot had them before the session's copy lasted from one boot to the next. */
+    this.pack = asFetched(this.disk.pack);
     this.boot();
   }
 
@@ -196,6 +199,10 @@ export class Bare {
     core.symbols = new Map();
     core.version++;
     loadMonitor(core, this.pack);
+    // our loader's symbol table (restore) as the pack had it: a game's, left by the last boot,
+    // would be read by an AMRMX that never loaded it
+    const table = TABLE_SECTOR * SECTOR_WORDS;
+    if (this.pack !== this.disk.pack) this.disk.pack.set(this.pack.subarray(table, table + SECTOR_WORDS), table);
     cpu.LC = MONITOR_START;
     cpu.IC = 0;
     cpu.pri.pending.clear();
@@ -214,22 +221,24 @@ export class Bare {
    * @returns {number} the records loaded
    */
   startDump(sector, entry) {
-    const n = this.restore(dumpRecords(this.disk.pack, sector));
+    const n = this.restore(dumpRecords(this.pack, sector));
     this.enter(entry);
     return n;
   }
 
   /**
-   * Starts one of the simulator's own programs under AMRMX as startDump starts a game: its source
-   * assembled into core by our ADEPT, and entered at its first word, which is given the return to
-   * the monitor (LPEN, R26).
-   * @param {string} src ADEPT
-   * @param {number} origin where it is assembled, and its entry word
+   * Starts one of the simulator's own programs under AMRMX as startDump starts a game: its words,
+   * assembled by our ADEPT (assembled), put in core and entered at its first word, which is given
+   * the return to the monitor (LPEN, R26).
+   * @param {Image} image
    */
-  startSource(src, origin) {
-    const r = assemble(this.agt.core, src, origin);
-    if (r.errors.length) throw new Error(r.errors.map((e) => `line ${e.line}: ${e.message}`).join("; "));
-    this.enter(origin);
+  startImage(image) {
+    const core = this.agt.core;
+    image.words.forEach((w, k) => core.write(image.origin + k, w));
+    // its names, for the views that name what runs, as the restored games bring their table
+    for (const [name, at] of image.symbols) core.symbols.set(name, at);
+    core.version++;
+    this.enter(image.origin);
   }
 
   /**
@@ -378,6 +387,13 @@ export class Bare {
     }
   }
 
+  /** Whether AMRMX's first words are at 73400, not an overlay's: its first is 0, as many are. */
+  monitorThere() {
+    const core = this.agt.core;
+    for (let k = 0; k < 4; k++) if (core.read(MONITOR_START + k) !== this.pack[2 * CYLINDER_WORDS + k]) return false;
+    return true;
+  }
+
   /** Polls the devices and obeys one instruction. @returns {number} us */
   step() {
     const cpu = this.agt.cpu;
@@ -390,7 +406,7 @@ export class Bare {
     // AMRMX reads BR as it starts, and takes its statements from keyboard 1 if bit 14 is set, else
     // from the Teletype (ANKFG): typing follows what it will read. Only its start: once started,
     // AMRMX lends 73400 on to overlays, whose code may run through it (LIFE's save and load)
-    if (cpu.LC === MONITOR_START && cpu.core.read(MONITOR_START) === this.pack[2 * CYLINDER_WORDS]) this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
+    if (cpu.LC === MONITOR_START && this.monitorThere()) this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
     cpu.stopped = null;
     return cpu.step();
   }
@@ -486,3 +502,19 @@ export class Bare {
     }
   }
 }
+
+/**
+ * One of the simulator's own programs assembled by our ADEPT, apart from core, so that an error
+ * is found when the program is chosen, not once AMRMX is at its prompt (LPEN).
+ * @param {string} src ADEPT
+ * @param {number} origin
+ * @returns {Image}
+ */
+export function assembled(src, origin) {
+  const scratch = new Core();
+  const r = assemble(scratch, src, origin);
+  if (r.errors.length) throw new Error(r.errors.map((e) => `line ${e.line}: ${e.message}`).join("; "));
+  return { origin, words: scratch.words.slice(origin, r.end), symbols: new Map(scratch.symbols) };
+}
+
+/** @typedef {{ origin: number; words: Uint32Array; symbols: Map<string, number> }} Image an assembled program, apart from core */

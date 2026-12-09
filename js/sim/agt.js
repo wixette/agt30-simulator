@@ -16,7 +16,8 @@
 
 import { assemble } from "./adept.js";
 import { TTY } from "./amoscode.js";
-import { Bare, BR_KEYBOARD, dumpRecords, GAMES } from "./bare.js";
+import { assembled, Bare, BR_KEYBOARD, dumpRecords, GAMES } from "./bare.js";
+import { asFetched } from "./dms2.js";
 
 import { assembleOp, Dpr2 } from "./dpr2.js";
 import { loadFigures } from "./figures.js";
@@ -198,11 +199,12 @@ export class Agt30 extends Terminal {
       // ours, assembled from programs/ (LPEN): started as a dump is, once AMRMX has the date
       const src = this.sources[g.file];
       if (src === undefined) throw new Error(`${g.file}: no source`);
+      const image = assembled(src, /** @type {number} */ (g.origin));
       this.type(`${from.date ?? "1/1/76"}\r`);
-      bare.atPrompt(() => bare.startSource(src, /** @type {number} */ (g.origin)));
+      bare.atPrompt(() => bare.startImage(image));
     } else if (g.call) {
       // from the games tape (BROSE), or from the pack (Space War)
-      const records = g.tape ? from.tape : g.sector !== undefined ? dumpRecords(pack, g.sector) : undefined;
+      const records = g.tape ? from.tape : g.sector !== undefined ? dumpRecords(asFetched(pack), g.sector) : undefined;
       if (!records) throw new Error(`${g.file}: no tape`);
       this.type(`${from.date ?? "1/1/76"}\r`);
       // restored once AMRMX has its date and is ready for the statement (Bare.then)

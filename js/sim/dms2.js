@@ -61,8 +61,22 @@ export const PACK_FULL_WORDS = (LAST + 1) * CYLINDER_SECTORS * SECTOR_WORDS;
 export function sessionPack(dump) {
   const w = new Uint32Array(Math.max(PACK_FULL_WORDS, dump.length));
   w.set(dump);
+  FETCHED.set(w, dump);
   return w;
 }
+
+/** Each session's copy's pack as fetched, which nothing writes. */
+/** @type {WeakMap<Uint32Array, Uint32Array>} */
+const FETCHED = new WeakMap();
+
+/**
+ * The pack as fetched, for what must not carry over from one boot to the next: the monitor's
+ * image, the games' dumps, our loader's symbol table (Bare); a pack that is not a session's copy
+ * is its own.
+ * @param {Uint32Array} pack
+ * @returns {Uint32Array}
+ */
+export const asFetched = (pack) => FETCHED.get(pack) ?? pack;
 
 /**
  * How long a seek of n cylinders takes, us: from 30 ms for one to 145 ms for all 202, rising

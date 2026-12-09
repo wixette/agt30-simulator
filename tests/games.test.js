@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { dumpOf, readTape } from "../js/sim/amostape.js";
-import { ANK_CHANNEL, IC_ANK, readPack } from "../js/sim/bare.js";
+import { ANK_CHANNEL, assembled, IC_ANK, readPack } from "../js/sim/bare.js";
 import { SECTOR_WORDS, sessionPack } from "../js/sim/dms2.js";
 import { boot } from "./boot.js";
 
@@ -498,5 +498,25 @@ describe("The light pen, our program under AMRMX (R26)", () => {
     assert.ok(n > 200 && n <= 300, `the trail full and making room (${n} words)`);
     const first = agt.core.read(/** @type {number} */ (agt.core.symbols.get("TRL")));
     assert.equal(first & 1, 0, "its first word a move");
+  });
+});
+
+describe("The session's pack and what each boot reads (R24)", () => {
+  it("a game's symbol table, which our loader writes to sector 150, does not reach the next boot of AMRMX; the pack's other writes last", () => {
+    const session = sessionPack(pack);
+    const table = 0o150 * SECTOR_WORDS;
+    const agt = boot();
+    agt.startGame("qubic", session);
+    let t = agt.now;
+    for (const end = t + 3e6; t < end; ) agt.advanceTo((t += 10000));
+    assert.notDeepEqual(session.slice(table, table + SECTOR_WORDS), pack.slice(table, table + SECTOR_WORDS), "QUBIC's table written");
+    session[2000 * SECTOR_WORDS] = 0o1234;
+    agt.bootPack(session);
+    assert.deepEqual(session.slice(table, table + SECTOR_WORDS), pack.slice(table, table + SECTOR_WORDS), "the table as fetched again");
+    assert.equal(session[2000 * SECTOR_WORDS], 0o1234, "what else was written stays");
+  });
+
+  it("a program of ours that does not assemble fails when it is chosen, inside the page's error handling", () => {
+    assert.throws(() => assembled("        FOO BAR\n", 0o1000), /line 1/);
   });
 });
