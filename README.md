@@ -15,7 +15,7 @@
 
 *Photograph: Nick England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm), used with his permission.*
 
-> **A pre-release (v0.0.9).** The simulator is still changing, and its links may change before 1.0.0. What is new in each release: [CHANGELOG.md](CHANGELOG.md).
+> **A pre-release (v0.0.10).** The simulator is still changing, and its links may change before 1.0.0. What is new in each release: [CHANGELOG.md](CHANGELOG.md).
 
 ## The story
 
