@@ -59,6 +59,7 @@ export const ICONS = [
   "subtitles",
   "terminal",
   "toggle_on",
+  "tune",
   "zoom_in",
   "zoom_out",
 ];

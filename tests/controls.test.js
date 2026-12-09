@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { BINDINGS, capOf, codeFor, Controls, DIAL_FULL_MS, DIAL_HOLD_MS, DIAL_TAP, RESERVED, SWITCH_CODE } from "../js/app/controls.js";
+import { BINDINGS, capOf, codeFor, controlId, controlOf, Controls, DIAL_FULL_MS, DIAL_HOLD_MS, DIAL_TAP, LAYOUT_VERSION, RESERVED, SWITCH_CODE } from "../js/app/controls.js";
 
 /** A machine of keys and dials, and what it was told. */
 function fake() {
@@ -106,5 +106,70 @@ describe("the controls layer (U22)", () => {
     assert.equal(capOf("Minus", layout), "ß");
     assert.equal(capOf("Backspace", layout), "⌫");
     assert.equal(capOf("KeyZ"), "Z");
+  });
+
+  it("CTL-8: a key bound to a control moves there: the control it held has none, and the control's old key presses nothing (design/controls.md §5)", () => {
+    const { c, keys } = fake();
+    const r = c.bind({ key: 12 }, "KeyA");
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.from, { key: 8 }, "A held key 8 before");
+    assert.equal(c.codeFor(12), "KeyA");
+    assert.equal(c.codeFor(8), undefined, "key 8 has no key now");
+    assert.equal(c.keyDown("KeyZ", 0), false, "Z, key 12's old key, is bound to nothing");
+    c.keyDown("KeyA", 0);
+    assert.equal(keys.get("12"), true);
+    // dials 4 and 5 have no keys in the standard layout, and may be given some
+    assert.equal(c.codeFor({ dial: 4, dir: 1 }), undefined);
+    assert.equal(c.bind({ dial: 4, dir: 1 }, "KeyX").ok, true);
+    assert.equal(c.codeFor({ dial: 4, dir: 1 }), "KeyX");
+    c.reset();
+    assert.equal(c.codeFor(12), "KeyZ");
+    assert.equal(c.codeFor({ dial: 4, dir: 1 }), undefined);
+  });
+
+  it("CTL-9: no key the page or the browser keeps may be bound, nor Ctrl, Alt or Cmd; a key held while it is bound elsewhere lets its control go (§2, rules 5 and 7)", () => {
+    const { c, keys } = fake();
+    for (const code of [...RESERVED, "ControlLeft", "AltRight", "MetaLeft", "CapsLock", ""]) assert.equal(c.bind({ key: 0 }, code).ok, false, code);
+    assert.equal(c.codeFor(0), "Digit1", "unchanged");
+    c.keyDown("KeyQ", 0);
+    assert.equal(keys.get("4"), true);
+    c.bind({ key: 9 }, "KeyQ");
+    assert.equal(keys.get("4"), false, "let go when bindings change");
+    c.keyUp("KeyQ");
+    assert.equal(keys.get("9") ?? false, false);
+  });
+
+  it("CTL-10: the bindings and each program's start are kept and restored; another layout's bindings are dropped, its starts kept; anything unreadable is ignored (§5)", () => {
+    const a = fake().c;
+    a.bind({ key: 12 }, "KeyX");
+    a.setStart("qubic", "controls", "typing");
+    a.setStart("life", "controls", "controls");
+    const kept = a.save();
+    const b = fake().c;
+    b.restore(kept);
+    assert.equal(b.codeFor(12), "KeyX");
+    assert.equal(b.startFor("qubic", "typing"), "controls");
+    assert.equal(b.startFor("life", "controls"), "controls", "the manifest's own start is not kept");
+    assert.equal(b.starts.has("life"), false);
+    const old = JSON.parse(kept);
+    old.version = LAYOUT_VERSION + 1;
+    const c = fake().c;
+    c.restore(JSON.stringify(old));
+    assert.equal(c.codeFor(12), "KeyZ", "another layout's bindings: the standard stands");
+    assert.equal(c.startFor("qubic", "typing"), "controls");
+    for (const bad of ["{", "null", '{"version":1,"bindings":{"Tab":"0","KeyQ":"99"}}']) {
+      const d = fake().c;
+      d.restore(bad);
+      assert.equal(d.codeFor(0) ?? "none", bad.startsWith('{"') ? "none" : "Digit1", bad);
+    }
+  });
+
+  it("CTL-11: every control has a name, and its name gives it back", () => {
+    /** @type {import("../js/app/controls.js").Control[]} */
+    const all = [...[...Array(16).keys(), "pulse1", "pedal0", "pedal1"].map((k) => ({ key: /** @type {import("../js/app/controls.js").KeyId} */ (k) })), ...[0, 1, 2, 3, 4, 5].flatMap((n) => [{ dial: n, dir: /** @type {-1} */ (-1) }, { dial: n, dir: /** @type {1} */ (1) }])];
+    for (const ctl of all) assert.deepEqual(controlOf(controlId(ctl)), ctl);
+    assert.equal(controlOf("16"), undefined);
+    assert.equal(controlOf("d6+"), undefined);
+    assert.equal(codeFor(15, BINDINGS), "Comma");
   });
 });

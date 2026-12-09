@@ -13,7 +13,8 @@ import { Agt30, FAST_US_PER_CHAR } from "../sim/agt.js";
 import { tickUs } from "../sim/frameclock.js";
 import { fromPack, readPrograms } from "../sim/programs.js";
 import { timeXform } from "../sim/xform.js";
-import { Controls } from "./controls.js";
+import { Controls, STORAGE_KEY } from "./controls.js";
+import { openBindings } from "./bindings.js";
 import { wireKeys } from "./keys.js";
 import { applyIcons, applyL10n, showMenu } from "../ui/components.js";
 import { num, t } from "../l10n/l10n.js";
@@ -87,6 +88,14 @@ async function start() {
       say(t("status.dial", { n, v: agt.dev.dials[n].toFixed(3) }));
     },
   });
+  // the reader's bindings and each program's start, kept in the browser (design/controls.md §5)
+  try {
+    controls.restore(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    // storage refused (a private window): the standard layout
+  }
+  /** @type {Map<string, string> | undefined} the reader's keyboard layout, once the browser tells it */
+  let keyLayout;
   // typing goes to the machine, to the device its monitor reads, wherever the focus is (U20);
   // in Controls the keys hold the console's controls; the strip's Keys group says which (U22)
   const keys = wireKeys({
@@ -96,11 +105,23 @@ async function start() {
     controls,
     ttyTab: /** @type {HTMLElement} */ (document.getElementById("tab-tty")),
     ttyShown: () => dock.ttyShown(),
+    onEdit: () => openBindings({ controls, programs: manifest.programs, layout: () => keyLayout }),
   });
   const strip = buildStrip(/** @type {HTMLElement} */ (document.getElementById("strip")), machine, say, controls, keys.group);
   strip.setCaps();
   // the keycaps in the reader's own layout, where the browser tells it (Chromium)
-  /** @type {any} */ (navigator).keyboard?.getLayoutMap?.().then((/** @type {Map<string, string>} */ m) => strip.setCaps(m), () => {});
+  /** @type {any} */ (navigator).keyboard?.getLayoutMap?.().then((/** @type {Map<string, string>} */ m) => {
+    keyLayout = m;
+    strip.setCaps(m);
+  }, () => {});
+  controls.changed.push(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, controls.save());
+    } catch {
+      // not kept: this visit only
+    }
+    drawCard();
+  });
   const stage = new Stage(/** @type {any} */ (params), {
     machine,
     say,
@@ -219,6 +240,7 @@ async function start() {
     renderProgramCard(programCard, program, sources, {
       busy: agt.typing,
       programs: manifest.programs,
+      codeFor: (what) => controls.codeFor(what),
       load: (p) => load(p),
       unload: () => reboot(),
       type: (statement, label) => {
@@ -241,7 +263,9 @@ async function start() {
   const load = (p) => {
     // each program starts the keyboard in its own mode: Controls for a game played on the
     // function keys, Typing for the rest (design/controls.md §2, rule 1)
-    const mode = p.keys === "controls" ? "controls" : "typing";
+    // the reader may choose another, kept with the bindings (§5)
+    const mode = controls.startFor(p.id, p.keys === "controls" ? "controls" : "typing");
+    strip.setUses(p.controls);
     if (fromPack(p)) {
       controls.setMode(mode, "program");
       // AMRMX, or one of NCSU's games under it: the pack fetched if need be, AMRMX booted, the
@@ -281,6 +305,7 @@ async function start() {
     // the keys were going elsewhere than the simulator's monitor's Teletype: say they are back
     const back = Boolean(agt.bare?.keyboard) || controls.mode === "controls";
     controls.setMode("typing", "program");
+    strip.setUses(null);
     agt = Agt30.boot(sources);
     program = null;
     drawCard();

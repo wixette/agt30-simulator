@@ -1,6 +1,6 @@
 # The controls layer: the machine's inputs from a PC's keyboard
 
-**Status:** approved 2026-12-08, for v0.0.10; phase 1 built (docs/ui-design.md, U22, U5, U20); phase 2 next. Decided in review: PULSE 1 on Backspace; phase 2 in v0.0.10; folding the strip's unused groups. Once approved, its decisions go into [../docs/ui-design.md](../docs/ui-design.md) (U5, U20 and a new U entry) and it stays here as the build's record, as [array-view.md](array-view.md) does.
+**Status:** approved 2026-12-08, for v0.0.10; phase 1 built (docs/ui-design.md, U22, U5, U20); phase 2 built 2026-12-09 (U22 items 8 and 9, U5). In the build, folded groups keep their height (the strip never changes height, as the reader asked on 2026-12-08), and the dialog's dials 4 and 5 take keys though none are bound by default. Decided in review: PULSE 1 on Backspace; phase 2 in v0.0.10; folding the strip's unused groups. Once approved, its decisions go into [../docs/ui-design.md](../docs/ui-design.md) (U5, U20 and a new U entry) and it stays here as the build's record, as [array-view.md](array-view.md) does.
 
 **Why.** M. Howard asked for two people to play Space War from one keyboard (2026-12-08, [../research/correspondence.md](../research/correspondence.md)). Today a reader can press the machine's controls (the sixteen function keys, PULSE 1, the two foot pedals, the six dials) only with the pointer, one at a time, and a player of Space War holds three at once: a turn, fire and thrust. The real operator had both hands and both feet on them.
 

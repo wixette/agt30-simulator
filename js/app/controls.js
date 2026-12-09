@@ -43,7 +43,7 @@ const US_CAPS = /** @type {Record<string, string>} */ ({
 });
 
 /** @param {string} holder @returns {boolean} whether a holder is a PC key, not the pointer or the focus */
-const isPcKey = (holder) => holder in BINDINGS;
+const isPcKey = (holder) => holder !== "pointer" && holder !== "focus";
 
 /** Keys with no character, named by their symbol whatever the layout. */
 const NAMED = new Set(["Backspace", "ShiftLeft", "ShiftRight", "ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp"]);
@@ -65,16 +65,51 @@ export function capOf(code, layout) {
 }
 
 /**
+ * A control's name, for keeping bindings and finding them: 0-15, pulse1, pedal0, pedal1, or a
+ * dial's step, d0- and d0+ to d5- and d5+.
+ * @param {Control | KeyId} c
+ * @returns {string}
+ */
+export function controlId(c) {
+  if (typeof c !== "object") return String(c);
+  return "key" in c ? String(c.key) : `d${c.dial}${c.dir < 0 ? "-" : "+"}`;
+}
+
+/**
+ * A control from its name (controlId), or undefined.
+ * @param {string} id
+ * @returns {Control | undefined}
+ */
+export function controlOf(id) {
+  if (id === "pulse1" || id === "pedal0" || id === "pedal1") return { key: id };
+  if (/^(1[0-5]|[0-9])$/.test(id)) return { key: Number(id) };
+  const m = /^d([0-5])([-+])$/.exec(id);
+  return m ? { dial: Number(m[1]), dir: m[2] === "-" ? -1 : 1 } : undefined;
+}
+
+/**
  * The PC key bound to a function key, PULSE 1 or a pedal, or a dial's step.
  * @param {KeyId | { dial: number; dir: -1 | 1 }} what
+ * @param {ReadonlyMap<string, Control> | Readonly<Record<string, Control>>} [bindings] the standard layout if not given
  * @returns {string | undefined} its code
  */
-export function codeFor(what) {
-  for (const [code, c] of Object.entries(BINDINGS)) {
-    if (typeof what === "object" ? "dial" in c && c.dial === what.dial && c.dir === what.dir : "key" in c && c.key === what) return code;
-  }
+export function codeFor(what, bindings = BINDINGS) {
+  const want = controlId(typeof what === "object" ? what : { key: what });
+  for (const [code, c] of bindings instanceof Map ? bindings : Object.entries(bindings)) if (controlId(c) === want) return code;
   return undefined;
 }
+
+/** The layout's version, kept with the reader's bindings: a later standard does not mix with them (§5). */
+export const LAYOUT_VERSION = 1;
+/** Where the reader's bindings and each program's start are kept in the browser (§5). */
+export const STORAGE_KEY = "agt30.controls";
+
+/**
+ * Whether a key may be bound: not one the page or the browser keeps, nor a modifier but Shift (§2, rule 5).
+ * @param {string} code
+ * @returns {boolean}
+ */
+export const bindable = (code) => code !== "" && code !== "Unidentified" && !RESERVED.includes(code) && !/^(Control|Alt|Meta|OS|Fn|CapsLock)/.test(code);
 
 /** One tap of a dial's key: as one click of the strip's small arrows (U5). */
 export const DIAL_TAP = 1 / 32;
@@ -101,6 +136,107 @@ export class Controls {
     this.turning = new Map();
     /** @type {((mode: Mode, by: "reader" | "program") => void)[]} */
     this.listeners = [];
+    /** @type {Map<string, Control>} the reader's bindings, by key code: the standard layout until changed (§5) */
+    this.bindings = new Map(Object.entries(BINDINGS));
+    /** @type {Map<string, Mode>} each program's start, where the reader chose one (§2, rule 1) */
+    this.starts = new Map();
+    /** @type {(() => void)[]} told when the bindings or the starts change */
+    this.changed = [];
+  }
+
+  /**
+   * The key bound to a control, by the reader's bindings.
+   * @param {KeyId | { dial: number; dir: -1 | 1 }} what
+   * @returns {string | undefined}
+   */
+  codeFor(what) {
+    return codeFor(what, this.bindings);
+  }
+
+  /**
+   * Binds a key to a control (§5): the key leaves the control it held, which is then unbound, and
+   * the control leaves its old key. Everything held is let go first.
+   * @param {Control} control
+   * @param {string} code
+   * @returns {{ ok: boolean; from?: Control }} ok false for a key that may not be bound; from, the control the key held before
+   */
+  bind(control, code) {
+    if (!bindable(code)) return { ok: false };
+    this.releaseAll();
+    const id = controlId(control);
+    const from = this.bindings.get(code);
+    for (const [k, c] of [...this.bindings]) if (controlId(c) === id) this.bindings.delete(k);
+    this.bindings.set(code, control);
+    this.tell();
+    return { ok: true, from: from && controlId(from) !== id ? from : undefined };
+  }
+
+  /** Back to the standard layout (§5). */
+  reset() {
+    this.releaseAll();
+    this.bindings = new Map(Object.entries(BINDINGS));
+    this.tell();
+  }
+
+  /**
+   * A program's start (§2, rule 1): the reader's choice, else its manifest's.
+   * @param {string} program its id
+   * @param {Mode} manifest
+   * @returns {Mode}
+   */
+  startFor(program, manifest) {
+    return this.starts.get(program) ?? manifest;
+  }
+
+  /**
+   * Sets a program's start; the manifest's is not kept, so that a later manifest's is followed.
+   * @param {string} program
+   * @param {Mode} mode
+   * @param {Mode} manifest
+   */
+  setStart(program, mode, manifest) {
+    if (mode === manifest) this.starts.delete(program);
+    else this.starts.set(program, mode);
+    this.tell();
+  }
+
+  tell() {
+    for (const f of this.changed) f();
+  }
+
+  /** @returns {string} the bindings and the starts, as kept in the browser */
+  save() {
+    /** @type {Record<string, string>} */
+    const bindings = {};
+    for (const [code, c] of this.bindings) bindings[code] = controlId(c);
+    return JSON.stringify({ version: LAYOUT_VERSION, bindings, starts: Object.fromEntries(this.starts) });
+  }
+
+  /**
+   * Restores what save() kept. Bindings of another layout's version are dropped, the starts kept;
+   * anything unreadable is ignored.
+   * @param {string | null} text
+   */
+  restore(text) {
+    if (!text) return;
+    try {
+      const o = JSON.parse(text);
+      if (o && typeof o.starts === "object") {
+        for (const [id, m] of Object.entries(o.starts)) if (m === "typing" || m === "controls") this.starts.set(id, m);
+      }
+      if (o && o.version === LAYOUT_VERSION && typeof o.bindings === "object") {
+        /** @type {Map<string, Control>} */
+        const b = new Map();
+        const seen = new Set();
+        for (const [code, id] of Object.entries(o.bindings)) {
+          const c = typeof id === "string" ? controlOf(id) : undefined;
+          if (c && bindable(code) && !seen.has(id)) (b.set(code, c), seen.add(id));
+        }
+        this.bindings = b;
+      }
+    } catch {
+      // kept by another build, or edited by hand: the standard layout stands
+    }
   }
 
   /**
@@ -145,7 +281,7 @@ export class Controls {
    * @returns {boolean} whether the key is bound
    */
   keyDown(code, now, repeat = false) {
-    const c = BINDINGS[code];
+    const c = this.bindings.get(code);
     if (!c) return false;
     if (repeat) return true;
     if ("key" in c) this.hold(c.key, code, true);
@@ -158,10 +294,9 @@ export class Controls {
 
   /** @param {string} code */
   keyUp(code) {
-    const c = BINDINGS[code];
-    if (!c) return;
-    if ("key" in c) this.hold(c.key, code, false);
-    else this.turning.delete(code);
+    // a key let go goes up whatever it is bound to now
+    for (const [k, set] of [...this.holders]) if (set.has(code)) this.hold(k === "pulse1" || k.startsWith("pedal") ? /** @type {KeyId} */ (k) : Number(k), code, false);
+    this.turning.delete(code);
   }
 
   /**

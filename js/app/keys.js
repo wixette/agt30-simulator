@@ -81,10 +81,10 @@ export function destination(agt, paper, controls, offPaper = false) {
 
 /**
  * Wires the page's keyboard to the machine, and builds the strip's Keys group.
- * @param {{ machine: () => Agt30; paper: HTMLElement; say: (msg: string) => void; controls: Controls; ttyTab: HTMLElement; ttyShown: () => boolean }} o
+ * @param {{ machine: () => Agt30; paper: HTMLElement; say: (msg: string) => void; controls: Controls; ttyTab: HTMLElement; ttyShown: () => boolean; onEdit: () => void }} o
  * @returns {{ group: HTMLElement; render: () => Destination }} render: where the keys go now
  */
-export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown }) {
+export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown, onEdit }) {
   // ---- the Keys group (§3.1): the switch, and where the keys go ----
   /** @param {"typing" | "controls"} mode @param {"keyboard" | "sports_esports"} name @param {string} label @param {string} tip */
   const segment = (mode, name, label, tip) => {
@@ -114,8 +114,12 @@ export function wireKeys({ machine, paper, say, controls, ttyTab, ttyShown }) {
   const dest = el("div", { class: "keys-dest", "aria-live": "polite" }, [to]);
   const sub = el("div", { class: "keys-sub" }, [note, typedEl, leave]);
   const line = el("div", { class: "keys-line" }, [dest, sub]);
+  // Edit keys: the bindings, the key tester and each program's start (design/controls.md §5)
+  const edit = el("button", { class: "strip-mini", type: "button" }, [icon("tune")]);
+  setTip(edit, t("keys.edit"));
+  edit.addEventListener("click", onEdit);
   const group = el("div", { class: "strip-group keys-group" }, [
-    el("div", { class: "strip-label-row" }, [el("span", { class: "strip-label", text: t("keys.label") }), el("kbd", { class: "keycap", text: "`" })]),
+    el("div", { class: "strip-label-row" }, [el("span", { class: "keys-title" }, [el("span", { class: "strip-label", text: t("keys.label") }), el("kbd", { class: "keycap", text: "`" })]), edit]),
     el("div", { class: "keys-switch", role: "radiogroup", "aria-label": t("keys.label") }, [typingSeg, controlsSeg]),
     line,
   ]);

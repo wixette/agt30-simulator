@@ -8,7 +8,7 @@ import { el, icon, setTip } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
 import { fromPack } from "../sim/programs.js";
 import { REFERENCES } from "./aboutData.js";
-import { capOf, codeFor } from "./controls.js";
+import { capOf } from "./controls.js";
 
 /** N. England's history of the NCSU lab, which names the authors of some of its games (NCSU). */
 const NCSU_PAGE = REFERENCES.flatMap(([, items]) => items).find(([id]) => id === "ncsu")?.[1] ?? "";
@@ -20,7 +20,7 @@ const NCSU_PAGE = REFERENCES.flatMap(([, items]) => items).find(([id]) => id ===
  * @param {HTMLElement} host
  * @param {Program | null} p
  * @param {Record<string, string>} sources the ADEPT files, by name
- * @param {{ type: (statement: string, label: string) => void; busy: boolean; programs: Program[]; load: (p: Program) => void; unload: () => void }} ops
+ * @param {{ type: (statement: string, label: string) => void; busy: boolean; programs: Program[]; load: (p: Program) => void; unload: () => void; codeFor: (what: import("./controls.js").KeyId | { dial: number; dir: -1 | 1 }) => string | undefined }} ops
  */
 export function renderProgramCard(host, p, sources, ops) {
   if (!p) {
@@ -87,7 +87,7 @@ export function renderProgramCard(host, p, sources, ops) {
       by,
       el("h3", { text: t("program.use") }),
       el("p", { text: t(`program.${p.id}.use`) }),
-      keyboardLine(p),
+      keyboardLine(p, ops.codeFor),
       actions.length || toggles.length ? el("h3", { text: t("program.actions") }) : null,
       actions.length || toggles.length ? el("div", { class: "actions" }, [...toggles, ...actions]) : null,
       el("h3", { text: t("program.ours") }),
@@ -113,17 +113,19 @@ export function syncSwitches(host, agt) {
 }
 
 /**
- * The card's line on the PC keys for the controls the program uses, from the bindings
- * (design/controls.md §3.6): null for a program that uses none.
+ * The card's line on the PC keys for the controls the program uses, from the reader's bindings
+ * (design/controls.md §3.6): null for a program that uses none. A control with no key shows —.
  * @param {Program} p
+ * @param {(what: import("./controls.js").KeyId | { dial: number; dir: -1 | 1 }) => string | undefined} codeFor
  * @returns {HTMLElement | null}
  */
-function keyboardLine(p) {
-  const pair = (/** @type {number} */ n) => [-1, 1].map((dir) => capOf(codeFor({ dial: n, dir: /** @type {-1 | 1} */ (dir) }) ?? "")).join(" ");
+function keyboardLine(p, codeFor) {
+  const capFor = (/** @type {string | undefined} */ code) => (code ? capOf(code) : "—");
+  const pair = (/** @type {number} */ n) => [-1, 1].map((dir) => capFor(codeFor({ dial: n, dir: /** @type {-1 | 1} */ (dir) }))).join(" ");
   /** @type {string[]} */
   const parts = [];
   if (p.controls.includes("keys")) {
-    const cols = [0, 1, 2, 3].map((c) => [0, 1, 2, 3].map((r) => capOf(codeFor(r * 4 + c) ?? "")).join(" "));
+    const cols = [0, 1, 2, 3].map((c) => [0, 1, 2, 3].map((r) => capFor(codeFor(r * 4 + c))).join(" "));
     parts.push(t("program.keyboard.keys", { cols: cols.join(" · ") }));
   }
   if (p.controls.includes("dials")) parts.push(t("program.keyboard.dials", { pairs: [0, 1, 2, 3].map(pair).join(" · ") }));
