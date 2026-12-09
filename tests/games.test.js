@@ -397,7 +397,7 @@ describe("The light pen, our program under AMRMX (R26)", () => {
     assert.equal((bare.avg.mode >> 4) & 1, 1, "pen 1 enabled: D10 bit 10");
     const v0 = bare.avg.vectors;
     run(1000);
-    assert.ok(Math.abs(bare.avg.vectors - v0 - 4800) < 100, `40 vectors a frame, 120 frames a second (${bare.avg.vectors - v0})`);
+    assert.ok(Math.abs(bare.avg.vectors - v0 - 5760) < 100, `48 vectors a frame, 120 frames a second (${bare.avg.vectors - v0})`);
     // the triangle's right edge, from (-4, 0.7) to (-3.4, -0.5)
     agt.pen(-3.7, 0.1, true);
     run(100);
@@ -408,7 +408,7 @@ describe("The light pen, our program under AMRMX (R26)", () => {
       run(300);
       return bare.avg.vectors - n;
     };
-    assert.ok(drawn() < 4800 * 0.3, "and blinking: drawn half the time");
+    assert.ok(drawn() < 5760 * 0.3, "and blinking: drawn half the time");
     // the cross, at (2, 0), dragged to (3, 1) on its arm
     for (let k = 0; k <= 40; k++) {
       agt.pen(2.2 + k * 0.02, k * 0.025, true);
@@ -429,5 +429,22 @@ describe("The light pen, our program under AMRMX (R26)", () => {
     run(2000);
     assert.ok(bare.ready(), "PULSE 1: AMRMX waits for a statement");
     assert.equal((bare.avg.mode >> 4) & 1, 0, "and the pen is off");
+  });
+
+  it("the cross keeps up with a pen moved 30 inches a second along an arm, 10 between two arms (60 positions a second, as a mouse reports them)", () => {
+    for (const [deg, speed] of [[0, 30], [45, 30], [22.5, 10]]) {
+      const { agt, run } = start("lpen");
+      run(3000);
+      let t = agt.now;
+      const a = (deg * Math.PI) / 180;
+      let worst = 0;
+      for (let d = 0; d <= 3; d += speed / 60) {
+        const [px, py] = [2 - d * Math.cos(a), d * Math.sin(a)];
+        agt.pen(px, py, true);
+        agt.advanceTo((t += 1e6 / 60));
+        worst = Math.max(worst, Math.hypot(inches(at(agt, "CX")) - px, inches(at(agt, "CY")) - py));
+      }
+      assert.ok(worst < 0.8, `${speed} in/s at ${deg} degrees: the pen stays on the cross (${worst.toFixed(2)} in at most)`);
+    }
   });
 });

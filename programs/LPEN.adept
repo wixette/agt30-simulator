@@ -10,8 +10,12 @@
 [   0 HOME, A MOVE;  1-3 A SQUARE, A TRIANGLE, A DIAMOND;  4 THE TRAIL;
 [   5 THE TRACKING CROSS, PLACED BY THE ARRAY'S DX AND DY.
 [ A HIT ON A SHAPE PICKS IT, AND IT BLINKS.  A HIT ON AN ARM OF THE CROSS
-[ MOVES IT TOWARD THE PEN, SO THAT IT FOLLOWS THE PEN HELD ON IT; ITS
-[ CENTER IS BLANK, SO THAT IT STAYS PUT UNDER A PEN THAT DOES NOT MOVE.
+[ MOVES IT TOWARD THE PEN, SO THAT IT FOLLOWS THE PEN HELD ON IT.  EACH
+[ ARM IS THREE STROKES, DRAWN OUTERMOST FIRST, SO THAT A PEN FAR OUT TAKES
+[ THE FRAME'S HIT ON THE STROKE NEAREST IT; A HIT MOVES THE CROSS BY THE
+[ STROKE'S NEAR END LESS THE PEN'S FIELD (0.15 IN), AS FAR AS IT CAN GO
+[ WITHOUT PASSING THE PEN.  ITS CENTER IS BLANK, SO THAT IT STAYS PUT
+[ UNDER A PEN THAT DOES NOT MOVE.
 [ ONE HIT A FRAME: THE CLOCK RESETS THE HIT BIT AS IT STARTS ONE.
 [ FUNCTION KEY 0 CLEARS THE TRAIL AND THE PICK; KEY 1 TURNS THE TRAIL
 [ ON OR OFF.  THE DEMO DOES NOT RETURN: PULSE 1 GOES BACK TO AMRMX.
@@ -280,78 +284,102 @@ DIA:    V (-3277., -1475., 0)   [ A DIAMOND
         V (-3277., -2621., 1)
         V (-3850., -2048., 1)
         VE (-3277., -1475., 1)
-CRS:    V (147., 0., 0)         [ THE CROSS: EIGHT ARMS, TWO STROKES EACH
+CRS:    V (573., 0., 0)         [ THE CROSS: EIGHT ARMS OF THREE STROKES, OUTERMOST FIRST
+        V (410., 0., 1)
         V (270., 0., 1)
-        V (492., 0., 1)
-        V (0., 147., 0)
+        V (147., 0., 1)
+        V (0., 573., 0)
+        V (0., 410., 1)
         V (0., 270., 1)
-        V (0., 492., 1)
-        V (-147., 0., 0)
+        V (0., 147., 1)
+        V (-573., 0., 0)
+        V (-410., 0., 1)
         V (-270., 0., 1)
-        V (-492., 0., 1)
-        V (0., -147., 0)
+        V (-147., 0., 1)
+        V (0., -573., 0)
+        V (0., -410., 1)
         V (0., -270., 1)
-        V (0., -492., 1)
-        V (104., 104., 0)
+        V (0., -147., 1)
+        V (405., 405., 0)
+        V (290., 290., 1)
         V (191., 191., 1)
-        V (348., 348., 1)
-        V (-104., 104., 0)
+        V (104., 104., 1)
+        V (-405., 405., 0)
+        V (-290., 290., 1)
         V (-191., 191., 1)
-        V (-348., 348., 1)
-        V (-104., -104., 0)
+        V (-104., 104., 1)
+        V (-405., -405., 0)
+        V (-290., -290., 1)
         V (-191., -191., 1)
-        V (-348., -348., 1)
-        V (104., -104., 0)
+        V (-104., -104., 1)
+        V (405., -405., 0)
+        V (290., -290., 1)
         V (191., -191., 1)
-        VE (348., -348., 1)
-DXT:    0.                      [ HOW FAR A HIT ON EACH WORD MOVES IT, X
+        VE (104., -104., 1)
+DXT:    0                       [ HOW FAR A HIT ON EACH WORD MOVES IT, X:
+        573.
+        295.
         49.
-        246.
+        0
         0.
         0.
         0.
-        0.
+        0
+        -573.
+        -295.
         -49.
-        -246.
+        0
         0.
         0.
         0.
-        0.
+        0
+        405.
+        209.
         35.
-        174.
-        0.
+        0
+        -405.
+        -209.
         -35.
-        -174.
-        0.
+        0
+        -405.
+        -209.
         -35.
-        -174.
-        0.
+        0
+        405.
+        209.
         35.
-        174.
-DYT:    0.                      [ AND Y
+DYT:    0                       [ AND Y.  A STROKE'S NEAR END LESS THE PEN'S FIELD
         0.
         0.
         0.
+        0
+        573.
+        295.
         49.
-        246.
+        0
         0.
         0.
         0.
-        0.
+        0
+        -573.
+        -295.
         -49.
-        -246.
-        0.
+        0
+        405.
+        209.
         35.
-        174.
-        0.
+        0
+        405.
+        209.
         35.
-        174.
-        0.
+        0
+        -405.
+        -209.
         -35.
-        -174.
-        0.
+        0
+        -405.
+        -209.
         -35.
-        -174.
 TRL:    VE (1638., 0, 0)        [ THE TRAIL, FROM THE CROSS'S START
         REPEAT TMAX-1
         0
