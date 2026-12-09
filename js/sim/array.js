@@ -29,7 +29,9 @@ import { fromFrac } from "./words.js";
 export const REGISTERS = /** @type {const} */ (["R11", "R12", "R13", "R21", "R22", "R23", "R31", "R32", "R33", "SC", "DX", "DY", "DZ", "PS"]);
 /** @typedef {typeof REGISTERS[number]} RegName */
 
-/** The settling time of an output to 0.01 % (SRM5 GHA4). */
+/** The settling time of an output to 0.01 % (SRM5 GHA4, the Model 5's array; FJCC68 gives under
+ * 4 us a point, M. Howard remembers about 4.7 us, R25). It paces the Array view's ripple only: the
+ * array works while the vector before is drawn, and is not charged. */
 export const SETTLE_US = 2;
 /** Every multiplication and summation of one transformation, within (FJCC68 p. 751). */
 export const TRANSFORM_US = 4;

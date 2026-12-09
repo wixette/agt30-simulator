@@ -7,9 +7,11 @@
 
 import { pulseText } from "./panel.js";
 import { el, icon, setTip } from "../ui/components.js";
+import { currentHand, watchHand } from "./hand.js";
 import { t } from "../l10n/l10n.js";
 import { DIALS, KEYS } from "../sim/agt.js";
 import { DIAL_TRAVEL_DEG } from "../scene/viewer.js";
+import { capOf, controlId, controlOf } from "./controls.js";
 
 /** Closer than this to a knob's center, in pixels, the pointer's angle is too unsteady to follow. */
 const DEAD_PX = 4;
@@ -61,7 +63,8 @@ const REPEAT_DELAY_MS = 400;
 const REPEAT_MS = 70;
 
 /** @typedef {import("../sim/agt.js").Agt30} Agt30 */
-/** @typedef {number | "pulse1" | "pedal0" | "pedal1"} KeyId a function key, 0-15, PULSE 1, or a foot pedal */
+/** @typedef {import("./controls.js").KeyId} KeyId */
+/** @typedef {import("./controls.js").Controls} Controls */
 
 /**
  * Presses or releases a key of the function switch box, from the strip or the desk in 3D (P2),
@@ -86,14 +89,26 @@ export function pressKey(agt, id, down, say) {
 }
 
 /**
- * Builds the strip.
+ * A keycap: the PC key a control answers to in Controls, shown on it there, empty while none is
+ * bound (design/controls.md §3.3); setCaps fills it from the reader's bindings.
+ * @param {KeyId | { dial: number; dir: -1 | 1 }} what
+ * @returns {HTMLElement}
+ */
+const cap = (what) => el("span", { class: "cap", "data-ctl": controlId(typeof what === "object" ? what : { key: what }), "aria-hidden": "true" });
+
+/**
+ * Builds the strip: the Keys group first, governing the rest (design/controls.md §3.1).
  * @param {HTMLElement} host
  * @param {() => Agt30} machine
  * @param {(msg: string) => void} say the status line
- * @returns {{ update: () => void; setPen: (on: boolean) => void }}
+ * @param {Controls} controls the keyboard's mode and what it holds
+ * @param {HTMLElement} keysGroup
+ * @returns {{ update: () => void; setPen: (on: boolean) => void; setCaps: (layout?: Map<string, string>) => void; setUses: (uses: string[] | null) => void }}
  */
-export function buildStrip(host, machine, say) {
+export function buildStrip(host, machine, say, controls, keysGroup) {
   host.setAttribute("aria-label", t("part.console.desk"));
+  /** @type {[HTMLElement, string][]} each control's tooltip, to which its keycap is added */
+  const tips = [];
   /** @type {SVGLineElement[]} */
   const pointers = [];
   /** @type {HTMLButtonElement[]} */
@@ -104,6 +119,7 @@ export function buildStrip(host, machine, say) {
     b.innerHTML = `<svg viewBox="-20 -20 40 40" aria-hidden="true"><circle class="knob" r="16"/><line class="pointer" x1="0" y1="-4" x2="0" y2="-14"/></svg>`;
     pointers.push(/** @type {SVGLineElement} */ (b.querySelector(".pointer")));
     setTip(b, t("strip.dial.tip", { n }));
+    tips.push([b, t("strip.dial.tip", { n })]);
     /** @param {number} v */
     const set = (v) => {
       machine().setDial(n, v);
@@ -147,8 +163,9 @@ export function buildStrip(host, machine, say) {
     // number, up (U5)
     /** @param {number} sign @param {string} name */
     const arrow = (sign, name) => {
-      const a = el("button", { class: "dial-step", type: "button", tabindex: "-1" }, [icon(/** @type {"chevron_left" | "chevron_right"} */ (name))]);
+      const a = el("button", { class: "dial-step", type: "button", tabindex: "-1" }, [icon(/** @type {"chevron_left" | "chevron_right"} */ (name)), cap({ dial: n, dir: sign < 0 ? -1 : 1 })]);
       setTip(a, t(sign < 0 ? "strip.dial.down" : "strip.dial.up", { n }));
+      tips.push([a, t(sign < 0 ? "strip.dial.down" : "strip.dial.up", { n })]);
       /** @type {ReturnType<typeof setTimeout> | undefined} */
       let timer;
       const step = () => set(machine().dev.dials[n] + sign * ARROW_STEP);
@@ -180,27 +197,29 @@ export function buildStrip(host, machine, say) {
     const pulse = id === "pulse1";
     const pedal = id === "pedal0" ? 1 : id === "pedal1" ? 2 : 0;
     const label = pulse ? t("strip.pulse") : pedal ? t("strip.pedal", { n: pedal }) : t("strip.key", { n: id });
-    const b = el("button", { class: pulse ? "fkey pulse" : pedal ? "fkey pedal" : "fkey", type: "button", "aria-pressed": "false", "aria-label": label, text: pulse ? "P1" : pedal ? `F${pedal}` : String(id) });
+    const b = el("button", { class: pulse ? "fkey pulse" : pedal ? "fkey pedal" : "fkey", type: "button", "aria-pressed": "false", "aria-label": label }, [el("span", { class: "n", text: pulse ? "P1" : pedal ? `F${pedal}` : String(id) }), cap(id)]);
     if (row) b.style.gridRow = String(row);
     if (col) b.style.gridColumn = String(col);
-    setTip(b, pulse ? t("strip.pulse.tip") : pedal ? t("strip.pedal.tip", { n: pedal }) : t("strip.key.tip", { n: id }));
-    /** @param {boolean} down */
-    const press = (down) => pressKey(machine(), id, down, say);
+    const tip = pulse ? t("strip.pulse.tip") : pedal ? t("strip.pedal.tip", { n: pedal }) : t("strip.key.tip", { n: id });
+    setTip(b, tip);
+    tips.push([b, tip]);
+    // held by the pointer, or by Space or Enter on the key reached with Tab: down while any of
+    // them, or a PC key in Controls, holds it (design/controls.md §2, rule 7)
     b.addEventListener("pointerdown", (e) => {
       b.setPointerCapture(e.pointerId);
-      press(true);
+      controls.hold(id, "pointer", true);
     });
-    for (const ev of ["pointerup", "pointercancel"]) b.addEventListener(ev, () => press(false));
+    for (const ev of ["pointerup", "pointercancel"]) b.addEventListener(ev, () => controls.hold(id, "pointer", false));
     b.addEventListener("keydown", (e) => {
       if ((e.key === " " || e.key === "Enter") && !e.repeat) {
         e.preventDefault();
-        press(true);
+        controls.hold(id, "focus", true);
       }
     });
     b.addEventListener("keyup", (e) => {
-      if (e.key === " " || e.key === "Enter") press(false);
+      if (e.key === " " || e.key === "Enter") controls.hold(id, "focus", false);
     });
-    b.addEventListener("blur", () => b.getAttribute("aria-pressed") === "true" && press(false));
+    b.addEventListener("blur", () => controls.hold(id, "focus", false));
     keyButtons.set(id, b);
     box.append(b);
   };
@@ -219,18 +238,92 @@ export function buildStrip(host, machine, say) {
     say(t("status.dialsCentered"));
   });
 
-  const penText = el("span", { text: t("strip.pen.off") });
-  const pen = el("div", { class: "pen", "aria-disabled": "true" }, [icon("edit"), penText]);
-  setTip(pen, t("strip.pen.tip"));
-  pen.addEventListener("click", () => pen.getAttribute("aria-disabled") === "true" && say(t("status.penOff")));
+  // the light pen, an icon, and beside it what plays it here, the mouse or a finger (hand.js):
+  // its state and how to use it in its tooltip and, pressed or tapped, in the status line, which
+  // a touch screen shows where it shows no tooltip (design/controls.md §3.5)
+  const handIcon = el("span", { class: "pen-hand" });
+  const pen = el("button", { class: "pen", type: "button", "aria-disabled": "true", "aria-label": t("strip.pen") }, [icon("edit"), handIcon]);
+  let penOn = false;
+  const howTo = () => (currentHand() === "touch" ? t("strip.pen.tip.touch") : t("strip.pen.tip.mouse"));
+  const penTip = () => {
+    handIcon.replaceChildren(icon(currentHand() === "touch" ? "touch_app" : "mouse"));
+    setTip(pen, penOn ? howTo() : `${t("strip.pen.off")}. ${howTo()}`);
+  };
+  penTip();
+  watchHand(penTip);
+  /** @type {Map<string, string> | undefined} the reader's layout, once the browser has told it */
+  let layout;
+  /** @param {Map<string, string>} [from] the reader's keyboard layout */
+  const setCaps = (from) => {
+    if (from) layout = from;
+    for (const c of /** @type {NodeListOf<HTMLElement>} */ (host.querySelectorAll(".cap"))) {
+      const ctl = controlOf(c.dataset.ctl ?? "");
+      const code = ctl ? controls.codeFor("key" in ctl ? ctl.key : ctl) : undefined;
+      c.textContent = code ? capOf(code, layout) : "";
+    }
+    // a control's tooltip names its key in Controls, in either mode (§3.3)
+    for (const [e, tip] of tips) {
+      const c = e.querySelector(".cap")?.textContent;
+      setTip(e, c ? t("strip.cap.tip", { tip, cap: c }) : tip);
+    }
+  };
+  controls.changed.push(() => setCaps());
+  pen.addEventListener("click", () => say(!penOn ? t("status.penOff") : currentHand() === "touch" ? t("status.penHow.touch") : t("status.penHow.mouse")));
 
+  // the strip's blocks, between its separators, fold as one: the dials; the function keys and the
+  // pedals. A block the running program does not use is folded to its label over a chip, which
+  // unfolds it; the reader may fold any block by its ‹ and unfold it by the chip, until the program
+  // changes (design/controls.md §3.5). The Keys group and the light pen do not fold.
+  /** @type {Map<string, { box: HTMLElement; chip: HTMLElement; byProgram: boolean }>} */
+  const blocks = new Map();
+  /** each block's words: its ‹, and its chip */
+  const words = {
+    dials: { fold: () => t("strip.fold.dials"), unfold: () => t("strip.unfold.dials") },
+    keys: { fold: () => t("strip.fold.keys"), unfold: () => t("strip.unfold.keys") },
+  };
+  /**
+   * @param {HTMLElement} box
+   * @param {boolean} folded
+   * @param {boolean} byProgram
+   */
+  const setFolded = (box, folded, byProgram) => {
+    const b = /** @type {{ box: HTMLElement; chip: HTMLElement; byProgram: boolean }} */ (blocks.get(box.dataset.block ?? ""));
+    b.byProgram = folded && byProgram;
+    box.classList.toggle("folded", folded);
+    const name = box.dataset.block === "dials" ? "dials" : "keys";
+    setTip(b.chip, `${words[name].unfold()}${b.byProgram ? ` ${t("strip.fold.unused")}` : ""}`);
+  };
+  /** @param {string} name @param {string} foldLabel @param {HTMLElement[]} groups */
+  const block = (name, foldLabel, groups) => {
+    const chip = el("button", { class: "fold-chip", type: "button" }, [icon("chevron_right")]);
+    const box = el("div", { class: "strip-block", "data-block": name }, [el("div", { class: "strip-group fold-view" }, [el("span", { class: "strip-label", text: foldLabel }), chip]), ...groups]);
+    chip.addEventListener("click", () => setFolded(box, false, false));
+    blocks.set(name, { box, chip, byProgram: false });
+    return box;
+  };
+  /** @param {"dials" | "keys"} name @returns {HTMLElement} the ‹ that folds a block */
+  const folder = (name) => {
+    const b = el("button", { class: "strip-mini fold-btn", type: "button" }, [icon("chevron_left")]);
+    setTip(b, words[name].fold());
+    b.addEventListener("click", () => setFolded(/** @type {HTMLElement} */ (blocks.get(name)?.box), true, false));
+    return b;
+  };
+  const label = (/** @type {string} */ text) => el("span", { class: "strip-label", text });
+  const dialsBlock = block("dials", t("strip.dials"), [
+    el("div", { class: "strip-group" }, [el("div", { class: "strip-label-row" }, [label(t("strip.dials")), el("span", { class: "strip-minis" }, [center, folder("dials")])]), dials]),
+  ]);
+  const keysBlock = block("keys", t("strip.fold.keys.label"), [
+    el("div", { class: "strip-group" }, [label(t("strip.keys")), keys]),
+    el("div", { class: "strip-group" }, [el("div", { class: "strip-label-row" }, [label(t("strip.pedals")), folder("keys")]), pedals]),
+  ]);
   host.replaceChildren(
-    el("div", { class: "strip-group" }, [el("div", { class: "strip-label-row" }, [el("span", { class: "strip-label", text: t("strip.dials") }), center]), dials]),
+    keysGroup,
     el("div", { class: "strip-sep" }),
-    el("div", { class: "strip-group" }, [el("span", { class: "strip-label", text: t("strip.keys") }), keys]),
-    el("div", { class: "strip-group" }, [el("span", { class: "strip-label", text: t("strip.pedals") }), pedals]),
+    dialsBlock,
     el("div", { class: "strip-sep" }),
-    el("div", { class: "strip-group" }, [el("span", { class: "strip-label", text: t("strip.pen") }), pen]),
+    keysBlock,
+    el("div", { class: "strip-sep" }),
+    el("div", { class: "strip-group pen-group" }, [label(t("strip.pen")), pen]),
   );
 
   return {
@@ -247,9 +340,17 @@ export function buildStrip(host, machine, say) {
         if (b.getAttribute("aria-pressed") !== down) b.setAttribute("aria-pressed", down);
       }
     },
+    setCaps,
     setPen(on) {
+      penOn = on;
       pen.setAttribute("aria-disabled", String(!on));
-      penText.textContent = t(on ? "strip.pen.on" : "strip.pen.off");
+      penTip();
+    },
+    setUses(uses) {
+      // a program that lists none, and none loaded, fold nothing; the reader's folds end with it
+      const any = uses !== null && uses.length > 0;
+      setFolded(dialsBlock, any && !uses.some((u) => u === "dials" || u === "dial0"), true);
+      setFolded(keysBlock, any && !uses.includes("keys"), true);
     },
   };
 }

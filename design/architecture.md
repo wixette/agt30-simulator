@@ -107,8 +107,8 @@ params/        terminal.json
 |---|---|---|
 | Memory cycle; add | 2 µs; 4 µs | FJCC68 p. 748; SRM5 DPR3 p. 1 |
 | Multiply (EAU) | 4–10 µs; 6 used | SRM5 DPR3 p. 5; CCT21c |
-| Array | under 4 µs, overlapped with drawing | FJCC68 p. 751 |
-| Vector | 5–39 µs including 3 µs between; long moves 15 µs | SRM5 AVG1 pp. 1–2 |
+| Array | under 4 µs, overlapped with drawing; not charged (about 4.7 µs remembered) | FJCC68 p. 751; MH26 |
+| Vector | 5–39 µs including 3 µs between; long moves 15 µs (4.7–15 µs remembered, the slew rate set by the 2D length) | SRM5 AVG1 pp. 1–2; MH26 |
 | Processor time per table vector | 5.5 µs | SRM5 p. 2 |
 | Frame | 120 / (RATE + 1) a second; RATE 2 = 40 is the default | DSPLY pp. 7–9 |
 | Teletype | 10 characters a second | SRM5 DPR3 p. 11 |

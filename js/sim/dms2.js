@@ -48,6 +48,35 @@ export const OP = { SEEK: 0o02000, HOME: 0o03000, WRITE: 0o04000, WRITE2: 0o0500
 export const TIME = { seekNext: 30000, seekFull: 145000, seekNone: 1000, transfer: 2000, word: 20 };
 /** The last cylinder. */
 const LAST = 202;
+/** A whole pack's words, 203 cylinders (R24). */
+export const PACK_FULL_WORDS = (LAST + 1) * CYLINDER_SECTORS * SECTOR_WORDS;
+
+/**
+ * This session's copy of a pack, the whole pack: the dump's words, then blank words for the
+ * cylinders it does not reach (ours, R24). AMRMX's allocation table counts that space as free, and
+ * writes there: LIFE saves a figure in sector 1018, past the dump's 984.
+ * @param {Uint32Array} dump
+ * @returns {Uint32Array}
+ */
+export function sessionPack(dump) {
+  const w = new Uint32Array(Math.max(PACK_FULL_WORDS, dump.length));
+  w.set(dump);
+  FETCHED.set(w, dump);
+  return w;
+}
+
+/** Each session's copy's pack as fetched, which nothing writes. */
+/** @type {WeakMap<Uint32Array, Uint32Array>} */
+const FETCHED = new WeakMap();
+
+/**
+ * The pack as fetched, for what must not carry over from one boot to the next: the monitor's
+ * image, the games' dumps, our loader's symbol table (Bare); a pack that is not a session's copy
+ * is its own.
+ * @param {Uint32Array} pack
+ * @returns {Uint32Array}
+ */
+export const asFetched = (pack) => FETCHED.get(pack) ?? pack;
 
 /**
  * How long a seek of n cylinders takes, us: from 30 ms for one to 145 ms for all 202, rising

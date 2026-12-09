@@ -15,7 +15,7 @@
 
 *Photograph: Nick England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm), used with his permission.*
 
-> **A pre-release (v0.0.9).** The simulator is still changing, and its links may change before 1.0.0. What is new in each release: [CHANGELOG.md](CHANGELOG.md).
+> **A pre-release (v0.0.10).** The simulator is still changing, and its links may change before 1.0.0. What is new in each release: [CHANGELOG.md](CHANGELOG.md).
 
 ## The story
 
@@ -33,13 +33,16 @@ An AGT-30 filled a room: four racks of electronics, two 7-track tape drives, dis
 
 <table>
 <tr>
-<td width="33%"><img src="./images/readme/ncsu-lab.jpg" alt="The NCSU graphics lab: the AGT-30's racks along the back wall; in front, the AGT's scope at the left, a plotter, a tablet and a raster display on the desks"><br>The lab: the AGT-30's racks behind; in front, its scope at the left, then plotters, a tablet and a raster display.</td>
-<td width="33%"><img src="./images/readme/ncsu-console-wooten.jpg" alt="Dave Wooten typing at the AGT-30's console, lines of text on its scope, the dial box and the function switch box beside it, tape reels behind"><br>Dave Wooten at the console, the dial box and the function keys beside him.</td>
-<td width="33%"><img src="./images/readme/ncsu-tape-drive.jpg" alt="Ed Tripp leaning on one of the AGT-30's 7-track tape drives, its door marked 0, a reel behind the glass"><br>Ed Tripp and one of the AGT-30's 7-track tape drives.</td>
+<td width="50%"><img src="./images/readme/ncsu-lab.jpg" alt="The NCSU graphics lab: the AGT-30's racks along the back wall; in front, the AGT's scope at the left, a plotter, a tablet and a raster display on the desks"><br>The lab: the AGT-30's racks behind; in front, its scope at the left, then plotters, a tablet and a raster display.</td>
+<td width="50%"><img src="./images/readme/ncsu-lab-1978.jpg" alt="Marc Howard in 1978, seated at the AGT-30's console in the NCSU lab: the scope under its nameplate at the left, the console keyboard sunk into the desk in front of it, the racks behind, and a drum plotter behind him at the right"><br>Marc Howard at the console in 1978, the console keyboard sunk into the desk, the racks behind him.</td>
+</tr>
+<tr>
+<td width="50%"><img src="./images/readme/ncsu-console-wooten.jpg" alt="Dave Wooten typing at the AGT-30's console, lines of text on its scope, the dial box and the function switch box beside it, tape reels behind"><br>Dave Wooten at the console, the dial box and the function keys beside him.</td>
+<td width="50%"><img src="./images/readme/ncsu-tape-drive.jpg" alt="Ed Tripp leaning on one of the AGT-30's 7-track tape drives, its door marked 0, a reel behind the glass"><br>Ed Tripp and one of the AGT-30's 7-track tape drives.</td>
 </tr>
 </table>
 
-*Photographs: Nick England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm), used with his permission.*
+*Photographs: Nick England, [graphics-history.org](https://www.graphics-history.org/ncsu/index.htm); top right, Marc Howard. Used with their permission.*
 
 The simulator rebuilds the installation in 3D, after these photographs and Adage's brochures:
 
@@ -78,7 +81,7 @@ In the simulator's Array viewpoint you can watch the array do its arithmetic: th
 
 **Programs.** Choose one from **Programs** in the top bar. The simulator types its statements on the Teletype, as an operator would have, and the picture appears on the scope. The program's card, in the **Program** tab, says what it rebuilds, what to try, and what in it is ours. **Unload**, on the card or at the top of the Programs menu, takes it out and reboots the terminal; **Reboot**, in the top bar, does the same at any time.
 - **NCSU's**, from the lab's 1976 system pack and games tape, run unchanged under its monitor: **AMRMX**, the monitor itself, typed to on the console keyboard as the lab did, or on the Teletype; **LIFE**, Conway's game on a 128 × 128 board; **Space War**; **QUBIC**, its moves typed on the console keyboard; and **BROSE**, rose curves, typed as a statement of the monitor, `BROSE(7,500,3)!`.
-- **Six of ours**, after the 1968 paper's pictures: the letter A; a cube turned by the dials, and the same cube in perspective, worked out by the processor; the tunnel, with and without depth cueing; a town built from one house; and 1,000 random lines, the paper's measure of the array, which you can push until the picture no longer fits a frame.
+- **Seven of ours**: six after the 1968 paper's pictures, the letter A; a cube turned by the dials, and the same cube in perspective, worked out by the processor; the tunnel, with and without depth cueing; a town built from one house; and 1,000 random lines, the paper's measure of the array, which you can push until the picture no longer fits a frame. And **the light pen**, written in Adage's assembly language and run under AMRMX as the games are: pick shapes and drag a tracking cross with the pen, on the Screen viewpoint.
 
 **Viewpoints.** The menu at the top left of the picture moves you around the installation, and clicking any part of it opens its card.
 - **Room**: the whole installation, with the cables between its units.
@@ -154,4 +157,4 @@ Every source is listed in [research/bibliography.md](research/bibliography.md).
 
 NCSU's system pack is included in [`packs/`](packs/NOTICE) with Marc Howard's permission, as historical software outside this repository's licenses. The simulator is built with [three.js](https://threejs.org/), [Roboto Flex](https://github.com/googlefonts/roboto-flex) and [Material Symbols](https://github.com/google/material-design-icons).
 
-**License.** The code is under the [Apache License 2.0](LICENSE); the documents, data and pictures of our own under [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). three.js is MIT, Roboto Flex is under the SIL Open Font License 1.1, and Material Symbols is Apache-2.0. NCSU's system pack in `packs/` is historical software under no license of ours; [packs/NOTICE](packs/NOTICE) says where it came from. The photographs of NCSU's lab are Nick England's, used with his permission ([LICENSES/LicenseRef-UsedWithPermission.txt](LICENSES/LicenseRef-UsedWithPermission.txt)). Each file's license is declared by [REUSE](https://reuse.software); see [docs/licensing.md](docs/licensing.md).
+**License.** The code is under the [Apache License 2.0](LICENSE); the documents, data and pictures of our own under [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). three.js is MIT, Roboto Flex is under the SIL Open Font License 1.1, and Material Symbols is Apache-2.0. NCSU's system pack in `packs/` is historical software under no license of ours; [packs/NOTICE](packs/NOTICE) says where it came from. The photographs of NCSU's lab are Nick England's and Marc Howard's, used with their permission ([LICENSES/LicenseRef-UsedWithPermission.txt](LICENSES/LicenseRef-UsedWithPermission.txt)). Each file's license is declared by [REUSE](https://reuse.software); see [docs/licensing.md](docs/licensing.md).

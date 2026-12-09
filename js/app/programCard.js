@@ -6,8 +6,9 @@
 
 import { el, icon, setTip } from "../ui/components.js";
 import { t } from "../l10n/l10n.js";
-import { fromPack } from "../sim/programs.js";
+import { fromPack, ncsu as isNcsu } from "../sim/programs.js";
 import { REFERENCES } from "./aboutData.js";
+import { capOf } from "./controls.js";
 
 /** N. England's history of the NCSU lab, which names the authors of some of its games (NCSU). */
 const NCSU_PAGE = REFERENCES.flatMap(([, items]) => items).find(([id]) => id === "ncsu")?.[1] ?? "";
@@ -19,7 +20,7 @@ const NCSU_PAGE = REFERENCES.flatMap(([, items]) => items).find(([id]) => id ===
  * @param {HTMLElement} host
  * @param {Program | null} p
  * @param {Record<string, string>} sources the ADEPT files, by name
- * @param {{ type: (statement: string, label: string) => void; busy: boolean; programs: Program[]; load: (p: Program) => void; unload: () => void }} ops
+ * @param {{ type: (statement: string, label: string) => void; busy: boolean; programs: Program[]; load: (p: Program) => void; unload: () => void; codeFor: (what: import("./controls.js").KeyId | { dial: number; dir: -1 | 1 }) => string | undefined }} ops
  */
 export function renderProgramCard(host, p, sources, ops) {
   if (!p) {
@@ -35,8 +36,8 @@ export function renderProgramCard(host, p, sources, ops) {
         })(),
       ]);
     // in the Programs menu's groups: NCSU's software, then the simulator's own
-    const ncsu = ops.programs.filter(fromPack);
-    const ours = ops.programs.filter((q) => !fromPack(q));
+    const ncsu = ops.programs.filter(isNcsu);
+    const ours = ops.programs.filter((q) => !isNcsu(q));
     host.replaceChildren(
       el("div", { class: "program-card picking" }, [
         el("p", { class: "empty", text: t("program.none") }),
@@ -81,11 +82,12 @@ export function renderProgramCard(host, p, sources, ops) {
   host.replaceChildren(
     el("div", { class: "program-card" }, [
       el("div", { class: "program-head" }, [el("h2", { text: title }), unload]),
-      el("p", { class: "rebuilds", text: p.monitor ? t("program.original.monitor", { source: p.source }) : p.game ? t("program.original", { source: p.source }) : t("program.rebuilds", { source: p.source }) }),
+      el("p", { class: "rebuilds", text: p.monitor ? t("program.original.monitor", { source: p.source }) : p.ours ? t("program.ours.amrmx") : p.game ? t("program.original", { source: p.source }) : t("program.rebuilds", { source: p.source }) }),
       el("p", { text: t(`program.${p.id}.what`) }),
       by,
       el("h3", { text: t("program.use") }),
       el("p", { text: t(`program.${p.id}.use`) }),
+      keyboardLine(p, ops.codeFor),
       actions.length || toggles.length ? el("h3", { text: t("program.actions") }) : null,
       actions.length || toggles.length ? el("div", { class: "actions" }, [...toggles, ...actions]) : null,
       el("h3", { text: t("program.ours") }),
@@ -108,4 +110,25 @@ export function syncSwitches(host, agt) {
     const on = sw.dataset.toggle === "depth" ? agt.dsply.view.dim !== 0 : false;
     if (sw.getAttribute("aria-checked") !== String(on)) sw.setAttribute("aria-checked", String(on));
   }
+}
+
+/**
+ * The card's line on the PC keys for the controls the program uses, from the reader's bindings
+ * (design/controls.md §3.6): null for a program that uses none. A control with no key shows —.
+ * @param {Program} p
+ * @param {(what: import("./controls.js").KeyId | { dial: number; dir: -1 | 1 }) => string | undefined} codeFor
+ * @returns {HTMLElement | null}
+ */
+function keyboardLine(p, codeFor) {
+  const capFor = (/** @type {string | undefined} */ code) => (code ? capOf(code) : "—");
+  const pair = (/** @type {number} */ n) => [-1, 1].map((dir) => capFor(codeFor({ dial: n, dir: /** @type {-1 | 1} */ (dir) }))).join(" ");
+  /** @type {string[]} */
+  const parts = [];
+  if (p.controls.includes("keys")) {
+    const cols = [0, 1, 2, 3].map((c) => [0, 1, 2, 3].map((r) => capFor(codeFor(r * 4 + c))).join(" "));
+    parts.push(t("program.keyboard.keys", { cols: cols.join(" · ") }));
+  }
+  if (p.controls.includes("dials")) parts.push(t("program.keyboard.dials", { pairs: [0, 1, 2, 3].map(pair).join(" · ") }));
+  else if (p.controls.includes("dial0")) parts.push(t("program.keyboard.dial0", { pair: pair(0) }));
+  return parts.length ? el("p", { class: "keyboard-line", text: t("program.keyboard", { parts: parts.join("; ") }) }) : null;
 }

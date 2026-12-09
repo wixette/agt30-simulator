@@ -11,8 +11,10 @@
 // enters it at 73400 with BR as the operator's buttons left it. AMLD0 itself is not copied.
 
 import { Avg1 } from "./avg1.js";
-import { CYLINDER_SECTORS, Dms2, SECTOR_WORDS } from "./dms2.js";
+import { asFetched, CYLINDER_SECTORS, Dms2, PACK_FULL_WORDS, SECTOR_WORDS, sessionPack } from "./dms2.js";
 import { TtyLine } from "./ttyline.js";
+import { assemble } from "./adept.js";
+import { Core } from "./image.js";
 import { assembleOp } from "./dpr2.js";
 
 /** The console's alphanumeric keyboard (ANK2), channel 6, through its pivot (DPR2BD; AMRMX). */
@@ -29,6 +31,11 @@ const AMRMX_ABORT = assembleOp("JPSR", 0o74000);
 /** A key held down, and the time from one key to the next, us (ours: a quick typist). */
 const KEY_DOWN_US = 20000;
 const KEY_GAP_US = 60000;
+
+/** Where AMRMX's code lies, resident and overlays: a program's lies below. */
+const MONITOR_CODE = 0o70000;
+/** How long the processor is watched to tell whether a program waits on AMRMX for a statement, us. */
+const ASK_WINDOW_US = 300000;
 
 /** The pack's size in words: 61.5 cylinders of 1,664 (research/amrmx.md). */
 export const PACK_WORDS = 102336;
@@ -51,16 +58,22 @@ export const LIFE_SECTOR = 34 * CYLINDER_SECTORS + 90;
  * BROSE is a FORTRAN subroutine of three arguments, run as a statement: its dump, whole on the
  * games tape, is restored, and AMRMX calls it by its name in the dump's symbol table, as the lab
  * typed it; the statement typed is ours, an example (research/amrmx.md).
- * @typedef {{ file: string; sector?: number; entry?: number; tape?: boolean; call?: string; dials?: Record<number, number> }} Game
+ * Space War is run as a statement too, `SPCWR!`, its dump restored from the pack: it reads its
+ * arguments after the call, and with none (a +0 word there) keeps its own gravity, torpedo and
+ * the like. Entered by our loader, with the return into AMRMX's main loop, it took three of
+ * AMRMX's instructions for them, and its star pushed the ships away (2026-12-08).
+ * @typedef {{ file: string; sector?: number; entry?: number; tape?: boolean; call?: string; dials?: Record<number, number>; source?: boolean; origin?: number }} Game
  * @type {Record<string, Game>}
  */
 export const GAMES = {
   life: { file: "LIFE", sector: LIFE_SECTOR, entry: 0o120 },
-  spcwr: { file: "SPCWR", sector: 0o1451, entry: 0o1266 },
+  spcwr: { file: "SPCWR", sector: 0o1451, entry: 0o1266, call: "SPCWR!" },
   qubic: { file: "QUBIC", sector: 0o1040, entry: 0o222, dials: { 0: 0.12, 1: 0.08, 3: 0.6 } },
   brose: { file: "BROSE", tape: true, call: "BROSE(7,500,3)!" },
+  // ours, not NCSU's: assembled from programs/ by our ADEPT and entered as the dumps are (R26)
+  lpen: { file: "LPEN", source: true, origin: 0o1000 },
 };
-/** @typedef {"life" | "spcwr" | "qubic" | "brose"} GameId */
+/** @typedef {"life" | "spcwr" | "qubic" | "brose" | "lpen"} GameId */
 /** A dump's first record is its descriptor (two words at 70730, and the name and bounds at 70732), not core to load. */
 const DESCRIPTOR = [0o70730, 0o70732];
 /**
@@ -130,16 +143,26 @@ export class Bare {
     const cpu = agt.cpu;
     this.avg = new Avg1(cpu, agt.array);
     this.avg.clear();
+    // the machine's one light pen, pointed by the page: AVG1 sees the pen DSPLY sees (R26)
+    this.avg.pen = agt.dsply.pen;
     /** The console keyboard: keys waiting, the one held down (7 bits, 0 for none), when it is let
      * go and when the next may be pressed; and whether typing goes to it (AMRMX started with
      * keyboard 1 in BR) or to the Teletype. */
     this.ank = { keys: /** @type {(number | (() => void))[]} */ ([]), code: 0, release: 0, next: 0, lit: false };
     this.keyboard = false;
+    /** Whether a program's own code has run since AMRMX started: its code lies below AMRMX's. */
+    this.programRan = false;
+    /** Whether the program waits on AMRMX for a statement (watchAsking). */
+    this.asking = false;
+    /** The processor watched since `from`: instructions in AMRMX's code, and all. */
+    this.askWatch = { from: 0, monitor: 0, all: 0 };
     /** @type {(() => void)[]} done once AMRMX waits for a statement (atPrompt) */
     this.whenReady = [];
     this.line = new TtyLine(cpu, (code) => this.printed(code), (c) => this.keyed(c));
-    // a copy: AMRMX writes to its pack, and the pack fetched stays as it came
-    this.disk = new Dms2(cpu, pack.slice());
+    // the session's copy, the whole pack, which AMRMX writes to: a whole pack given is that copy,
+    // kept by the page from one boot to the next, so that what is saved lasts until the page is
+    // reloaded (LIFE's figures); a dump given is copied, and stays as it came
+    this.disk = new Dms2(cpu, pack.length >= PACK_FULL_WORDS ? pack : sessionPack(pack));
     cpu.devices.write = (d, v, l) => this.avg.write(d, v, l);
     cpu.devices.icWritten = () => this.avg.endRun();
     cpu.devices.strobe = (b) => this.line.strobe(b);
@@ -148,7 +171,9 @@ export class Bare {
     this.frameStart = agt.now;
     this.frameVectors = 0;
     this.frameDrawn = 0;
-    this.pack = pack;
+    /** The pack as fetched: the monitor's image and the games' dumps are read from it, as each
+     * boot had them before the session's copy lasted from one boot to the next. */
+    this.pack = asFetched(this.disk.pack);
     this.boot();
   }
 
@@ -168,11 +193,16 @@ export class Bare {
     this.whenReady = [];
     this.line.keys = [];
     this.line.char = null;
+    this.resetAsking();
     const core = this.agt.core;
     core.words.fill(0);
     core.symbols = new Map();
     core.version++;
     loadMonitor(core, this.pack);
+    // our loader's symbol table (restore) as the pack had it: a game's, left by the last boot,
+    // would be read by an AMRMX that never loaded it
+    const table = TABLE_SECTOR * SECTOR_WORDS;
+    if (this.pack !== this.disk.pack) this.disk.pack.set(this.pack.subarray(table, table + SECTOR_WORDS), table);
     cpu.LC = MONITOR_START;
     cpu.IC = 0;
     cpu.pri.pending.clear();
@@ -191,9 +221,34 @@ export class Bare {
    * @returns {number} the records loaded
    */
   startDump(sector, entry) {
+    const n = this.restore(dumpRecords(this.pack, sector));
+    this.enter(entry);
+    return n;
+  }
+
+  /**
+   * Starts one of the simulator's own programs under AMRMX as startDump starts a game: its words,
+   * assembled by our ADEPT (assembled), put in core and entered at its first word, which is given
+   * the return to the monitor (LPEN, R26).
+   * @param {Image} image
+   */
+  startImage(image) {
+    const core = this.agt.core;
+    image.words.forEach((w, k) => core.write(image.origin + k, w));
+    // its names, for the views that name what runs, as the restored games bring their table
+    for (const [name, at] of image.symbols) core.symbols.set(name, at);
+    core.version++;
+    this.enter(image.origin);
+  }
+
+  /**
+   * Enters a program in core as AMRMX calls one: its entry word given the return to the monitor,
+   * the processor on at the word after it, no interrupt pending or open.
+   * @param {number} entry
+   */
+  enter(entry) {
     const cpu = this.agt.cpu;
     const core = this.agt.core;
-    const n = this.restore(dumpRecords(this.disk.pack, sector));
     core.write(entry, (Math.floor(core.read(entry) / 0o100000) & 0o77777) * 0o100000 + MONITOR_RETURN);
     // entered with no arguments: a FORTRAN main program, QUBIC's, reports ARGUMENT ERROR if AR's
     // lower half is not +0 (its run-time library, 4EROR)
@@ -202,7 +257,6 @@ export class Bare {
     cpu.pri.pending.clear();
     cpu.pri.service = [];
     cpu.pri.frozen = false;
-    return n;
   }
 
   /**
@@ -307,17 +361,52 @@ export class Bare {
     else if (c >= 0o40 && c < 0o177) this.agt.paper.writeText(String.fromCharCode(c));
   }
 
+  /** Forgets whether a program has run and asks: AMRMX starts afresh. */
+  resetAsking() {
+    this.programRan = false;
+    this.asking = false;
+    this.askWatch = { from: this.agt.cpu.time, monitor: 0, all: 0 };
+  }
+
+  /**
+   * Watches where the processor runs: a program that has run and now waits on AMRMX for a
+   * statement, as LIFE does for a figure's name (function keys 2 and 3), spends its time in
+   * AMRMX's code, where on its board it spends none (ours; research/amrmx.md). Over each 0.3 s
+   * of the processor's time, more than nine instructions in ten in AMRMX's code is asking.
+   */
+  watchAsking() {
+    const cpu = this.agt.cpu;
+    const w = this.askWatch;
+    const inMonitor = cpu.LC >= MONITOR_CODE;
+    if (!inMonitor) this.programRan = true;
+    w.all++;
+    if (inMonitor) w.monitor++;
+    if (cpu.time - w.from >= ASK_WINDOW_US) {
+      this.asking = this.programRan && w.monitor > 0.9 * w.all;
+      this.askWatch = { from: cpu.time, monitor: 0, all: 0 };
+    }
+  }
+
+  /** Whether AMRMX's first words are at 73400, not an overlay's: its first is 0, as many are. */
+  monitorThere() {
+    const core = this.agt.core;
+    for (let k = 0; k < 4; k++) if (core.read(MONITOR_START + k) !== this.pack[2 * CYLINDER_WORDS + k]) return false;
+    return true;
+  }
+
   /** Polls the devices and obeys one instruction. @returns {number} us */
   step() {
     const cpu = this.agt.cpu;
+    this.watchAsking();
     this.avg.poll();
     this.line.poll();
     this.disk.poll();
     this.pollKeyboard();
     if (this.whenReady.length && this.ready()) /** @type {() => void} */ (this.whenReady.shift())();
     // AMRMX reads BR as it starts, and takes its statements from keyboard 1 if bit 14 is set, else
-    // from the Teletype (ANKFG): typing follows what it will read
-    if (cpu.LC === MONITOR_START) this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
+    // from the Teletype (ANKFG): typing follows what it will read. Only its start: once started,
+    // AMRMX lends 73400 on to overlays, whose code may run through it (LIFE's save and load)
+    if (cpu.LC === MONITOR_START && this.monitorThere()) this.keyboard = Math.floor(cpu.BR / BR_KEYBOARD) % 2 === 1;
     cpu.stopped = null;
     return cpu.step();
   }
@@ -413,3 +502,19 @@ export class Bare {
     }
   }
 }
+
+/**
+ * One of the simulator's own programs assembled by our ADEPT, apart from core, so that an error
+ * is found when the program is chosen, not once AMRMX is at its prompt (LPEN).
+ * @param {string} src ADEPT
+ * @param {number} origin
+ * @returns {Image}
+ */
+export function assembled(src, origin) {
+  const scratch = new Core();
+  const r = assemble(scratch, src, origin);
+  if (r.errors.length) throw new Error(r.errors.map((e) => `line ${e.line}: ${e.message}`).join("; "));
+  return { origin, words: scratch.words.slice(origin, r.end), symbols: new Map(scratch.symbols) };
+}
+
+/** @typedef {{ origin: number; words: Uint32Array; symbols: Map<string, number> }} Image an assembled program, apart from core */

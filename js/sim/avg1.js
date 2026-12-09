@@ -33,28 +33,48 @@
 //   there), until the program writes IC or another of AVG1's registers, the run passes 22, or a
 //   word starts a run again (LIFE's cells follow one another so).
 // - The display clock interrupts on channel 8 through 77755 (DISP2's DCLPV).
+// - The light pen, LPN1, feeds AVG1 (DPR2BD). Each of up to four pens has an enable bit in D10's
+//   upper half, bits 10-13, and a hit bit in IC; with the fingertip switch down and the enable
+//   bit set, the pen sets its hit bit when it sees the beam pass, which interrupts with
+//   JPSR'I 77760, and the program resets the hit bit itself (SRM5 LPN1). GRAFX, QUBIC's and
+//   BROSE's display package, builds D10's bits 6-13 from its flags (mask 0776) and clears 10-13
+//   alone to turn the pens off; it points 77760 at its pen routine (research/amrmx.md).
 //
 // Ours (R22): which register number is which, from what QUBIC's dials do to its run of 03-22 and
 // what AMRMX puts in them (21 and 22 are not placed); that 100 in the upper half resets the
 // array to the identity first; what ends a run; the clock's 120 a second; that a word sent to
-// D05 while a vector is drawn waits for it to end; the 3D mode's commands and requests.
+// D05 while a vector is drawn waits for it to end; the 3D mode's commands and requests. And the
+// light pen's (R26): one pen, pen 1, enabled by D10 bit 10 as SRM5 has it, but its hit bit IC 16,
+// not SRM5's IC 15, which NCSU's machine gives the console keyboard (AMRMX enables it so) and the
+// same manual gives ANK2 too; GRAFX resets IC 16 at each list, never 15. Its channel is 10
+// (DPR2BD); the pen sees the beam where a visible vector passes within its aperture, at the
+// moment the beam is nearest it, once until the hit bit is reset.
 
 import { CLAMP_IN, INCH_PER_FS, vectorTime } from "./vecgen.js";
+import { LightPen } from "./lpn1.js";
 import { assembleOp } from "./dpr2.js";
 import { from14 } from "./dsply.js";
 import { bits, hi, lo, toFrac } from "./words.js";
 
 /** The priority channels (DPR2BD). */
 export const CLOCK_CHANNEL = 8;
+export const PEN_CHANNEL = 10;
 export const AVG_CHANNEL = 11;
 /** The pivots (DISP2). */
 export const DCLPV = 0o77755;
 export const EOVPV = 0o77756;
 export const EOLPV = 0o77757;
+/** The light pen's pivot (DISP2; SRM5 LPN1: the service is JPSR'I 77760). */
+export const LPPV = 0o77760;
 /** What AVG1 supplies on S8 at a vector's end, and at a list's (R22). */
 export const EOV_PIW = assembleOp("MDIR", EOVPV, { X: true });
 export const EOL_PIW = assembleOp("JPSR", EOLPV, { I: true });
 export const CLOCK_PIW = assembleOp("JPSR", DCLPV, { I: true });
+export const PEN_PIW = assembleOp("JPSR", LPPV, { I: true });
+/** D10's upper half: pen 1's enable bit (SRM5 LPN1). */
+export const PEN_ENABLE = 10;
+/** IC: pen 1's hit bit on NCSU's machine (R26). */
+export const IC_PEN_HIT = 16;
 /** The display clock's period, us: 120 a second (frameclock.js). */
 export const CLOCK_US = 1e6 / 120;
 /** Strokes drawn again within this long count toward the picture's period, us; how many are kept. */
@@ -114,6 +134,12 @@ export class Avg1 {
     this.nextClock = null;
     /** The word AVG1 has asked for in the 3D mode, by destination (5 or 6), or 0. */
     this.want = 0;
+    /** The light pen (lpn1.js); under AMRMX, the machine's one, which DSPLY shares (Bare). */
+    this.pen = new LightPen();
+    /** When the beam passes under the pen, for the vector being drawn, or null. */
+    /** @type {number | null} */
+    this.penAt = null;
+    this.penHits = 0;
     /** @type {import("./dsply.js").Seg[]} strokes drawn since the last take() */
     this.segs = [];
     this.vectors = 0;
@@ -129,6 +155,16 @@ export class Avg1 {
   /** Whether AVG1 is on: D10 bits 0 and 1. */
   get on() {
     return halfBit(this.mode, MODE.ON[0]) && halfBit(this.mode, MODE.ON[1]);
+  }
+
+  /** Whether pen 1 is enabled: D10 bit 10. */
+  get penEnabled() {
+    return halfBit(this.mode, PEN_ENABLE);
+  }
+
+  /** Whether pen 1's hit bit is set: IC bit 16, until the program resets it. */
+  get penHit() {
+    return Math.floor(this.cpu.IC / 2 ** (29 - IC_PEN_HIT)) % 2 === 1;
   }
 
   /** Whether AVG1 draws in three dimensions: D10 bit 2. */
@@ -295,6 +331,12 @@ export class Avg1 {
     const t1 = t0 + vectorTime(len, draw);
     const vis = draw && this.unblanked;
     if (vis) this.noteRepeat(`${this.beam.x},${this.beam.y},${x},${y}`, t0);
+    // the pen sees the beam pass: when it is nearest the pen, if within its field (R26)
+    const pen = this.pen;
+    if (vis && pen.pressed && this.penAt === null && this.penEnabled && !this.penHit) {
+      const u = pen.sees(this.beam.x, this.beam.y, x, y);
+      if (u !== null) this.penAt = t0 + u * (t1 - t0);
+    }
     // what went into the array, and its registers then, for the Array viewpoint
     this.segs.push({ t0, t1, x0: this.beam.x, y0: this.beam.y, x1: x, y1: y, i0: 1, i1: 1, vis, item: 0, inp: [xh, yh, this.z], regs: this.array.snapshot() });
     this.vectors++;
@@ -347,6 +389,15 @@ export class Avg1 {
    */
   poll() {
     const cpu = this.cpu;
+    if (this.penAt !== null && cpu.time >= this.penAt) {
+      this.penAt = null;
+      // the hit bit is set and the pen interrupts, if it is still enabled and was not hit since
+      if (this.penEnabled && !this.penHit && this.pen.pressed) {
+        cpu.IC += 2 ** (29 - IC_PEN_HIT);
+        this.penHits++;
+        cpu.request(PEN_CHANNEL, PEN_PIW);
+      }
+    }
     const d = this.drawing;
     if (d && cpu.time >= d.end) {
       this.drawing = null;
@@ -376,6 +427,7 @@ export class Avg1 {
     this.drawing = null;
     this.nextClock = null;
     this.run = null;
+    this.penAt = null;
     // the picture's period is the next picture's to measure
     this.lastDrawn.clear();
     this.repeats = [];
@@ -383,3 +435,4 @@ export class Avg1 {
     this.resetArray();
   }
 }
+

@@ -13,17 +13,17 @@ import { arrayNotes, turnAngles } from "../view/arraynotes.js";
 import { flipBit, mdacBranches, mdacSum } from "../view/mdac.js";
 import { framePoints } from "../view/arrayview.js";
 import { timeXform } from "../sim/xform.js";
-import { ARRAY_RUN, Avg1, EOLPV, EOVPV, SELECTOR_REG } from "../sim/avg1.js";
+import { ARRAY_RUN, Avg1, EOLPV, EOVPV, IC_PEN_HIT, LPPV, PEN_CHANNEL, SELECTOR_REG } from "../sim/avg1.js";
 import { dumpRecords } from "../sim/bare.js";
 import { seekTime } from "../sim/dms2.js";
-import { assembleOp, CHANNEL, disassemble, Dpr2, onesAdd, OPS, PIPVT, rotl, TIME } from "../sim/dpr2.js";
+import { AROPV, assembleOp, CHANNEL, disassemble, Dpr2, onesAdd, OPS, PIPVT, rotl, TIME } from "../sim/dpr2.js";
 import { MAX_DEPTH, rotZYX, SR } from "../sim/dsply.js";
 import { framesPerSecond, tickUs } from "../sim/frameclock.js";
 import { AM, BY_NAME, COND, CONDITION, Core, decode, DT, WINDOW } from "../sim/image.js";
 import { Teletype } from "../sim/teletype.js";
 import { BIT_PIVOT, BIT_US, LAST_PIVOT, SENSE_LINE, TtyLine, TTY_CHANNEL } from "../sim/ttyline.js";
 import { vectorTime } from "../sim/vecgen.js";
-import { bits, fromAngle, fromFrac, fromOnes15, hi, lo, oct, toFrac, toOnes15, word } from "../sim/words.js";
+import { M30, bits, fromAngle, fromFrac, fromOnes15, hi, lo, oct, toFrac, toOnes15, word } from "../sim/words.js";
 import { packText } from "../sim/amoscode.js";
 import { equal, load, near, ok, typeAndRun } from "./check.js";
 
@@ -873,6 +873,44 @@ export const MODEL_CHECKS = [
     },
   },
   {
+    id: "CPU-16",
+    title: "An AR overflow asks for priority channel 0, the arithmetic unit, served by executing the instruction in AROPV, 77771: a NOOP there, as programs null it, does nothing; Space War's JPSR there flags the overflow (DPR2BD; MH25; R10)",
+    run(ctx) {
+      const agt = ctx.boot();
+      const cpu = agt.cpu;
+      const at = USER_AT;
+      // AE: 0.75 + 0.75 overflows into the sign
+      agt.core.write(at + 0o20, 0o3000000000);
+      agt.core.write(at, assembleOp("MDAE", at + 0o20));
+      agt.core.write(at + 1, assembleOp("NOOP", 0));
+      agt.core.write(AROPV, 0);
+      cpu.AR = 0o3000000000;
+      cpu.LC = at;
+      cpu.step();
+      ok(cpu.pri.pending.has(CHANNEL.EAU), "a request on channel 0");
+      cpu.step();
+      equal(oct(cpu.LC, 5), oct(at + 1, 5), "the NOOP in the pivot was executed and the program goes on");
+      equal(cpu.pri.service.length, 0, "no level is left in service");
+      // a handler as Space War's: JPSR to an entry word, OR AR into a flag, return through MDIR
+      const h = at + 0o40;
+      agt.core.write(AROPV, assembleOp("JPSR", h));
+      agt.core.write(h, assembleOp("JUMP", 0));
+      agt.core.write(h + 1, assembleOp("ARMD", h + 0o10, { O: true }));
+      agt.core.write(h + 2, assembleOp("MDIR", h));
+      agt.core.write(h + 0o10, 0);
+      cpu.AR = 0o3000000000;
+      cpu.LC = at;
+      for (let i = 0; i < 4; i++) cpu.step();
+      ok(agt.core.read(h + 0o10) >= 0o4000000000, "the handler flagged the overflow, AR negative");
+      equal(oct(cpu.LC, 5), oct(at + 1, 5), "and returned to the program");
+      agt.core.write(AROPV, 0);
+      cpu.AR = 0o0400000000;
+      cpu.LC = at;
+      cpu.step();
+      ok(!cpu.pri.pending.has(CHANNEL.EAU), "a sum in range, 0.0625 + 0.75, asks for nothing");
+    },
+  },
+  {
     id: "CPU-15",
     title: "A special instruction's bits 2-5 are a destination: ignored by the jumps and the others, used by the conditional transfers, and 15-17 select the arithmetic unit, whose multiply and divide take 'N; JPSR with destination 01, as NCSU's loader stores a symbol, calls (QUBIC's I/O; R1)",
     run(ctx) {
@@ -1072,6 +1110,62 @@ export const MODEL_CHECKS = [
       equal(oct(lo(core.read(EOVPV)), 5), "02005", "the pointer stepped through the list, AVG1 asking for each word");
       equal(cpu.pri.served.get(11) ?? 0, 4, "three requests for words and the end of list, on channel 11");
       equal(oct(lo(core.read(0o3000)), 5), "01006", "the end-of-list routine was called from the idle loop");
+    },
+  },
+  {
+    id: "AVG-9",
+    title: "The light pen: enabled by D10 bit 10, its switch down, it sees the beam pass, sets its hit bit (IC 16) and interrupts with JPSR'I 77760 on channel 10, once until the program resets the bit (SRM5 LPN1; R26)",
+    run() {
+      /**
+       * A list refreshed for ever, one line across the pen, and a pen routine that counts.
+       * @param {number} d10 D10's upper half
+       * @param {boolean} reset whether the pen routine resets the hit bit
+       */
+      const trial = (d10, reset) => {
+        const { core, cpu, avg, run } = bareAvg();
+        const list = [vword(0.1, 0.3, false, false), vword(0.5, 0.3, true, true)];
+        list.forEach((w, i) => core.write(0o2000 + i, w));
+        core.write(EOVPV, assembleOp("MDXY", 0o2000));
+        // the end of the list starts it again
+        core.write(EOLPV, 0o3000);
+        core.write(0o3001, assembleOp("MDAR", 0o3005));
+        core.write(0o3002, assembleOp("ARMD", EOVPV));
+        core.write(0o3003, assembleOp("MDIR", EOVPV));
+        core.write(0o3004, assembleOp("JUMP", 0o3000, { I: true }));
+        core.write(0o3005, assembleOp("MDXY", 0o2000));
+        // the pen's routine, through its pivot
+        core.write(LPPV, 0o4000);
+        core.write(0o4001, reset ? assembleOp("MDIC", 0o4003, { A: true }) : assembleOp("NOOP", 0));
+        core.write(0o4002, assembleOp("JUMP", 0o4000, { I: true }));
+        core.write(0o4003, M30 - 2 ** (29 - IC_PEN_HIT));
+        core.write(0o1000, assembleOp("MD10", 0, { L: true }));
+        core.write(0o1001, word(d10, 0));
+        core.write(0o1002, assembleOp("MDIR", EOVPV));
+        core.write(0o1003, assembleOp("JUMP", 0o1003));
+        cpu.LC = 0o1000;
+        Object.assign(avg.pen, { x: 3, y: 3, pressed: true });
+        run(3000);
+        const segs = avg.take();
+        return { served: cpu.pri.served.get(PEN_CHANNEL) ?? 0, hit: avg.penHit, segs, at: core.read(0o4000) };
+      };
+      const on = trial(0o60420, false);
+      equal(on.served, 1, "pen enabled: one hit, the bit left set");
+      ok(on.hit, "its hit bit set in IC");
+      const lines = on.segs.filter((g) => g.vis);
+      ok(lines.length > 3, "the line drawn again and again");
+      const again = trial(0o60420, true);
+      ok(again.served >= lines.length - 2, `resetting the bit, a hit each time the line passes (${again.served} for ${lines.length})`);
+      equal(trial(0o60400, true).served, 0, "pen not enabled: no hit");
+      const { cpu, avg, run, core } = bareAvg();
+      core.write(0o1000, assembleOp("MD10", 0, { L: true }));
+      core.write(0o1001, word(0o60420, 0));
+      core.write(0o1002, assembleOp("MDXY", 0o2000));
+      core.write(0o1003, assembleOp("JUMP", 0o1003));
+      core.write(0o2000, vword(0.5, 0.3, true, true));
+      Object.assign(avg.pen, { x: 3, y: 3, pressed: false });
+      cpu.LC = 0o1000;
+      run(200);
+      equal(cpu.pri.served.get(PEN_CHANNEL) ?? 0, 0, "switch up: no hit");
     },
   },
   {
@@ -1434,6 +1528,35 @@ export const MODEL_CHECKS = [
       const r = assemble(core, " ANAR'O 5\n LSAS 5\n MD10'A 5\n ARMD'L\n 0\n PINT\n", 0);
       equal(r.errors.length, 0, "assembled");
       equal([0, 1, 2, 3, 5].map((a) => hi(core.read(a)).toString(8)).join(" "), "1264 15300 30010 40100 560", "as the tapes show them");
+    },
+  },
+  {
+    id: "ASM-9",
+    title: "Adage's FORTRAN IV compiler's ADEPT: left to right, ' and ^, ]C and @C, $$NAME, TYPEIN, conditions on one line (ADEPT71 pp. 6, 11-13, 17, 21)",
+    run() {
+      const core = new Core();
+      core.symbols.set("EXT", 0o4321);
+      const src = [
+        "V = TYPEIN",
+        "X: 5'3",
+        " 5^3",
+        " -1&777",
+        " ]A",
+        " @A",
+        " ];",
+        " $$EXT",
+        "IFZERO V-2,\t7 ELSE 10 ENDC",
+        "IFZERO V-1,\t11 ELSE 12 ENDC",
+        "IFZERO V, STRING 'NO'  ENDC",
+        " 13",
+        " 12-4/2",
+      ].join("\n");
+      const r = assemble(core, src, 0, { typein: ["1"] });
+      equal(r.errors.length, 0, "assembled");
+      const at = core.addr("X");
+      const words = Array.from({ length: 11 }, (_, k) => core.read(at + k).toString(8)).join(" ");
+      // 12-4/2 is (12 - 4) / 2, octal, as the compiler's .-4ITOR / 2 means a half of a length
+      equal(words, `6 7 776 ${(packText("A")[0] / 64 ** 4).toString(8)} 101 ${(packText(";")[0] / 64 ** 4).toString(8)} 4321 10 11 13 3`, "the words");
     },
   },
 

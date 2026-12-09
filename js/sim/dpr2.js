@@ -131,8 +131,16 @@ export const SENSE = { OVERFLOW: 0, ADC: 29 };
  */
 const IR_CHAIN = 1 << 20;
 
-/** The priority channels the processor itself requests (DPR2BD): 14, the program interrupt (PINT). */
-export const CHANNEL = { PINT: 14 };
+/** The priority channels the processor itself requests (DPR2BD): 0, the arithmetic unit (AR overflow); 14, the program interrupt (PINT). */
+export const CHANNEL = { EAU: 0, PINT: 14 };
+/**
+ * The AR overflow pivot, AROPV (FORTRAN's compiler, MH25) or OVFPV (DISP2, the Tripp library): it
+ * holds an instruction, which an overflow executes. Programs that do not want it put 0 there, a
+ * NOOP ("NULL OVERFLOW PIVOT"; DISP2 saves it, puts 0, and restores it); Space War puts its own
+ * JPSR there, to a routine that returns through MDIR. So the arithmetic unit's priority
+ * instruction is taken to be MDIR 77771, as PULSE 1's usual one is MDIR 77776 (ours, R10).
+ */
+export const AROPV = 0o77771;
 /**
  * The program interrupt's pivot, PIPVT (DPR2SPI p. 40): 77743, where AMRMX on NCSU's pack puts its
  * task dispatcher and through which it runs PINT (research/amrmx.md; R10).
@@ -307,6 +315,15 @@ export class Dpr2 {
     this.instructions++;
     this.time += us;
     return us;
+  }
+
+  /**
+   * AR overflowed: the sense line's bit is set, and the arithmetic unit asks for priority channel
+   * 0, the highest, served by executing the instruction in AROPV (R10).
+   */
+  overflowed() {
+    this.setSense(SENSE.OVERFLOW, true);
+    this.request(CHANNEL.EAU, word(0o24000, AROPV));
   }
 
   /** @param {number} bit @param {boolean} v */
@@ -600,13 +617,13 @@ export class Dpr2 {
         const b = lo(combine(this.AR));
         const r = onesAdd(this.AR, b & 0o40000 ? word(M15, b) : b, 30);
         this.AR = r.sum;
-        if (r.overflow) this.setSense(SENSE.OVERFLOW, true);
+        if (r.overflow) this.overflowed();
         break;
       }
       case DESTS.AE: {
         const r = onesAdd(this.AR, combine(this.AR), 30);
         this.AR = r.sum;
-        if (r.overflow) this.setSense(SENSE.OVERFLOW, true);
+        if (r.overflow) this.overflowed();
         break;
       }
       case DESTS.XO:
@@ -665,7 +682,7 @@ export class Dpr2 {
         const a = sval(this.AR);
         const q = b === 0 ? Infinity : Math.trunc(a / (2 * b));
         if (Math.abs(q) > 0o37777) {
-          this.setSense(SENSE.OVERFLOW, true);
+          this.overflowed();
           return TIME.div;
         }
         const r = Math.abs(a - 2 * b * q);

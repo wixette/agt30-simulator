@@ -4,11 +4,13 @@ This file is not covered by the Apache License 2.0 or the CC BY-SA 4.0
 license that apply to the simulator's own code and content.
 
 They are photographs of the AGT-30 at North Carolina State University's
-graphics lab and of the lab, from N. England's history of the lab,
+graphics lab and of the lab: N. England's, from his history of the lab,
 https://www.graphics-history.org/ncsu/index.htm, included in this
 repository with his permission, credited to him and graphics-history.org
-as he asked (research/correspondence.md, 2026-11-05). Their copyright
-belongs to their owners.
+as he asked (research/correspondence.md, 2026-11-05); and M. Howard's of
+himself at the console in 1978, included with his permission, credited
+to him (research/correspondence.md, 2026-12-08). Their copyright belongs
+to their owners.
 
 No license to reuse them elsewhere is granted here. To use them outside
-this repository, ask their owner, through graphics-history.org.
+this repository, ask their owners; N. England through graphics-history.org.

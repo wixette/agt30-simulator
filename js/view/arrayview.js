@@ -10,7 +10,7 @@
 // In slowed time a new point's signals spread through the drawing in four steps, in the order
 // each depends on the last (the point's codes, the columns, the products, the sums). That ripple
 // is a teaching device, slower than the real thing: the real array settled all at once, in about
-// 2 us (SRM5 GHA4).
+// 2 us (SRM5 GHA4; M. Howard remembers about 4.7 us, R25).
 
 import { MDACS, SETTLE_US } from "../sim/array.js";
 import { fromFrac } from "../sim/words.js";

@@ -100,7 +100,7 @@ At 1/1,000 and slower, a thin line joins the ring in In to the X, Y and Z boxes,
 ## 5. The MDAC close-up
 
 - One MDAC, the one clicked, drawn after HT66 Fig. 3, Adage's own figure of its multiplying element (found 2026-12-05, which the line below foresaw): the input voltage along the top; the sign's branch from an inverter through R; value bit k through 2^k R, 2R to 2^14 R; each bit's switch closing its branch onto one summing line; an amplifier with R in its feedback, e_out = −N e_in. Each closed branch shows what it adds, and the line under the drawing adds them up.
-- The figure draws four branches and "etc."; the close-up draws all fifteen bits the registers hold. Labeled: drawn after the 1966 figure, which FJCC68 cites for the array's MDACs; whether the AGT-30's were built just this way is not documented.
+- The figure draws four branches and "etc."; the close-up draws all fifteen bits the registers hold. Labeled: drawn after the 1966 figure, which FJCC68 cites for the array's MDACs; whether the AGT-30's were built just this way is not documented. M. Howard, who repaired them now and then, remembers them as fairly complex for the time, built on matched pairs of JFETs, more than a simple R-2R summing tree (MH26, 2026-12-08); how they were built has no bearing on what they compute, so the close-up keeps the 1966 figure and says so.
 - *(build)* The figure says "1's complement for negative numbers", but its sum, −1 for the sign plus the value bits, comes one step (2⁻¹⁴) below the ones' complement value for a negative code. The close-up shows the figure's sum and says so when the sign is set; the simulator's array keeps the ones' complement value.
 - *(build)* The amplifier inverts (−N e_in); the array's drawing shows the products with the formula's signs and leaves the inversions out, and the close-up says so.
 - **Try it:** the bits can be clicked to flip them. This changes a copy shown in the close-up, never the machine's register: the view only looks, as the Processor tab does (U15). A *Reset to the register* link puts the copy back.
@@ -112,7 +112,7 @@ A panel under the panes, folded by default (*Why hardware ▸*), with numbers on
 
 | | The array | The processor alone |
 |---|---|---|
-| One point | 16 multiplications, 12 additions, under 4 µs, while the previous vector is drawn (FJCC68 p. 751) | *measured* µs: our ADEPT routine on the simulated DPR-2 (below) |
+| One point | 16 multiplications, 12 additions, under 4 µs, while the previous vector is drawn (FJCC68 p. 751); about 4.7 µs as M. Howard remembers it (MH26) | *measured* µs: our ADEPT routine on the simulated DPR-2 (below) |
 | What limits a frame | the vector generator: 5–39 µs a vector; about 1,660 3D vectors of 3 inches at 40 frames a second (SRM5 AVG1) | the arithmetic: 25 ms a frame ÷ the time a point |
 | Points in one 25 ms frame | about 1,660 (the vector generator's limit) | *measured* |
 
@@ -127,7 +127,7 @@ The time chip has the Tube's three speeds (V5), and *Step* is added.
 - **Real time.** Points pass every few microseconds, far too fast to follow. The drawing holds the coefficients (which change at most once a sub-picture) and shows the voltages of the latest point, refreshed about ten times a second, with a line: "Real time: thousands of points a second."
 - **1/1,000** (on entry, *build*: at 1/100,000 a dial routine run once a frame answers a dial only after half a minute, so a student turning one saw nothing happen). The picture builds up a stroke at a time in Out, a letter A in about 0.3 s; the drawing follows the points, updating with each.
 - **1/100,000.** One point at a time. When a point enters, its codes light the X, Y and Z boxes, and the change spreads along the wires in four steps, PS·SC to X, Y, Z, to the R's, to the Σ's, to the outputs. *(build)* The four take 8 µs of machine time at most, 0.8 s on screen, or 80 % of the stroke if it is shorter, so that the next point never comes mid-ripple: four times the real settling (2 µs to 0.01 %, SRM5 GHA4), which at 1/100,000 left 50 ms a step, too quick to follow. Each wire's value eases from the old to the new. **The ripple is a teaching device, and the view says so:** in the real array every stage settles at once, continuously, the whole in about 2 µs; the four steps show the order in which the signal depends on what, not how the voltages moved.
-- **Step ▸** pauses time and moves on to the next point through the array, as the Tube's time stops in slowed time between strokes. Holding it repeats.
+- **Step ▸** pauses time and moves on to the next point through the array, as the Tube's time stops in slowed time between strokes. Holding it repeats. *(Review of v0.0.10, kept as built.)* The next point is the next conversion: under AMRMX and the lab's games each vector's endpoint goes through the array again, so a vector whose endpoint has the same values as the last, a rare zero-length vector, is a step of its own; the simulator's own programs share one input among the strokes from a point, which Step passes over. While paused, statements still type at the Teletype's pace (`js/app/runner.js`), so that a program chosen from the menu loads.
 - Waits in which nothing passes through the array are skipped in slowed time, as in the Tube (V5).
 
 ## 8. What the simulator must provide

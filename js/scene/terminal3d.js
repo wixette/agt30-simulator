@@ -113,6 +113,10 @@ export const DEFAULT_PALETTE = {
   paper: "#efe8d2",
   packBrown: "#5b3a26",
   packHub: "#2e2a26",
+  coverBlack: "#141414",
+  boltOrange: "#ff9233",
+  lampWhite: "#9d998e",
+  solenoid: "#8a5a32",
   bayBowl: "#d8d4c8",
   lockWhite: "#e6e4de",
   motorWhite: "#d6d4cc",
@@ -148,7 +152,12 @@ export const DEFAULT_PALETTE = {
 export const v3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
 
 // the disk drive's bays, pack and heads, mm (research/ncsu-tapes.md): the bay's opening, from
-// the brochure's and the 1901A's photographs; a pack of 14-inch discs, the period's size; the
+// the brochure's and the 1901A's photographs, the shroud round the pack; the pack's cover disc
+// 3/4 inch inside it and 1 1/2 inches below its lip (MH26, 2026-12-08), so its discs about 12 3/4
+// inches, smaller than the period's 14 (until 2026-12-09 we drew 14-inch discs, 3 mm from the
+// shroud); the cover disc, black, a little larger than the discs, with eight notches round its
+// edge, seven 3/16 inch square and the track marker's twice as long (MH26); the bolt that holds
+// the pack, a black plate 5 inches across under a four-petal head (MH26; the head's size ours); the
 // spindle and its lock, the dark center of an empty bay; the pack's hub, a ring at 0.55 of its
 // width in the brochure's; the heads' travel, 203 cylinders at 100 to the inch; the head cover
 // plate, 55 mm tall as its tip shows in M. Howard's photograph; the seek motor and the box of the
@@ -159,18 +168,31 @@ export const v3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
 const BAY_R = 184;
 const BAY_D = 90;
 const PANEL_T = 8;
-const PACK_R = 178;
+const PACK_R = 162;
 const PACK_T = 45;
-const PACK_IN = 15;
+/** The cover disc's face, in from the shroud's lip (the bay's panel's outer face). */
+const PACK_IN = 38;
+const COVER_R = 165;
+const COVER_T = 2;
+const NOTCH = 4.8;
 const SPINDLE_R = 80;
-const HUB_R = 98;
+const HUB_R = 89;
+const BOLT_R = 64;
+const FLOWER_R = 40;
+/** The sector counter's place, below the head cover plate (MH26's picture), degrees from it. */
+const SENSOR_DEG = 25;
 const LOCK_R = 42;
 const PLATE_W = 110;
 const PLATE_H = 55;
 /** The plate's tip from the shaft at cylinder 0, the outermost, and when parked with no pack on. */
-const HEADS_OUT = 166;
-const HEADS_PARK_R = 190;
+const HEADS_OUT = 150;
+const HEADS_PARK_R = BAY_R + 6;
 const HEADS_TRAVEL = 52;
+/** The pawl's tooth, out from the plate's tip (on the carriage); the track's grooves, one a cylinder. */
+const PAWL_AT = 104;
+/** The track and the pawl at the carriage's front edge (our y, mm). */
+const TRACK_Y = -92;
+const DISK_GROOVES = 203;
 const MOTOR_R = 67;
 const MOTOR_FACE_R = 35;
 const MOTOR_T = 30;
@@ -633,6 +655,34 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       key.userData.own = true;
       top.add(key);
     });
+  }
+
+  /**
+   * The track's grooves, one a cylinder, light and dark as a triangular groove catches the light;
+   * null without a DOM canvas (Node).
+   * @returns {THREE.CanvasTexture | null}
+   */
+  function grooves() {
+    if (typeof document === "undefined") return null;
+    const groove = document.createElement("canvas");
+    groove.width = 2048;
+    groove.height = 8;
+    const gc = groove.getContext("2d");
+    if (gc) {
+      const n = DISK_GROOVES;
+      for (let i = 0; i < n; i++) {
+        const x0 = (i * groove.width) / n;
+        const gr = gc.createLinearGradient(x0, 0, x0 + groove.width / n, 0);
+        gr.addColorStop(0, "#e2e5e8");
+        gr.addColorStop(0.5, "#5d6268");
+        gr.addColorStop(1, "#e2e5e8");
+        gc.fillStyle = gr;
+        gc.fillRect(x0, 0, groove.width / n + 1, groove.height);
+      }
+    }
+    const tex = new THREE.CanvasTexture(groove);
+    tex.anisotropy = 8;
+    return tex;
   }
 
   /**
@@ -1445,15 +1495,17 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
    * black panel held by two screws, with Adage's name. The back mirrors the middle and right
    * openings: the two packs' bays on one shaft, drive 0's at the front and drive 1's at the back
    * (PRM1, DSKIO; MH26), each a light bowl behind a clear cover with the spindle and its
-   * four-lobed lock at the center (the 1901A's photograph, SMG1901A). Drive 0's pack, two 14-inch
+   * four-lobed lock at the center (the 1901A's photograph, SMG1901A). Drive 0's pack, two
    * discs, brown (MH26), shows while AMRMX runs, and drive 1's with it, both mounted at once
-   * (MH26), its contents lost. One positioner moves the heads of both packs (DSKIO's SEEK takes a
+   * (MH26), its contents lost; each under a notched black cover disc, held by a bolt with an orange
+   * head, a sector counter at the cover disc's edge (MH26, 2026-12-08). On the left side, under the
+   * hood, two white lamps lit while the packs spin (NCSU's photograph of that side; MH26). One positioner moves the heads of both packs (DSKIO's SEEK takes a
    * unit): its box beside the bays, behind the black panels, the seek motor outside drive 1's face,
    * in front of the rest, as M. Howard's photograph shows them; a dark head cover plate in front of each pack
    * at drive 0's 3 o'clock (drive 1's 9 o'clock), showing where the heads are (MH26), moving in
    * toward the hub with the cylinder (viewer.js). The disc's size is inferred
    * (research/ncsu-tapes.md); the arms, the bays' depth, the back's panels, what the buttons but
-   * READY do, the buttons' depth and the scale are ours: the drive as tall as
+   * READY do, the buttons' depth, the pawl's and the track's shapes and the scale are ours: the drive as tall as
    * the scope's top less 10 cm, after the photograph.
    * @param {PartDef} p
    * @param {THREE.Group} g
@@ -1584,6 +1636,25 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       lamp.name = `${p.name}.lamp.check`;
       unit.add(lamp);
     }
+    // the left side's strip: the black frame showing in the gap between the hood's side and the
+    // cabinet's, and on it two white lamps, lit while the packs spin (MH26, 2026-12-08), side by side
+    // toward the back, where the lab's photograph of the drive's left side shows them (NCSU,
+    // ncsu-PICT0023.JPG; research/ncsu-tapes.md, *The drive's left side*). Which lamp is which pack,
+    // their size, and the depths, measured in the photograph without its foreshortening, are ours
+    for (const [k, d] of /** @type {[number, number][]} */ ([[0, 65], [1, 160]])) {
+      const r = (7 * S) / 1000;
+      const w = (5 * S) / 1000;
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 20), mat("lampWhite"));
+      lamp.rotation.z = Math.PI / 2;
+      lamp.position.copy(v3(X(130) - (2.5 * S), Y(d), Z(518)));
+      lamp.name = `${p.name}.lamp.spin.${k}`;
+      unit.add(lamp);
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.35, r * 1.35, w / 2, 20), mat("metal"));
+      bezel.rotation.z = Math.PI / 2;
+      bezel.position.copy(v3(X(130) - (1.2 * S), Y(d), Z(518)));
+      bezel.name = `${p.name}.lamp.spin.${k}.bezel`;
+      unit.add(bezel);
+    }
     // the black panel over the heads' mechanism, opaque and held by two screws at its top, as the
     // brochure's and the 1901A's (whose is gray, with vents) show; at the back too, by the same side
     // (ours: no photograph shows the back). Adage's name under the front's. A close look takes the
@@ -1598,10 +1669,14 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     const SEG = 48;
     const bowlMat = new THREE.MeshStandardMaterial({ color: palette.bayBowl, side: THREE.BackSide, roughness: 0.8 });
     const coverMat = new THREE.MeshStandardMaterial({ color: "#ffffff", transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false });
-    /** a lock of four lobes, the spindle's, facing out of a bay @param {number} side -1 the front, +1 the back */
-    const lock = (side) => {
+    /**
+     * Four rounded lobes on a round center, facing out of a bay, extruded outward: the spindle's lock,
+     * and the bolt's flower-shaped head
+     * @param {number} side -1 the front, +1 the back @param {number} R the lobes' reach (mm) @param {number} inner where a lobe starts (of R) @param {number} width a lobe's width (of R) @param {number} depth mm @param {string | THREE.Material} m
+     */
+    const lobes = (side, R, inner, width, depth, m) => {
       const sh = new THREE.Shape();
-      const [lo, li, w] = [LOCK_R / 1000, (0.45 * LOCK_R) / 1000, (0.42 * LOCK_R) / 1000];
+      const [lo, li, w] = [R / 1000, (inner * R) / 1000, (width * R) / 1000];
       // four rounded lobes on a round center: the outline traced lobe by lobe
       for (let k = 0; k < 4; k++) {
         const t = (k * Math.PI) / 2;
@@ -1619,10 +1694,12 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
         sh.lineTo(x2, y2);
       }
       sh.closePath();
-      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 4 / 1000, curveSegments: 12, bevelEnabled: false }), mat("lockWhite"));
-      if (side > 0) m.rotation.y = Math.PI;
-      return m;
+      const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: depth / 1000, curveSegments: 12, bevelEnabled: false }), typeof m === "string" ? mat(m) : m);
+      if (side > 0) mesh.rotation.y = Math.PI;
+      return mesh;
     };
+    /** the spindle's lock @param {number} side */
+    const lock = (side) => lobes(side, LOCK_R, 0.45, 0.42, 4, "lockWhite");
     /** a disc's face (a ring or a circle) facing out of a bay @param {THREE.BufferGeometry} geo @param {string | THREE.Material} m @param {number} side @param {number} y @param {string} name */
     const face = (geo, m, side, y, name) => {
       const mesh = new THREE.Mesh(geo, typeof m === "string" ? mat(m) : m);
@@ -1667,9 +1744,10 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       // the spindle: a dark drum on the shaft from the bay's back, near black as in both photographs
       // (BRO69, SMG1901A), only its lock light, its face just in front of a
       // mounted pack's, the lock on it
-      const yF = yP + into * PACK_IN;
+      // the pack's oxide face, under the cover disc; the spindle's face just proud of the cover's
+      const yF = yP + into * (PACK_IN + COVER_T);
       const yS = yF + side * 3;
-      const spindleLen = BAY_D - PACK_IN - 3;
+      const spindleLen = BAY_D - PACK_IN - COVER_T - 3;
       const spindle = new THREE.Mesh(new THREE.CylinderGeometry(SPINDLE_R / 1000, SPINDLE_R / 1000, spindleLen / 1000, 48), mat("spindleDark"));
       spindle.rotation.x = Math.PI / 2;
       spindle.position.copy(v3(cx, yS + (into * spindleLen) / 2, cz));
@@ -1689,13 +1767,42 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       unit.add(cover);
     }
     // the two packs, mounted while AMRMX runs, both at once, as the shaft required (MH26): drive 0's
-    // NCSU's system pack, drive 1's one whose contents do not survive; each two 14-inch discs,
-    // their outer faces brown oxide (MH26), on a dark hub round the spindle (BRO69)
+    // NCSU's system pack, drive 1's one whose contents do not survive; each two discs, brown oxide
+    // (MH26), on a cast-iron hub round the spindle (BRO69, MH26); over them the black cover disc with
+    // its notches, which the sector counter reads, and the bolt that holds the pack on the spindle,
+    // its black plate and its orange flower of a head (MH26: "orange or lime"; orange ours)
+    const boltMat = new THREE.MeshStandardMaterial({ color: palette.boltOrange, emissive: palette.boltOrange, emissiveIntensity: 0.65, roughness: 0.45 });
+    boltMat.name = "boltOrange";
     const pack = new THREE.Group();
     pack.name = `${p.name}.pack`;
     unit.add(pack);
+    // the cover disc's outline: round, eight notches at its edge, each NOTCH deep, seven NOTCH long
+    // and the track marker's (at the top, ours) twice that; the hub through its middle
+    const cover = new THREE.Shape();
+    {
+      const [Ro, Ri] = [COVER_R / 1000, (COVER_R - NOTCH) / 1000];
+      /** @type {number[][]} each notch's angles, from and to */
+      const notches = [];
+      for (let k = 0; k < 8; k++) {
+        const mid = Math.PI / 2 + (k * Math.PI) / 4;
+        const half = ((k === 0 ? 2 : 1) * NOTCH) / 2 / COVER_R;
+        notches.push([mid - half, mid + half]);
+      }
+      cover.moveTo(Ro * Math.cos(notches[0][1]), Ro * Math.sin(notches[0][1]));
+      for (let k = 0; k < 8; k++) {
+        const [, b] = notches[k];
+        const [a2, b2] = notches[(k + 1) % 8];
+        cover.absarc(0, 0, Ro, b, k === 7 ? a2 + Math.PI * 2 : a2, false);
+        cover.lineTo(Ri * Math.cos(a2), Ri * Math.sin(a2));
+        cover.absarc(0, 0, Ri, a2, b2, false);
+        cover.lineTo(Ro * Math.cos(b2), Ro * Math.sin(b2));
+      }
+      const hole = new THREE.Path();
+      hole.absarc(0, 0, HUB_R / 1000, 0, Math.PI * 2, true);
+      cover.holes.push(hole);
+    }
     for (const [side, k] of /** @type {[number, number][]} */ ([[-1, 0], [1, 1]])) {
-      const yF = side * Y(162) - side * PACK_IN;
+      const yF = side * Y(162) - side * (PACK_IN + COVER_T);
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(PACK_R / 1000, PACK_R / 1000, PACK_T / 1000, SEG), [mat("tty35Dark"), mat("packBrown"), mat("packBrown")]);
       disc.rotation.x = Math.PI / 2;
       disc.position.copy(v3(cx, yF - (side * PACK_T) / 2, cz));
@@ -1703,9 +1810,53 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       pack.add(disc);
       const hub = new THREE.Mesh(new THREE.RingGeometry(SPINDLE_R / 1000, HUB_R / 1000, 48), mat("packHub"));
       if (side > 0) hub.rotation.y = Math.PI;
-      hub.position.copy(v3(cx, yF + side, cz));
+      hub.position.copy(v3(cx, yF + side * (COVER_T + 0.5), cz));
       hub.name = `${p.name}.pack.${k}.hub`;
       pack.add(hub);
+      // the cover disc, on the pack's face, extruded outward
+      const cd = new THREE.Mesh(new THREE.ExtrudeGeometry(cover, { depth: COVER_T / 1000, curveSegments: 16, bevelEnabled: false }), mat("coverBlack"));
+      if (side > 0) cd.rotation.y = Math.PI;
+      cd.position.copy(v3(cx, yF, cz));
+      cd.name = `${p.name}.pack.${k}.cover`;
+      pack.add(cd);
+      // the bolt: its plate on the spindle's face, over the lock, and its head on the plate
+      const yS = yF + side * 3;
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(BOLT_R / 1000, BOLT_R / 1000, 4 / 1000, 48), mat("coverBlack"));
+      plate.rotation.x = Math.PI / 2;
+      plate.position.copy(v3(cx, yS + side * 2.5, cz));
+      plate.name = `${p.name}.pack.${k}.bolt.plate`;
+      pack.add(plate);
+      // molded plastic of a loud color: a little of its own light, so that it reads orange in the bay's shade
+      const head = lobes(side, FLOWER_R, 0.34, 0.92, 3, boltMat);
+      head.position.copy(v3(cx, yS + side * 4.5, cz));
+      head.rotation.z = Math.PI / 4;
+      head.name = `${p.name}.pack.${k}.bolt.head`;
+      head.userData.glow = true;
+      pack.add(head);
+    }
+    // the sector counters, one a pack: a lamp and a photodetector under a small black cover that
+    // keeps stray light out, straddling the cover disc's edge below the head cover plate, where its
+    // notches pass, the long one marking sector 0 (MH26, 2026-12-08: below the plate in his picture
+    // of drive 1's side; drive 0's, the same, ours); fixed to the drive, there with no pack on. Its
+    // size is ours. A group turned about the shaft, its x outward along the radius
+    for (const [side, k] of /** @type {[number, number][]} */ ([[-1, 0], [1, 1]])) {
+      const yFace = side * Y(162) - side * PACK_IN;
+      const sensor = new THREE.Group();
+      sensor.name = `${p.name}.sensor.${k}`;
+      sensor.position.copy(v3(cx, yFace, cz));
+      sensor.rotation.z = (-SENSOR_DEG * Math.PI) / 180;
+      unit.add(sensor);
+      /** a black block of the cover, radially r0 to r1, d0 to d1 out from the cover disc's face @param {number[]} rs @param {number[]} ds @param {string} n */
+      const block = (rs, ds, n) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry((rs[1] - rs[0]) / 1000, 22 / 1000, (ds[1] - ds[0]) / 1000), mat("rackBlack"));
+        // three.js's z is our -y: outward for drive 0, inward for drive 1
+        mesh.position.set((rs[0] + rs[1]) / 2000, 0, (-side * (ds[0] + ds[1])) / 2000);
+        mesh.name = `${p.name}.sensor.${k}.${n}`;
+        sensor.add(mesh);
+      };
+      block([COVER_R - 12, COVER_R + 12], [0.5, 10], "top");
+      block([COVER_R + 4, COVER_R + 12], [-12, 0.5], "back");
+      block([COVER_R - 1, COVER_R + 4], [-12, -COVER_T - 3], "under");
     }
     // the heads (research/ncsu-tapes.md): one positioner for both packs, as DSKIO's SEEK takes a
     // unit and M. Howard speaks of one seek motor. Its box stands beside the bays at drive 0's 3
@@ -1757,7 +1908,7 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
       heads.add(plate);
       // the arm: from the box, out to the pack's middle in depth, then in between its discs, the
       // heads at its tip
-      const yMid = yP - side * (PACK_IN + PACK_T / 2);
+      const yMid = yP - side * (PACK_IN + COVER_T + PACK_T / 2);
       const yEdge = side * BOX_HALF;
       part([cIn, cIn + 20], side < 0 ? [yMid - 1.5, yEdge] : [yEdge, yMid + 1.5], [cz - 10, cz + 10], "metal", `${p.name}.heads.strut.${k}`);
       part([4, cIn], [yMid - 1.5, yMid + 1.5], [cz - 10, cz + 10], "metal", `${p.name}.heads.arm.${k}`);
@@ -1765,6 +1916,43 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     }
     // the carriage inside the box, seen when the box is: a block on the arms' struts
     part([cIn, cOut], [-BOX_HALF + 2, BOX_HALF - 2], [cz - 25, cz + 25], "metal", `${p.name}.heads.carriage`);
+    // what holds the carriage on a cylinder (MH26, 2026-12-08): a pawl under it, which a solenoid
+    // lifts for a seek and lets fall, after the move, into one of 203 triangular grooves in a steel
+    // track fixed in the box, one a cylinder (viewer.js lifts it while the heads move). Their shapes,
+    // sizes and places are ours, at the carriage's front edge, where a close look sees them; the
+    // grooves are drawn at their pitch, 100 to the inch (IBM2311)
+    const pawl = new THREE.Group();
+    pawl.name = `${p.name}.heads.pawl`;
+    pawl.position.copy(v3(PAWL_AT + 16, TRACK_Y, cz - 25));
+    heads.add(pawl);
+    {
+      // the lever, from its pivot under the carriage down and back to its tooth on the track
+      const lever = new THREE.Mesh(new THREE.BoxGeometry(18 / 1000, 4 / 1000, 8 / 1000), mat("metal"));
+      lever.position.set(-8 / 1000, -2.5 / 1000, 0);
+      lever.rotation.z = 0.22;
+      lever.name = `${p.name}.heads.pawl.lever`;
+      pawl.add(lever);
+      const tooth = new THREE.Mesh(new THREE.ConeGeometry(2.4 / 1000, 4 / 1000, 4), mat("metal"));
+      tooth.rotation.z = Math.PI;
+      tooth.position.set(-16 / 1000, -6.5 / 1000, 0);
+      tooth.name = `${p.name}.heads.pawl.tooth`;
+      pawl.add(tooth);
+    }
+    part([PAWL_AT + 22, PAWL_AT + 34], [TRACK_Y + 12, TRACK_Y + 24], [cz - 40, cz - 25], "solenoid", `${p.name}.heads.solenoid`);
+    {
+      // the track: a steel bar under the carriage, its top grooved where the tooth falls; ending 2 mm
+      // short of the box's side wall, so that no two faces coincide
+      const top = cz - 25 - 8.5;
+      const [t0, t1] = [cx + 200, cx + BOX_OUT - 4 - 2];
+      box(unit, [t1 - t0, 10, 6], [(t0 + t1) / 2, TRACK_Y, top - 6], "metal", `${p.name}.track`);
+      const lo = cx + HEADS_OUT - HEADS_TRAVEL + PAWL_AT;
+      const tex = grooves();
+      const grooved = new THREE.Mesh(new THREE.PlaneGeometry((HEADS_TRAVEL + 1) / 1000, 10 / 1000), tex ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.5 }) : mat("metal"));
+      grooved.rotation.x = -Math.PI / 2;
+      grooved.position.copy(v3(lo + HEADS_TRAVEL / 2, TRACK_Y, top + 0.6));
+      grooved.name = `${p.name}.track.grooves`;
+      unit.add(grooved);
+    }
     // the positioner's box, fixed, dark: its walls, open toward the bays for the arms, so that the
     // carriage inside shows when the panels are taken away
     const bw = 4;
@@ -1772,7 +1960,12 @@ export function buildTerminal(params, palette = DEFAULT_PALETTE) {
     box(unit, [bx1 - bx0, 2 * BOX_HALF, bw], [(bx0 + bx1) / 2, 0, bz1 - bw], "rackBlack", `${p.name}.positioner.top`);
     box(unit, [bx1 - bx0, 2 * BOX_HALF, bw], [(bx0 + bx1) / 2, 0, bz0], "rackBlack", `${p.name}.positioner.bottom`);
     box(unit, [bw, 2 * BOX_HALF, bz1 - bz0 - 2 * bw], [bx1 - bw / 2, 0, bz0 + bw], "rackBlack", `${p.name}.positioner.side`);
-    for (const [side, n] of /** @type {[number, string][]} */ ([[-1, "front"], [1, "back"]])) box(unit, [bx1 - bx0, bw, bz1 - bz0 - 2 * bw], [(bx0 + bx1) / 2, side * (BOX_HALF + bw / 2), bz0 + bw], "rackBlack", `${p.name}.positioner.${n}`);
+    // its front wall taken away by a close look, with the panels, to show the carriage, the pawl
+    // and the track
+    for (const [side, n] of /** @type {[number, string][]} */ ([[-1, "front"], [1, "back"]])) {
+      const wall = box(unit, [bx1 - bx0, bw, bz1 - bz0 - 2 * bw], [(bx0 + bx1) / 2, side * (BOX_HALF + bw / 2), bz0 + bw], "rackBlack", `${p.name}.positioner.${n}`);
+      if (side < 0) wall.userData.cutaway = p.name;
+    }
     // the seek motor: a flat drum, a light housing round a dark face, outside drive 1's face, in
     // front of the plate, the arm and the box, as the photograph shows nothing before it; its shaft
     // into the box, where it drives the carriage (how, a cam and a solenoid (MH26), not drawn)

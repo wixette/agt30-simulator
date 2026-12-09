@@ -4,8 +4,8 @@
    status line. The page never scrolls. Every color, corner and state is a token (css/theme.css,
    U10); the controls are the simulator series' (the TRS-80 simulator's). */
 
-@import url("theme.css?v=0.0.9");
-@import url("fonts.css?v=0.0.9");
+@import url("theme.css?v=0.0.10");
+@import url("fonts.css?v=0.0.10");
 
 :root {
   font-family: var(--font);
@@ -29,9 +29,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 [hidden] { display: none !important; }
-/* what is read stays selectable (U6): cards, About, the paper, the status line */
-.card, .dialog-body, #status, #tty-paper, .program-card { user-select: text; -webkit-user-select: text; }
-.card button, .program-card button { user-select: none; -webkit-user-select: none; }
+/* what is read stays selectable (U6): cards, About, the paper, the status line, the Array view's
+   text; not its buttons, nor its drawings, whose boxes and bits are clicked */
+.card, .dialog-body, #status, #tty-paper, .program-card, #array-overlay { user-select: text; -webkit-user-select: text; }
+.card button, .program-card button, #array-overlay button, #array-overlay summary, #array-overlay svg, #array-overlay canvas { user-select: none; -webkit-user-select: none; }
 button, input, select { font: inherit; color: inherit; }
 a { color: var(--link); }
 :focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
@@ -266,14 +267,17 @@ code, pre, .mono { font-family: var(--mono); }
   transform: translateX(-50%);
   display: flex;
   align-items: stretch;
-  gap: 16px;
+  --strip-gap: 16px;
+  gap: var(--strip-gap);
   padding: 8px 16px 10px;
   border-radius: var(--radius-l);
   background: color-mix(in srgb, var(--md-surface-high) 94%, transparent);
   border: 1px solid var(--card-edge);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
   z-index: 3;
-  /* never wider than the stage: on a narrow window it scrolls sideways, as the series' strip */
+  /* as wide as its groups, never wider than the stage: on a narrow window it scrolls sideways, as
+     the series' strip */
+  width: max-content;
   max-width: calc(100% - 16px);
   overflow-x: auto;
   scrollbar-width: none;
@@ -283,7 +287,7 @@ code, pre, .mono { font-family: var(--mono); }
 /* three groups of one height: the labels on one line, each group's controls centered under its label */
 .strip-group { display: flex; flex-direction: column; gap: 6px; }
 .strip-group > :last-child { margin-block: auto; }
-.strip-label { font-size: 11px; line-height: 14px; color: var(--md-on-surface-variant); letter-spacing: 0.02em; }
+.strip-label { white-space: nowrap; font-size: 11px; line-height: 14px; color: var(--md-on-surface-variant); letter-spacing: 0.02em; }
 .strip-label-row { display: flex; align-items: center; justify-content: space-between; height: 14px; }
 .strip-mini { width: 20px; height: 20px; margin: -3px -4px -3px 0; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--md-on-surface-variant); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .strip-mini:hover { background: color-mix(in srgb, var(--md-on-surface) 12%, transparent); color: var(--md-on-surface); }
@@ -291,10 +295,11 @@ code, pre, .mono { font-family: var(--mono); }
 .strip-sep { width: 1px; margin: 2px 0; background: var(--md-outline-variant); }
 .dials { display: flex; gap: 4px; }
 .dial-col { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.dial { width: 48px; height: 46px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
-.dial svg { width: 42px; height: 42px; }
+/* compact knobs, the six still in a row (design/controls.md §3.5) */
+.dial { width: 40px; height: 40px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
+.dial svg { width: 34px; height: 34px; }
 .dial-steps { display: flex; align-items: center; gap: 1px; }
-.dial-step { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--md-on-surface-variant); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.dial-step { width: 13px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--md-on-surface-variant); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .dial-step:hover { background: color-mix(in srgb, var(--md-on-surface) 12%, transparent); color: var(--md-on-surface); }
 .dial-step:active { background: color-mix(in srgb, var(--md-on-surface) 22%, transparent); }
 .dial-step .icon { width: 16px; height: 16px; }
@@ -302,15 +307,32 @@ code, pre, .mono { font-family: var(--mono); }
 .dial .pointer { stroke: #e8e2d6; stroke-width: 2.4; stroke-linecap: round; }
 .dial-steps .n { font-size: 10px; color: var(--md-outline); line-height: 1; min-width: 8px; text-align: center; }
 .dial:active { cursor: grabbing; }
-.keys { display: grid; grid-template-columns: repeat(3, 26px) 8px 26px; grid-template-rows: 13px 2px repeat(4, 13px); gap: 2px; }
+.keys { display: grid; grid-template-columns: repeat(3, 30px) 8px 30px; grid-template-rows: 13px 2px repeat(4, 13px); gap: 2px; }
 .pedals { display: flex; gap: 4px; }
 .fkey.pulse { background: #e8e2d6; font-weight: 700; }
 .fkey.pedal { width: 28px; height: 36px; background: #b9b4a8; }
-.fkey { width: 26px; height: 13px; padding: 0; border: 1px solid #3b4148; border-radius: 3px; background: #d9d6cc; color: #2b2e31; font-size: 8px; line-height: 11px; cursor: pointer; font-family: var(--mono); }
+.fkey { position: relative; width: 30px; height: 13px; padding: 0; border: 1px solid #3b4148; border-radius: 3px; background: #d9d6cc; color: #2b2e31; font-size: 8px; line-height: 11px; cursor: pointer; font-family: var(--mono); }
 .fkey[aria-pressed="true"] { background: var(--attention); border-color: var(--attention); }
-.pen { display: flex; align-items: center; gap: 8px; width: 140px; font-size: 12px; line-height: 1.3; color: var(--md-on-surface-variant); }
-.pen[aria-disabled="true"] { opacity: 0.55; }
-.pen .icon { width: 22px; height: 22px; flex: none; }
+/* the light pen, an icon: its state in its tooltip (§3.5) */
+.pen { display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 40px; height: 40px; margin-inline: auto; padding: 0 6px; border: 0; border-radius: var(--radius-full); background: none; color: var(--md-on-surface); font: inherit; cursor: pointer; }
+.pen:hover { background: color-mix(in srgb, var(--md-on-surface) 12%, transparent); }
+.pen[aria-disabled="true"] { opacity: 0.45; }
+.pen .icon { width: 24px; height: 24px; flex: none; }
+.pen .pen-hand .icon { width: 16px; height: 16px; opacity: 0.8; }
+.pen-hand { display: flex; }
+/* a block of groups, between the separators, that folds as one: its label over a chip that unfolds
+   it; folded, its groups keep their height, unseen and of no width, so the strip keeps its height (§3.5) */
+.strip-block { display: flex; align-items: stretch; gap: var(--strip-gap, 16px); }
+.strip-block > .fold-view { display: none; }
+.strip-block.folded { gap: 0; }
+.strip-block.folded > .fold-view { display: flex; }
+.strip-block.folded > .strip-group:not(.fold-view) { visibility: hidden; width: 0; overflow: hidden; }
+.fold-view .strip-label { opacity: 0.7; }
+.fold-chip { display: flex; align-self: center; align-items: center; justify-content: center; width: 36px; height: 26px; padding: 0; border: 1px dashed var(--md-outline); border-radius: 8px; background: none; color: var(--md-on-surface-variant); cursor: pointer; }
+.fold-chip:hover { border-style: solid; color: var(--md-on-surface); background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+.fold-chip .icon { width: 18px; height: 18px; }
+.strip-minis { display: flex; align-items: center; gap: 2px; }
+.strip-label-row:has(.fold-btn) { gap: 8px; }
 
 /* ---- the dock (U1) ---- */
 #dock { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--md-surface-low); }
@@ -330,6 +352,10 @@ code, pre, .mono { font-family: var(--mono); }
 .dock-tab[aria-selected="true"] { color: var(--md-primary-text); }
 .dock-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--md-primary); }
 .dock-tab .dot { position: absolute; top: 8px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--attention); }
+/* your keys print on paper not in view (U22) */
+.dock-tab .keys-badge { position: absolute; bottom: 3px; right: 0; display: flex; color: var(--attention); }
+.dock-tab .keys-badge .icon { width: 14px; height: 14px; }
+.dock-tab .keys-badge.hit { animation: keys-hit 0.4s ease-out; }
 .dock-pane { flex: 1; min-height: 0; overflow: auto; padding: 8px 16px 12px; }
 #dock.folded .dock-pane { display: none; }
 
@@ -453,7 +479,11 @@ code, pre, .mono { font-family: var(--mono); }
 #tty-paper:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
 #tty-text { margin: 0; white-space: pre; font: inherit; text-shadow: 0 0 0.7px rgba(42, 38, 32, 0.55); min-width: 72ch; }
 .tty-cursor { background: var(--tty-ink); color: var(--tty-paper); text-shadow: none; }
-#tty-paper:focus .tty-cursor { animation: tty-blink 1s step-end infinite; }
+/* the print position says whether your keys go to the Teletype (U22): blinking while they do and
+   the monitor reads it, hollow while they go to it unread, dim while they go elsewhere */
+#tty-paper[data-keys="live"] .tty-cursor { animation: tty-blink 1s step-end infinite; }
+#tty-paper[data-keys="unread"] .tty-cursor { background: transparent; color: var(--tty-ink); box-shadow: inset 0 0 0 1px var(--attention); }
+#tty-paper[data-keys="off"] .tty-cursor { opacity: 0.3; }
 @keyframes tty-blink { 50% { background: transparent; color: var(--tty-ink); } }
 .tty-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 90%); text-align: center; color: var(--tty-faint); font-family: var(--font); font-size: 14px; line-height: 1.6; pointer-events: none; }
 
@@ -473,9 +503,7 @@ code, pre, .mono { font-family: var(--mono); }
   text-overflow: ellipsis;
 }
 #status-text { overflow: hidden; text-overflow: ellipsis; }
-#status .status-keys { margin-left: auto; padding-left: 16px; white-space: nowrap; font-size: 12px; color: var(--md-outline); }
-#status .status-keys .typed { margin-left: 8px; padding: 1px 6px; border-radius: var(--radius-xs); font-family: var(--mono); color: var(--attention); border: 1px solid var(--attention); letter-spacing: 0.05em; }
-#status .fps { margin-left: 16px; font-family: var(--mono); font-size: 12px; color: var(--md-outline); }
+#status .fps { margin-left: auto; padding-left: 16px; font-family: var(--mono); font-size: 12px; color: var(--md-outline); }
 /* ---- narrower windows (P11) ---- */
 /* a phone, upright (P11): the same regions in the same order, packed down */
 @media (max-width: 700px) {
@@ -488,10 +516,9 @@ code, pre, .mono { font-family: var(--mono); }
   #band { padding: 6px; }
   .crumb { padding: 0 4px 0 8px; }
   .tools .btn.icon-only { width: 34px; height: 34px; }
-  #strip { bottom: 6px; gap: 10px; padding: 6px 10px 8px; }
-  .dial { width: 40px; height: 40px; }
-  .dial svg { width: 36px; height: 36px; }
-  .pen { width: 116px; font-size: 11px; }
+  #strip { bottom: 6px; --strip-gap: 10px; padding: 6px 10px 8px; }
+  .dial { width: 36px; height: 36px; }
+  .dial svg { width: 31px; height: 31px; }
   .card { left: 8px; right: 8px; width: auto; top: 50px; }
   .dock-pane { padding: 6px 10px 12px; }
   #tty-paper { font-size: 13px; line-height: 20px; padding: 4px 8px; }
@@ -541,10 +568,71 @@ code, pre, .mono { font-family: var(--mono); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   :root { --bar-h: 44px; }
-  #strip { bottom: 4px; padding: 4px 8px 6px; gap: 8px; }
+  #strip { bottom: 4px; padding: 4px 8px 6px; --strip-gap: 8px; }
   .strip-label { display: none; }
-  .dial { width: 36px; height: 36px; }
-  .dial svg { width: 32px; height: 32px; }
+  .dial { width: 34px; height: 34px; }
+  .dial svg { width: 30px; height: 30px; }
+}
+
+/* ---- the Keys group and the keycaps (U22; design/controls.md §3) ---- */
+/* the Keys group: the label row at the top, level with the other groups'; the switch a fixed step
+   under it, clear of the keycap; the two status lines at the bottom, ending where the function
+   keys and the dials' arrows end; what height is left falls between the switch and them */
+.keys-group { width: 168px; justify-content: flex-start; gap: 8px; }
+.keys-group > .keys-line { margin-block: auto 0; }
+.keys-group .keycap, .keyboard-line kbd { display: inline-block; min-width: 14px; padding: 0 3px; border: 1px solid var(--md-outline); border-bottom-width: 2px; border-radius: 4px; font: 11px/12px var(--mono); text-align: center; color: var(--md-on-surface); }
+.keys-title { display: flex; align-items: center; gap: 6px; }
+/* the switch's keycap: ` is a small glyph high in its cell, so a larger one, set lower, clear of the border */
+.strip-label-row .keycap { display: inline-flex; align-items: flex-start; justify-content: center; box-sizing: border-box; min-width: 22px; height: 19px; padding: 5px 5px 0; overflow: hidden; font: 700 17px/17px var(--mono); }
+.keys-switch { display: flex; height: 30px; border: 1px solid var(--md-outline); border-radius: var(--radius-full); overflow: hidden; }
+.keys-seg { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; border: 0; background: none; color: var(--md-on-surface); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.keys-seg + .keys-seg { border-left: 1px solid var(--md-outline); }
+.keys-seg .icon { width: 16px; height: 16px; flex: none; }
+.keys-seg:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+.keys-seg[aria-checked="true"] { background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 600; }
+/* two lines of fixed height that never wrap: nothing the group says changes the strip's size */
+.keys-line { display: flex; flex-direction: column; gap: 2px; height: 35px; box-sizing: border-box; overflow: hidden; border-radius: 6px; padding: 1px 4px; margin-inline: -4px; }
+.keys-dest { height: 16px; font-size: 13px; line-height: 16px; color: var(--md-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.keys-sub { display: flex; align-items: center; gap: 6px; height: 15px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.keys-sub [hidden] { display: none; }
+.keys-note { flex: none; font-size: 12px; line-height: 15px; color: var(--attention); }
+.keys-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 15px; color: var(--md-on-surface-variant); }
+.keys-typed { display: block; min-width: 0; font: 12px/15px var(--mono); color: var(--attention); letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.keys-leave { display: flex; align-items: center; gap: 4px; min-width: 0; height: 15px; padding: 0; border: 0; background: none; color: var(--md-primary-text); font: inherit; font-size: 12px; line-height: 15px; cursor: pointer; }
+.keys-leave span { overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-underline-offset: 2px; }
+.keys-leave .keycap { flex: none; font-size: 10px; line-height: 11px; }
+.keys-leave:hover span { color: var(--md-on-surface); }
+.keys-typed.held { color: var(--md-primary-text); }
+.keys-group[data-to="controls"] .keys-dest { color: var(--md-primary-text); }
+.keys-group[data-to$="-unread"] .keys-dest { color: var(--attention); }
+.keys-group[data-to="field"] .keys-dest, .keys-group[data-to="field"] .keys-switch, .keys-group[data-paper="true"] .keys-switch { opacity: 0.55; }
+/* Controls chosen: its segment amber, the one place the mode is shown, with the keycaps on the controls */
+.keys-seg[aria-checked="true"]:last-child { background: var(--md-primary); color: var(--md-on-primary); }
+.keys-line.hit { animation: keys-hit 0.4s ease-out; }
+.keys-line.unread { animation: keys-unread 0.6s ease-out; }
+/* a change the reader did not make pulses the thing that changed: the switch, or the destination line */
+.keys-switch.changed { animation: keys-changed 1.2s ease-out; }
+.keys-line.changed { animation: keys-line-changed 1.2s ease-out; }
+@keyframes keys-hit { from { background: color-mix(in srgb, var(--md-primary) 28%, transparent); } }
+@keyframes keys-unread { from { background: color-mix(in srgb, var(--attention) 35%, transparent); } }
+@keyframes keys-changed { 0%, 40% { box-shadow: 0 0 0 2px var(--md-primary); } 100% { box-shadow: 0 0 0 2px transparent; } }
+@keyframes keys-line-changed { 0%, 40% { background: color-mix(in srgb, var(--md-primary) 30%, transparent); } }
+/* Controls: the strip outlined, each control wearing its key */
+.cap { display: none; pointer-events: none; }
+#strip.controls .fkey { text-align: left; padding-left: 2px; }
+#strip.controls .fkey .cap { display: block; position: absolute; top: 1px; right: 1px; padding: 0 1px; border-radius: 2px; background: var(--md-primary); color: var(--md-on-primary); font: 700 7px/9px var(--mono); }
+#strip.controls .fkey.pedal .cap { top: auto; bottom: 2px; }
+#strip.controls .fkey[aria-pressed="true"] .cap { background: var(--md-on-primary); color: var(--attention); }
+#strip.controls .fkey.pulse .cap { top: 1px; }
+#strip.controls .cap:empty { display: none; }
+#strip.controls .dial-step:has(.cap:not(:empty)) .icon { display: none; }
+#strip.controls .dial-step .cap { display: block; font: 700 11px/16px var(--mono); color: var(--md-primary-text); }
+@media (prefers-reduced-motion: reduce) {
+  .keys-line.hit, .keys-line.unread, .keys-switch.changed, .keys-line.changed, .dock-tab .keys-badge.hit, #tty-paper[data-keys="live"] .tty-cursor { animation: none; }
+}
+@media (max-width: 700px) {
+  .keys-group { width: 124px; }
+  .keys-seg span { display: none; }
 }
 
 /* ---- menus, tooltips, dialogs (P10), the series' ---- */
@@ -592,3 +680,34 @@ code, pre, .mono { font-family: var(--mono); }
   .array-plot { width: 100%; max-width: 260px; }
   .array-pane .mono { font-size: 11px; }
 }
+
+/* ---- the bindings dialog (U22; design/controls.md §5) ---- */
+.bind-dialog { width: min(760px, calc(100vw - 24px)); }
+.bind-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.bind-head p { margin: 4px 0 0; }
+.bind-head .btn { flex: none; }
+.bind-board { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 8px; }
+.bind-board h3 { margin-top: 8px; }
+.bind-keys { display: grid; grid-template-columns: repeat(3, 52px) 10px 52px; grid-template-rows: repeat(5, 34px); gap: 4px; }
+.bind-pedals { display: flex; gap: 6px; }
+.bind-dials { display: grid; grid-template-columns: repeat(2, auto); gap: 4px 18px; }
+.bind-dial { display: flex; align-items: center; gap: 4px; }
+.bind-dial-n { width: 14px; color: var(--md-on-surface-variant); font-variant-numeric: tabular-nums; }
+.bind-ctl { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 52px; height: 34px; padding: 0 6px; border: 1px solid #3b4148; border-radius: 5px; background: #d9d6cc; color: #2b2e31; font: inherit; font-size: 11px; cursor: pointer; }
+.bind-ctl.pulse { background: #e8e2d6; font-weight: 700; }
+.bind-ctl.pedal { height: 52px; background: #b9b4a8; flex-direction: column; justify-content: center; }
+.bind-dial .bind-ctl { min-width: 44px; background: var(--md-surface-highest, #3a3a3a); color: var(--md-on-surface); border-color: var(--md-outline); }
+.bind-cap { min-width: 16px; padding: 0 3px; border-radius: 3px; background: var(--md-primary); color: var(--md-on-primary); font: 700 12px/16px var(--mono); text-align: center; }
+.bind-ctl.unbound .bind-cap { background: none; color: inherit; opacity: 0.5; font-weight: 400; }
+.bind-ctl:hover { outline: 2px solid color-mix(in srgb, var(--md-primary) 60%, transparent); outline-offset: 1px; }
+.bind-ctl.lit { background: var(--attention); border-color: var(--attention); color: #1b1b1b; }
+.bind-ctl.lit .bind-cap { background: #1b1b1b; color: var(--attention); }
+.bind-ctl.waiting { outline: 2px solid var(--md-primary); outline-offset: 2px; animation: bind-wait 1s ease-in-out infinite alternate; }
+@keyframes bind-wait { to { outline-color: transparent; } }
+.bind-msg { min-height: 20px; margin: 16px 0 4px; color: var(--md-primary-text); }
+.bind-test { margin: 0; color: var(--md-on-surface-variant); }
+.bind-report { font: 13px var(--mono); color: var(--md-on-surface); letter-spacing: 0.05em; }
+.bind-starts-help { margin: 0 0 6px; font-size: 13px; color: var(--md-on-surface-variant); }
+.bind-starts { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.bind-start { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .bind-ctl.waiting { animation: none; } }

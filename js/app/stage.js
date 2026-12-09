@@ -172,7 +172,7 @@ export class Stage {
     this.wirePen();
     this.wireTube();
     this.stage.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open], .menu")) this.up();
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open], .menu")) this.up();
     });
     new ResizeObserver(() => this.refit()).observe(this.stage);
     // the Screen's picture and the Tube's traces keep clear of the strip, however tall the strip is
@@ -414,7 +414,8 @@ export class Stage {
 
   /**
    * What a part's card offers: the part's own viewpoints, less the one shown, then a close look
-   * (except the desk's: Console is its close look).
+   * (except the desk's: Console is its close look), or, while the part is looked at, the way back
+   * from it (V1a).
    * @param {string} name
    * @returns {CardAction[]}
    */
@@ -432,7 +433,7 @@ export class Stage {
     if (name !== "console.desk" && name !== "rack.dpr2") list = list.filter((a) => a.view !== this.view);
     // the desk's close look is Console itself, which frames it from the operator's seat; a
     // second, framing its legs and the floor, would only be a worse view of the same thing
-    if (name !== "console.desk") list.push({ look: true, label: t("card.look") });
+    if (name !== "console.desk") list.push({ look: true, label: t(this.closeLook === name ? "card.lookBack" : "card.look") });
     return list;
   }
 
@@ -443,6 +444,8 @@ export class Stage {
    */
   act(name, a) {
     if (a.view) this.go(a.view, true, name);
+    // the close look's button steps back to the viewpoint's framing, the card left open (V1a)
+    else if (this.closeLook === name) this.go(this.view, true, name);
     else this.look(name);
   }
 
@@ -457,8 +460,8 @@ export class Stage {
     const view = this.view3d;
     const o = view?.built.parts.get(name) ?? view?.built.cables.get(name);
     if (!view || !o) return;
-    this.openCard(name);
     this.closeLook = name;
+    this.openCard(name);
     view.select(null);
     view.setCutaway(name);
     this.renderCrumbs();
@@ -478,6 +481,8 @@ export class Stage {
     const close = el("button", { class: "btn icon-only card-close", type: "button" }, [icon("close")]);
     setTip(close, t("card.close"));
     close.addEventListener("click", () => {
+      // the close look frames its part beside the card: closing the card steps back too (V1a)
+      if (this.closeLook) return void this.go(this.view);
       this.closeCard();
       this.view3d?.select(null);
     });
@@ -600,6 +605,14 @@ export class Stage {
     const id = scale === null ? "" : String(scale);
     this.setTimeShown?.(id);
     this.setArrayTimeShown?.(id);
+  }
+
+  /**
+   * Whether the reader's keys go to the console keyboard, which lights softly on the desk (U22).
+   * @param {boolean} on
+   */
+  setKeysHere(on) {
+    if (this.view3d) this.view3d.keysHere = on;
   }
 
   // ---- painting ----
