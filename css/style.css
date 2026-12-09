@@ -556,6 +556,8 @@ code, pre, .mono { font-family: var(--mono); }
 /* ---- the Keys group and the keycaps (U22; design/controls.md §3) ---- */
 .keys-group { width: 168px; }
 .keys-group .keycap, .keyboard-line kbd { display: inline-block; min-width: 14px; padding: 0 3px; border: 1px solid var(--md-outline); border-bottom-width: 2px; border-radius: 4px; font: 11px/12px var(--mono); text-align: center; color: var(--md-on-surface); }
+/* the switch's keycap: ` is a small glyph high in its cell, so a larger one, set lower, clear of the border */
+.strip-label-row .keycap { display: inline-flex; align-items: flex-start; justify-content: center; box-sizing: border-box; min-width: 22px; height: 19px; padding: 5px 5px 0; overflow: hidden; font: 700 17px/17px var(--mono); }
 .keys-switch { display: flex; height: 30px; border: 1px solid var(--md-outline); border-radius: var(--radius-full); overflow: hidden; }
 .keys-seg { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; border: 0; background: none; color: var(--md-on-surface); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .keys-seg + .keys-seg { border-left: 1px solid var(--md-outline); }
@@ -579,10 +581,12 @@ code, pre, .mono { font-family: var(--mono); }
 .keys-group[data-to="field"] .keys-dest, .keys-group[data-to="field"] .keys-switch { opacity: 0.55; }
 .keys-line.hit { animation: keys-hit 0.4s ease-out; }
 .keys-line.unread { animation: keys-unread 0.6s ease-out; }
+/* the ring stands clear of the group's contents, inside the strip's padding (which clips it) */
+.keys-group { border-radius: 8px; outline: 2px solid transparent; outline-offset: 4px; }
 .keys-group.changed { animation: keys-changed 1.2s ease-out; }
 @keyframes keys-hit { from { background: color-mix(in srgb, var(--md-primary) 28%, transparent); } }
 @keyframes keys-unread { from { background: color-mix(in srgb, var(--attention) 35%, transparent); } }
-@keyframes keys-changed { 0%, 40% { box-shadow: 0 0 0 2px var(--md-primary); border-radius: 8px; } 100% { box-shadow: 0 0 0 2px transparent; } }
+@keyframes keys-changed { 0%, 40% { outline-color: var(--md-primary); } 100% { outline-color: transparent; } }
 /* Controls: the strip outlined, each control wearing its key */
 #strip.controls { border-color: var(--md-primary); box-shadow: 0 0 0 1px var(--md-primary), 0 6px 24px rgba(0, 0, 0, 0.4); }
 .cap { display: none; pointer-events: none; }

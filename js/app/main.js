@@ -308,7 +308,8 @@ async function start() {
   /** @type {HTMLElement} */ (document.getElementById("reset")).addEventListener("click", reboot);
   /** @type {HTMLElement} */ (document.getElementById("about")).addEventListener("click", () => openAbout(pkg.version, () => dock.show("refs")));
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || document.querySelector("dialog[open], .menu")) return;
+    // an Escape already used, as the one that leaves the Teletype's paper (keys.js), climbs nothing
+    if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open], .menu")) return;
     if (document.activeElement?.id === "tty-paper") return;
     stage.up();
   });

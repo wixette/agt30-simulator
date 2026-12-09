@@ -172,7 +172,7 @@ export class Stage {
     this.wirePen();
     this.wireTube();
     this.stage.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open], .menu")) this.up();
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open], .menu")) this.up();
     });
     new ResizeObserver(() => this.refit()).observe(this.stage);
     // the Screen's picture and the Tube's traces keep clear of the strip, however tall the strip is
