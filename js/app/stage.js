@@ -79,7 +79,7 @@ export class Stage {
     this.ops = ops;
     /** @type {View} */
     this.view = "room";
-    /** @type {{ agt: Agt30; eyeUs: number; slow: boolean; periodUs?: number } | null} what the last repaint showed, for a surface uncovered between repaints */
+    /** @type {{ agt: Agt30; eyeUs: number; slow: boolean } | null} what the last repaint showed, for a surface uncovered between repaints */
     this.last = null;
     /** @type {string | null} the beam's state as last shown in the Tube */
     this.beamState = null;
@@ -380,7 +380,7 @@ export class Stage {
     }
     if (from === "tube" && v !== "tube") this.insetCrt.clear();
     // the Tube's inset shows the machine as it is now from its first frame
-    if (v === "tube" && from !== "tube" && this.last) this.insetCrt.paint(this.last.agt.segs, this.last.agt.now, this.last.eyeUs, { beam: this.last.slow, periodUs: this.last.periodUs });
+    if (v === "tube" && from !== "tube" && this.last) this.insetCrt.paint(this.last.agt.segs, this.last.agt.now, this.last.eyeUs, { beam: this.last.slow });
     this.tubeEl.hidden = v !== "tube";
     this.view3d?.setInside(v === "tube");
     // the panel's controls take clicks where they can be seen to (R21)
@@ -399,7 +399,7 @@ export class Stage {
     if (SURFACE.includes(v)) {
       // painted from the machine as it is now before it is uncovered, never a frame late
       if (v === "screen") {
-        if (this.last) this.screenCrt.paint(this.last.agt.segs, this.last.agt.now, this.last.eyeUs, { beam: this.last.slow, periodUs: this.last.periodUs });
+        if (this.last) this.screenCrt.paint(this.last.agt.segs, this.last.agt.now, this.last.eyeUs, { beam: this.last.slow });
         this.screenEl.hidden = false;
       } else {
         this.arrayEl.hidden = false;
@@ -617,19 +617,18 @@ export class Stage {
    * @param {Agt30} agt
    * @param {number} eyeUs the eye's window (R14)
    * @param {boolean} slow time is slowed: show the spot
-   * @param {number} [periodUs] the picture's frame period, for its afterglow (R14)
    */
-  paint(agt, eyeUs, slow, periodUs) {
-    this.last = { agt, eyeUs, slow, periodUs };
+  paint(agt, eyeUs, slow) {
+    this.last = { agt, eyeUs, slow };
     // the 3D view renders until the Screen's 2D surface takes over at the end of the flight (V8)
     if (this.view3d?.active) {
-      this.faceCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow, periodUs });
+      this.faceCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow });
       this.view3d.update(agt);
     }
-    if (!this.screenEl.hidden) this.screenCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow, periodUs });
+    if (!this.screenEl.hidden) this.screenCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow });
     if (!this.arrayEl.hidden) this.arrayView.paint(agt, eyeUs, this.time.scale, this.time.paused);
     if (this.view === "tube") {
-      this.insetCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow, periodUs });
+      this.insetCrt.paint(agt.segs, agt.now, eyeUs, { beam: slow });
       this.traces.paint(agt);
       // the beam's state, beside it in words (R20): on and drawing, or off and why
       const state = beamState(agt);

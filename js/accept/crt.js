@@ -6,7 +6,7 @@ import { assemble } from "../sim/adept.js";
 import { USER_AT } from "../sim/agt.js";
 import { PEN_TABLE } from "../sim/dsply.js";
 import { tickUs } from "../sim/frameclock.js";
-import { eyeWindowUs, gainFor, glowDecay, glowDeposit, glowLayers, glowSteady, PHOSPHORS, shown, steadyLight } from "../view/phosphor.js";
+import { eyeWindowUs, gainFor, PHOSPHORS, steadyLight } from "../view/phosphor.js";
 import { equal, ok } from "./check.js";
 
 /** @typedef {import("./check.js").Check} Check */
@@ -46,33 +46,6 @@ export const CRT_CHECKS = [
       }
       ok(Math.abs(eyeWindowUs(25000, 1 / 1000) - 1000 / 30) < 1e-9, "slowed 1,000 times, the eye's 33 ms is 33 us");
       ok(gainFor(PHOSPHORS[0]) > 0, "a gain");
-    },
-  },
-  {
-    id: "CRT-4",
-    title: "The afterglow fades by a power law, to 10 % within P7's long class and glowing for seconds; a picture refreshed three times a second still shows between refreshes (R14)",
-    run() {
-      const g = /** @type {import("../view/phosphor.js").Afterglow} */ (PHOSPHORS[0].glow);
-      // the times to 10 % and 1 %, by bisection on the power law
-      const until = (/** @type {number} */ f) => {
-        let [lo, hi] = [0, 1e8];
-        for (let i = 0; i < 80; i++) {
-          const mid = (lo + hi) / 2;
-          if (glowDecay(g, mid) > f) lo = mid;
-          else hi = mid;
-        }
-        return lo;
-      };
-      ok(until(0.1) > 100000 && until(0.1) < 1e6, `to 10 % in ${until(0.1) / 1000} ms: P7's long class, 100 ms to 1 s`);
-      ok(until(0.01) > 1e6, `to 1 % in ${until(0.01) / 1000} ms, after a second`);
-      ok(Math.abs(g.terms.reduce((a, t) => a + t.w, 0) - 1) < 1e-9, "the layers' weights sum to 1");
-      for (let t = 0; t <= 2e6; t += 50000) {
-        const exact = shown(glowDecay(g, t));
-        ok(Math.abs(glowLayers(g, t) / exact - 1) < 0.1, `the layers draw the encoded decay within 10 % at ${t / 1000} ms: ${glowLayers(g, t)} against ${exact}`);
-      }
-      ok(Math.abs(glowDeposit(g) * glowSteady(g, 25000) - g.level) < 1e-9, "a steady 40-a-second picture's afterglow is at its level");
-      const before = shown(glowDeposit(g) * glowSteady(g, 333000)) * glowLayers(g, 333000);
-      ok(before > 0.05, `refreshed every 333 ms, the afterglow just before a refresh shows at ${before}`);
     },
   },
   {
