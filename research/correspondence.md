@@ -111,17 +111,27 @@ Asked on 2026-11-29, with v0.0.7, in this order, the rest held back as settled b
 The 12-inch picture was explained, not asked.
 
 Asked on 2026-12-02, with v0.0.8, in this order, the rest held back as before:
-1. Whether NCSU's drive had the brochure's column of six buttons at the front left, grouped 1, 3, 1, 1, with a red lamp under the top one, the top one READY and the last two the write-protects (*The drive's buttons*).
+1. Whether NCSU's drive had the brochure's column of six buttons at the front left, grouped 1, 3, 1, 1, with a red lamp under the top one, the top one READY and the last two the write-protects (*The drive's buttons*). *(Answered in part 2026-12-08: no ICL column on Adage's cabinet, he recalls; two white lamps, two red, start/stop, two write-protects. Read again 2026-12-09: *The drive's left side*, below.)*
 2. One seek motor for both packs' heads, or one for each pack (*The seek mechanism*).
 3. Whether the 1901A's disc unit looks like NCSU's drive (*The drive's maker*).
-4. Whether a pack nearly filled the white bowl, as 14-inch discs would (*The packs and the bays*).
+4. Whether a pack nearly filled the white bowl, as 14-inch discs would (*The packs and the bays*). *(Answered in part 2026-12-08: about 3/4 inch between a mounted pack and its shroud.)*
 
 Asked on 2026-12-06, with v0.0.9, in this order:
 1. Whether the Array viewpoint's drawing and animations look right, and whether anything in them is wrong or misleading, the step-by-step spread said to be a teaching device (*The array*). *(Answered 2026-12-08: the drawings look right; the array took about 4.7 µs, he recalls.)*
 2. Whether NCSU's array was wired as Fig. 9 draws it, PS converting a reference and x, y and z entering as codes to MDACs feeding the R columns, and whether its MDACs were of HT66's kind, binary-weighted resistors switched by the bits onto one summing amplifier (*The array*). *(Answered 2026-12-08 for the MDACs: matched JFET pairs, more than an R-2R tree; the wiring not answered.)*
 3. Whether his 1978 photograph of himself at the console, on N. England's page (NCSU, `ncsuGraphicsLab78.jpg`), may go in the README, credited to him. *(Answered 2026-12-08: yes.)*
 
+Held for the next message (v0.0.10), most important first; the rest of *Not yet asked* held back as before:
+1. The drive's left side: was the face in the marked photograph the drive's left side, with a strip of lamps under the hood, and did the front also have the brochure's column? Which controls were on the strip (*The drive's left side*).
+2. Whether the drive as now drawn looks right: the pack's black cover disc and its notches, the shroud, the hub bolt, the sector counter (*The drive, redrawn*), once it is.
+3. Whether Space War plays as he remembers it, two players at one keyboard (*Space War, played*).
+4. Whether NCSU's array was wired as Fig. 9 draws it (*The array*; not answered on 2026-12-08).
+
 Not yet asked:
+
+- **The drive's left side.** In the lab's photograph of Turner Whitted at the console (NCSU, `ncsu-PICT0023.JPG`), the one we know of NCSU's drive from its left, the face left of the scope is a side: the white hood above, the cabinet's black side below, and on the seam between them the two white lamps he enlarged, side by side toward the back; at the right edge, leaning with the head unit's front, a dark strip where the brochure's column of buttons would be, seen edge on ([ncsu-tapes.md](ncsu-tapes.md), *The drive's left side*). Is that the drive's left side, with a horizontal strip of lamps (and buttons?) under the hood, his "horizontal row … on the side"? Did the front also have the column, as the brochure and the 1901A show? Which controls were on the strip, and which on the column: the red lamps, start/stop, the write-protects? *(Added 2026-12-09, with the photograph marked: `~/Downloads/agt30-v0.0.10-media/marc/drive-left-side.png`.)*
+- **The drive, redrawn.** After his reply of 2026-12-08: the pack's black cover disc, slightly larger than the discs, with seven notches and the track marker's, twice as long; the shroud 3/4 inch from the pack and 1 1/2 inches higher; the hub bolt's black plate and its four-petal head; the sector counter's lamp under its black cover; the grooved track and its pawl. Does it look right? *(Added 2026-12-09; to be asked with a picture once drawn.)*
+- **Space War, played.** Two people can now play at one keyboard, his layout (the function keys' outer columns on 1 Q A Z and - P L ,, the pedals on the Shift keys), and each key can be moved. A torpedo no longer blows up the other ship from across the screen: the game's hit test overflows when a torpedo is far away and relies on the AR overflow interrupt to ignore it, which the simulator lacked ([amrmx.md](amrmx.md)). Does it play as he remembers? Was a ship that fell into the star destroyed, as at the game's start, function key 6 holding it there instead? *(Added 2026-12-09.)*
 
 - **The drive's maker.** Do "DRI" or ICL's "2821" Twin Exchangeable Disc Store ring a bell, and does the Science Museum's ICL 1901A disc unit (SMG1901A, Pt4) look like NCSU's drive? It matches the brochure's in shape and size; [ncsu-tapes.md](ncsu-tapes.md). *(Added 2026-12-01.)* *(Asked 2026-12-02.)*
 - **The packs and the bays.** Did a pack nearly fill its round bay, a 14-inch disc? Was the brown disc behind the window the pack, and the four-lobed cross what locked it on the spindle? Were the striped stacks in front of the drive in the 1978 photograph tape reels? *(Added 2026-12-01.)* *(Asked 2026-12-02.)*
