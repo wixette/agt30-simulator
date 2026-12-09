@@ -266,7 +266,8 @@ code, pre, .mono { font-family: var(--mono); }
   transform: translateX(-50%);
   display: flex;
   align-items: stretch;
-  gap: 16px;
+  --strip-gap: 16px;
+  gap: var(--strip-gap);
   padding: 8px 16px 10px;
   border-radius: var(--radius-l);
   background: color-mix(in srgb, var(--md-surface-high) 94%, transparent);
@@ -315,16 +316,19 @@ code, pre, .mono { font-family: var(--mono); }
 .pen { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-inline: auto; border-radius: var(--radius-full); color: var(--md-on-surface); }
 .pen[aria-disabled="true"] { opacity: 0.45; }
 .pen .icon { width: 24px; height: 24px; flex: none; }
-/* a group the program does not use: its label over a chip that unfolds it (§3.5) */
-/* folded, the body keeps its height, unseen and of no width, so that the strip keeps its height */
-.strip-group { position: relative; }
-.strip-group > .fold-chip { display: none; }
-.strip-group.folded > :not(.strip-label-row):not(.strip-label):not(.fold-chip) { visibility: hidden; width: 0; overflow: hidden; }
-.strip-group.folded .strip-mini { display: none; }
-.strip-group.folded > .fold-chip { display: flex; position: absolute; left: 50%; top: calc(50% + 10px); transform: translate(-50%, -50%); align-items: center; justify-content: center; width: 36px; height: 26px; padding: 0; border: 1px dashed var(--md-outline); border-radius: 8px; background: none; color: var(--md-on-surface-variant); cursor: pointer; }
-.strip-group.folded > .fold-chip:hover { border-style: solid; color: var(--md-on-surface); background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
-.strip-group.folded > .fold-chip .icon { width: 18px; height: 18px; }
-.strip-group.folded .strip-label { opacity: 0.7; }
+/* a block of groups, between the separators, that folds as one: its label over a chip that unfolds
+   it; folded, its groups keep their height, unseen and of no width, so the strip keeps its height (§3.5) */
+.strip-block { display: flex; align-items: stretch; gap: var(--strip-gap, 16px); }
+.strip-block > .fold-view { display: none; }
+.strip-block.folded { gap: 0; }
+.strip-block.folded > .fold-view { display: flex; }
+.strip-block.folded > .strip-group:not(.fold-view) { visibility: hidden; width: 0; overflow: hidden; }
+.fold-view .strip-label { opacity: 0.7; }
+.fold-chip { display: flex; align-self: center; align-items: center; justify-content: center; width: 36px; height: 26px; padding: 0; border: 1px dashed var(--md-outline); border-radius: 8px; background: none; color: var(--md-on-surface-variant); cursor: pointer; }
+.fold-chip:hover { border-style: solid; color: var(--md-on-surface); background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+.fold-chip .icon { width: 18px; height: 18px; }
+.strip-minis { display: flex; align-items: center; gap: 2px; }
+.strip-label-row:has(.fold-btn) { gap: 8px; }
 
 /* ---- the dock (U1) ---- */
 #dock { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--md-surface-low); }
@@ -508,7 +512,7 @@ code, pre, .mono { font-family: var(--mono); }
   #band { padding: 6px; }
   .crumb { padding: 0 4px 0 8px; }
   .tools .btn.icon-only { width: 34px; height: 34px; }
-  #strip { bottom: 6px; gap: 10px; padding: 6px 10px 8px; }
+  #strip { bottom: 6px; --strip-gap: 10px; padding: 6px 10px 8px; }
   .dial { width: 36px; height: 36px; }
   .dial svg { width: 31px; height: 31px; }
   .card { left: 8px; right: 8px; width: auto; top: 50px; }
@@ -560,7 +564,7 @@ code, pre, .mono { font-family: var(--mono); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   :root { --bar-h: 44px; }
-  #strip { bottom: 4px; padding: 4px 8px 6px; gap: 8px; }
+  #strip { bottom: 4px; padding: 4px 8px 6px; --strip-gap: 8px; }
   .strip-label { display: none; }
   .dial { width: 34px; height: 34px; }
   .dial svg { width: 30px; height: 30px; }

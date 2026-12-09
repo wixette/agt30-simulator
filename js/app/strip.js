@@ -262,33 +262,58 @@ export function buildStrip(host, machine, say, controls, keysGroup) {
   controls.changed.push(() => setCaps());
   pen.addEventListener("click", () => pen.getAttribute("aria-disabled") === "true" && say(t("status.penOff")));
 
-  // a group the running program does not use folds to its label over a chip, which unfolds it
-  // until the program changes; its keys still work in Controls (design/controls.md §3.5)
-  /** @param {string} label @param {HTMLElement} labelRow @param {HTMLElement} body @param {string} name */
-  const group = (label, labelRow, body, name) => {
-    const chip = el("button", { class: "fold-chip", type: "button" }, [icon("chevron_right")]);
-    setTip(chip, t("strip.fold.tip", { group: label }));
-    // the chip before the body, which stays the group's last child (centered under its label)
-    const g = el("div", { class: "strip-group", "data-group": name }, [labelRow, chip, body]);
-    chip.addEventListener("click", () => {
-      g.classList.remove("folded");
-      unfolded.add(name);
-    });
-    return g;
+  // the strip's blocks, between its separators, fold as one: the dials; the function keys and the
+  // pedals. A block the running program does not use is folded to its label over a chip, which
+  // unfolds it; the reader may fold any block by its ‹ and unfold it by the chip, until the program
+  // changes (design/controls.md §3.5). The Keys group and the light pen do not fold.
+  /** @type {Map<string, { box: HTMLElement; chip: HTMLElement; byProgram: boolean }>} */
+  const blocks = new Map();
+  /** each block's words: its ‹, and its chip */
+  const words = {
+    dials: { fold: () => t("strip.fold.dials"), unfold: () => t("strip.unfold.dials") },
+    keys: { fold: () => t("strip.fold.keys"), unfold: () => t("strip.unfold.keys") },
   };
-  /** groups the reader unfolded for this program */
-  const unfolded = new Set();
+  /**
+   * @param {HTMLElement} box
+   * @param {boolean} folded
+   * @param {boolean} byProgram
+   */
+  const setFolded = (box, folded, byProgram) => {
+    const b = /** @type {{ box: HTMLElement; chip: HTMLElement; byProgram: boolean }} */ (blocks.get(box.dataset.block ?? ""));
+    b.byProgram = folded && byProgram;
+    box.classList.toggle("folded", folded);
+    const name = box.dataset.block === "dials" ? "dials" : "keys";
+    setTip(b.chip, `${words[name].unfold()}${b.byProgram ? ` ${t("strip.fold.unused")}` : ""}`);
+  };
+  /** @param {string} name @param {string} foldLabel @param {HTMLElement[]} groups */
+  const block = (name, foldLabel, groups) => {
+    const chip = el("button", { class: "fold-chip", type: "button" }, [icon("chevron_right")]);
+    const box = el("div", { class: "strip-block", "data-block": name }, [el("div", { class: "strip-group fold-view" }, [el("span", { class: "strip-label", text: foldLabel }), chip]), ...groups]);
+    chip.addEventListener("click", () => setFolded(box, false, false));
+    blocks.set(name, { box, chip, byProgram: false });
+    return box;
+  };
+  /** @param {"dials" | "keys"} name @returns {HTMLElement} the ‹ that folds a block */
+  const folder = (name) => {
+    const b = el("button", { class: "strip-mini fold-btn", type: "button" }, [icon("chevron_left")]);
+    setTip(b, words[name].fold());
+    b.addEventListener("click", () => setFolded(/** @type {HTMLElement} */ (blocks.get(name)?.box), true, false));
+    return b;
+  };
   const label = (/** @type {string} */ text) => el("span", { class: "strip-label", text });
-  const dialsGroup = group(t("strip.dials"), el("div", { class: "strip-label-row" }, [label(t("strip.dials")), center]), dials, "dials");
-  const keysGroupBox = group(t("strip.keys"), label(t("strip.keys")), keys, "keys");
-  const pedalsGroup = group(t("strip.pedals"), label(t("strip.pedals")), pedals, "pedals");
+  const dialsBlock = block("dials", t("strip.dials"), [
+    el("div", { class: "strip-group" }, [el("div", { class: "strip-label-row" }, [label(t("strip.dials")), el("span", { class: "strip-minis" }, [center, folder("dials")])]), dials]),
+  ]);
+  const keysBlock = block("keys", t("strip.fold.keys.label"), [
+    el("div", { class: "strip-group" }, [label(t("strip.keys")), keys]),
+    el("div", { class: "strip-group" }, [el("div", { class: "strip-label-row" }, [label(t("strip.pedals")), folder("keys")]), pedals]),
+  ]);
   host.replaceChildren(
     keysGroup,
     el("div", { class: "strip-sep" }),
-    dialsGroup,
+    dialsBlock,
     el("div", { class: "strip-sep" }),
-    keysGroupBox,
-    pedalsGroup,
+    keysBlock,
     el("div", { class: "strip-sep" }),
     el("div", { class: "strip-group pen-group" }, [label(t("strip.pen")), pen]),
   );
@@ -313,14 +338,10 @@ export function buildStrip(host, machine, say, controls, keysGroup) {
       penTip(on);
     },
     setUses(uses) {
-      unfolded.clear();
-      // a program that lists none, and none loaded, fold nothing
+      // a program that lists none, and none loaded, fold nothing; the reader's folds end with it
       const any = uses !== null && uses.length > 0;
-      const dialsUsed = !any || uses.some((u) => u === "dials" || u === "dial0");
-      const keysUsed = !any || uses.includes("keys");
-      dialsGroup.classList.toggle("folded", !dialsUsed);
-      keysGroupBox.classList.toggle("folded", !keysUsed);
-      pedalsGroup.classList.toggle("folded", !keysUsed);
+      setFolded(dialsBlock, any && !uses.some((u) => u === "dials" || u === "dial0"), true);
+      setFolded(keysBlock, any && !uses.includes("keys"), true);
     },
   };
 }
