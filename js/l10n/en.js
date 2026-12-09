@@ -147,6 +147,7 @@ export default {
   "card.goPanel": "Go to the operator's panel",
   "card.goArray": "Open the array",
   "card.look": "Look closer",
+  "card.lookBack": "Step back",
   "confidence.doc": "Its size is documented.",
   "confidence.photo": "Its size is measured from photographs.",
   "confidence.est": "Its size is estimated from photographs and the common sizes of the period.",
